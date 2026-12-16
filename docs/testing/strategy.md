@@ -34,5 +34,6 @@ Checks will be enabled progressively. Once enabled, missing or invalid mandatory
 
 - Compilation, tests, Spotless and Checkstyle are blocking during `verify`.
 - JaCoCo execution and reporting are active.
-- Coverage thresholds will become blocking with the first production domain code; enforcing them against an empty production source set would provide meaningless evidence.
+- Coverage thresholds are blocking now that the `Money` production value object exists: instruction and line coverage must reach 95%, and branch coverage 90%.
+- Monetary algebra properties use deterministic generated inputs with a documented seed until a dedicated engine is compatible with JUnit Platform 6 and automation requirements.
 - Vulnerability, mutation and SBOM gates remain planned and must not be reported as active.

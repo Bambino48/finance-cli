@@ -5,12 +5,13 @@
 | Field | Value |
 |---|---|
 | Current version | Version 1 — Foundations and financial engine |
-| Current phase | Phase C — Technical initialization |
-| Current activity | Activities 18–23 — Maven, wrapper, dependencies, quality, tests and CI |
-| Current branch | `chore/phase-c-build` |
-| Validated activities | Activities 01–07 and 11–17 |
-| Completed activities | 01–07, 11–17 and 18–23 after the Phase C commit is created |
-| Global reference progress | 20/120 after the Phase C commit is created |
+| Current phase | Phase D — Financial domain engine |
+| Current activity | Activities 24–25 and part of 34 — Money, currencies, rounding and properties |
+| Current branch | `feat/money-value-object` |
+| Validated activities | Activities 01–07, 11–17 and 18–23 |
+| Completed activities | 01–07, 11–25 after the Money commit, excluding remote activities 08–10 |
+| Global reference progress | 22/120 after the Money commit; activity 34 remains partial |
+| Available features | Exact immutable monetary values and same-currency arithmetic |
 | Available features | None; documentation and governance only |
 
 ## Completed work
@@ -29,6 +30,10 @@
 - Added the Maven Wrapper, JUnit, AssertJ, JaCoCo, Spotless, Checkstyle and Enforcer baseline.
 - Added a minimal baseline test confirming the ISO fraction digits used by XOF.
 - Documented selected and deliberately deferred dependencies.
+- Implemented immutable canonical `Money` values with explicit ISO currency.
+- Added safe same-currency arithmetic, explicit rounding, comparison, sign and magnitude operations.
+- Added unit, parameterized and deterministic generated property tests.
+- Activated blocking JaCoCo thresholds for instruction, line and branch coverage.
 
 ## Validated decisions
 
@@ -66,6 +71,10 @@
 - Spotless reported an upstream `sun.misc.Unsafe` deprecation warning on JDK 26; it did not affect the build result.
 - Maven 3.10.3 archive verification matched Apache's published SHA-512; the wrapper pins the derived SHA-256.
 - A second `clean verify` produced the same JAR SHA-256 (`DB32FCFD0B7BBEBB407E92955940A16B78FBE46D54C8E82D975925A6857815C0`), confirming reproducibility for the current empty artifact.
+- Money validation: `.\mvnw.cmd --batch-mode clean verify` passed with 21 tests, 0 failures, 0 errors and 0 skipped.
+- Money coverage: 243/243 instructions, 46/46 lines and 12/12 branches covered (100% for each metric).
+- Spotless and Checkstyle passed with 0 formatting changes required and 0 violations after the final formatting run.
+- The first attempt exposed an incorrect rounding expectation in a test (`10.00 × 0.333`); the test input was corrected to `0.3331` without weakening production behavior or quality controls.
 - Requirements are mapped to planned unit, property, contract and integration evidence.
 - `FINANCE-QG-001` is documented but not yet automated.
 
@@ -88,13 +97,15 @@
 - Define SQLite concurrency controls before persistence implementation.
 - No GitHub Issues, milestones, pull requests or remote repository exist yet.
 - Local verification currently uses JDK 26 with `--release 25`; an actual Java 25 runtime test remains required.
+- jqwik 1.10.x is not adopted because its JUnit Platform 1.x baseline conflicts with JUnit 6 and its output is unsuitable for agent automation.
 
 ## Important commits
 
 - `chore: initialize finance-cli repository` — foundation commit represented by this journal state.
 - `docs: define finance domain and architecture` — Phase B design commit represented by this journal state.
 - `chore: establish reproducible Java build` — Phase C build commit represented by this journal state.
+- `feat: implement exact money value object` — Money domain commit represented by this journal state.
 
 ## Next activity
 
-Pause at the Phase C technical milestone. After validation, continue with Phase D: implement and test the immutable `Money` value object and supporting domain errors.
+After validation, continue with activities 26–27: typed identifiers, account and category domain models with their invariants.

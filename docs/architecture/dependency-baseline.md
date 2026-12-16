@@ -26,7 +26,7 @@ Maven Compiler, Surefire, Enforcer, Checkstyle and JAR plugins are Apache Maven 
 - Jackson: add when JSON output is implemented.
 - Commons CSV: add when CSV export or import is implemented.
 - Mockito: add only if a test cannot remain clear with small fakes.
-- jqwik: add with the first mathematical domain properties in Phase D.
+- Dedicated property-test engine: jqwik 1.10.x still depends on JUnit Platform 1.x while this project uses JUnit 6. Its agent-hostile console output is also unsuitable for automated development. Mathematical properties initially use deterministic, seeded JUnit tests; reassess a compatible engine later.
 
 ## Security status
 
