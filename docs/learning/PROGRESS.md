@@ -6,12 +6,12 @@
 |---|---|
 | Current version | Version 1 — Foundations and financial engine |
 | Current phase | Phase D — Financial domain engine |
-| Current activity | Activities 26–27 and part of 34 — Accounts, categories and invariants |
-| Current branch | `feat/account-category-domain` |
-| Validated activities | Activities 01–07, 11–25 excluding remote activities 08–10 |
-| Completed activities | 01–07 and 11–27 after this commit, excluding remote activities 08–10 |
-| Global reference progress | 24/120 after this commit; activity 34 remains partial |
-| Available features | Money, immutable accounts, typed categories and safe balance transitions |
+| Current activity | Activities 28–31 and part of 34 — Transactions, income, expense and balances |
+| Current branch | `feat/income-expense-transactions` |
+| Validated activities | Activities 01–07 and 11–27 excluding remote activities 08–10 |
+| Completed activities | 01–07 and 11–31 after this commit, excluding remote activities 08–10 |
+| Global reference progress | 28/120 after this commit; activity 34 remains partial |
+| Available features | Money, accounts, categories, external transactions and exact balance application |
 | Available features | None; documentation and governance only |
 
 ## Completed work
@@ -38,6 +38,10 @@
 - Added Unicode-aware validated names with compatibility-normalized uniqueness keys.
 - Added immutable accounts with zero opening balance, same-currency credit/debit and no-overdraft enforcement.
 - Added immutable income and expense categories.
+- Added immutable income and expense transactions with typed identifiers and UTC audit timestamps.
+- Added optional bounded descriptions that reject terminal control characters.
+- Enforced category direction, account ownership, currency and positive-amount rules.
+- Added exact account balance application for income and expense transactions.
 
 ## Validated decisions
 
@@ -82,6 +86,9 @@
 - Account/category validation: `.\mvnw.cmd --batch-mode clean verify` passed with 48 tests, 0 failures, 0 errors and 0 skipped.
 - Account/category coverage: 605/605 instructions, 124/124 lines and 32/32 branches covered (100% for each metric).
 - Account properties exercise 10,000 deterministic positive XOF amounts and verify that credit followed by debit restores the original account state.
+- Transaction validation: `.\mvnw.cmd --batch-mode clean verify` passed with 65 tests, 0 failures, 0 errors and 0 skipped.
+- Transaction coverage: 921/921 instructions, 189/189 lines and 44/44 branches covered (100% for each metric).
+- Transaction properties exercise 10,000 deterministic positive XOF amounts and verify that equal income and expense restore the initial balance.
 - Requirements are mapped to planned unit, property, contract and integration evidence.
 - `FINANCE-QG-001` is documented but not yet automated.
 
@@ -113,7 +120,8 @@
 - `chore: establish reproducible Java build` — Phase C build commit represented by this journal state.
 - `feat: implement exact money value object` — Money domain commit represented by this journal state.
 - `feat: model accounts and categories` — account/category commit represented by this journal state.
+- `feat: add income and expense transactions` — transaction commit represented by this journal state.
 
 ## Next activity
 
-After validation, continue with activities 28–31: immutable transactions, income/expense rules and balance calculations.
+After validation, continue with activities 32–33: atomic same-currency transfers and consolidated invariant testing.

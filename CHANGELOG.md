@@ -13,3 +13,5 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Blocking JaCoCo coverage thresholds and deterministic monetary property tests.
 - Immutable single-currency accounts with a no-overdraft policy.
 - Typed account/category identifiers, validated names and income/expense categories.
+- Immutable income and expense transactions with bounded terminal-safe descriptions.
+- Exact account balance application with account, category, currency and overdraft validation.

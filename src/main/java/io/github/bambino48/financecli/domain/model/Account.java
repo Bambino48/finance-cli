@@ -1,5 +1,6 @@
 package io.github.bambino48.financecli.domain.model;
 
+import io.github.bambino48.financecli.domain.model.exception.AccountMismatchException;
 import io.github.bambino48.financecli.domain.model.exception.CurrencyMismatchException;
 import io.github.bambino48.financecli.domain.model.exception.InsufficientFundsException;
 import io.github.bambino48.financecli.domain.model.exception.InvalidAccountBalanceException;
@@ -40,6 +41,18 @@ public record Account(AccountId id, AccountName name, Currency currency, Money b
             throw new InsufficientFundsException(id);
         }
         return withBalance(balance.subtract(amount));
+    }
+
+    /** Applies an external transaction targeting this account. */
+    public Account apply(Transaction transaction) {
+        Objects.requireNonNull(transaction, "transaction must not be null");
+        if (!id.equals(transaction.accountId())) {
+            throw new AccountMismatchException(id, transaction.accountId());
+        }
+        return switch (transaction.kind()) {
+            case INCOME -> credit(transaction.amount());
+            case EXPENSE -> debit(transaction.amount());
+        };
     }
 
     private Account withBalance(Money newBalance) {
