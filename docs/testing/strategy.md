@@ -29,3 +29,10 @@
 - Untreated critical static-analysis, vulnerability or secret findings: zero.
 
 Checks will be enabled progressively. Once enabled, missing or invalid mandatory reports fail the gate. Coverage is evidence, not a substitute for behavioral assertions.
+
+## Current activation state
+
+- Compilation, tests, Spotless and Checkstyle are blocking during `verify`.
+- JaCoCo execution and reporting are active.
+- Coverage thresholds will become blocking with the first production domain code; enforcing them against an empty production source set would provide meaningless evidence.
+- Vulnerability, mutation and SBOM gates remain planned and must not be reported as active.

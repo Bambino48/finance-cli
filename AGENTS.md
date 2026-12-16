@@ -58,9 +58,16 @@ Do not introduce a dependency before checking its necessity, compatibility, main
 
 ## Build and validation
 
-Build commands are intentionally pending until Maven initialization. Once added, document the canonical commands here and in `CONTRIBUTING.md`.
+Use the Maven Wrapper from the repository root:
 
-The proposed `FINANCE-QG-001` quality gate targets at least 95% instruction and line coverage and 90% branch coverage, with zero failed tests, compilation errors, blocking format violations, untreated critical findings or untreated detected secrets. Enable checks progressively, but make each enabled mandatory report fail closed.
+- Windows verification: `.\mvnw.cmd verify`
+- Linux/macOS verification: `./mvnw verify`
+- Formatting repair: `.\mvnw.cmd spotless:apply`
+- Dependency tree: `.\mvnw.cmd dependency:tree`
+
+Do not use a globally installed Maven for canonical validation once the wrapper is available.
+
+The proposed `FINANCE-QG-001` quality gate targets at least 95% instruction and line coverage and 90% branch coverage, with zero failed tests, compilation errors, blocking format violations, untreated critical findings or untreated detected secrets. Formatting and Checkstyle are enforced by `verify`. Coverage reporting is active; coverage thresholds become blocking with the first production domain code. Enable other checks progressively, but make each enabled mandatory report fail closed.
 
 Never disable a test or quality rule merely to obtain a successful build. Report only commands and results actually observed.
 

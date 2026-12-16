@@ -31,4 +31,12 @@ Only fictional, synthetic data may be used in source code, tests, samples, scree
 - Treat compiler, test, formatting, static-analysis and security failures as defects.
 - Update `docs/learning/PROGRESS.md` with observed results.
 
-Canonical build and test commands will be documented after the Maven Wrapper is introduced.
+## Local validation
+
+From PowerShell:
+
+```powershell
+.\mvnw.cmd verify
+```
+
+This compiles with the Java 25 API target, runs tests, generates the JaCoCo report, verifies formatting and executes Checkstyle. Use `.\mvnw.cmd spotless:apply` only to apply deterministic formatting, then review its diff.

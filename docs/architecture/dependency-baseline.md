@@ -1,0 +1,41 @@
+# Dependency baseline
+
+## Selection policy
+
+Dependencies are added only when used by the current implementation. Each selection considers maintenance, Java compatibility, license, transitive dependencies and known vulnerabilities. Versions are pinned in `pom.xml`.
+
+## Phase C selections
+
+| Component | Version | Scope | License | Rationale |
+|---|---:|---|---|---|
+| Maven Wrapper | 3.3.4 | Build bootstrap | Apache-2.0 | Reproducible Maven startup; includes path-traversal hardening |
+| Maven | 3.10.3 | Build | Apache-2.0 | Current maintained Maven 3 line |
+| JUnit Jupiter | 6.1.3 | Test | EPL-2.0 | Stable Java test platform; Java 17+ baseline |
+| AssertJ Core | 3.27.7 | Test | Apache-2.0 | Readable behavioral assertions |
+| JaCoCo | 0.8.16 | Build/test | EPL-2.0 | Coverage reporting with Java 26 support |
+| Spotless Maven | 3.10.2 | Build | Apache-2.0 | Deterministic formatting checks |
+| Palantir Java Format | 2.103.0 | Build | Apache-2.0 | Java formatter used through Spotless |
+| Checkstyle | 14.5.0 | Build | LGPL-2.1-or-later | Static source checks with Java 25 grammar support |
+
+Maven Compiler, Surefire, Enforcer, Checkstyle and JAR plugins are Apache Maven plugins under Apache-2.0.
+
+## Deliberately deferred
+
+- Picocli: add when the CLI adapter is implemented.
+- SQLite JDBC: add when the persistence adapter is implemented.
+- Jackson: add when JSON output is implemented.
+- Commons CSV: add when CSV export or import is implemented.
+- Mockito: add only if a test cannot remain clear with small fakes.
+- jqwik: add with the first mathematical domain properties in Phase D.
+
+## Security status
+
+The initial `verify` build validates dependency resolution and convergence. A dedicated vulnerability scanner and CycloneDX SBOM are not yet active. Therefore this document does not claim that dependencies are vulnerability-free. Automated dependency review is required before a public release.
+
+The Maven 3.10.3 distribution URL is pinned with a SHA-256 value derived from an archive whose SHA-512 matched the checksum published by Apache.
+
+## Upgrade policy
+
+- Patch upgrades require tests and a dependency review.
+- Major upgrades require compatibility analysis and an ADR when they affect architecture or public behavior.
+- No version range or dynamic version is allowed in the build.

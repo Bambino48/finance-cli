@@ -34,6 +34,16 @@ See the [architecture overview](docs/architecture/README.md), [domain model](doc
 
 See [PROGRESS.md](docs/learning/PROGRESS.md) for verified progress, test results and remaining work.
 
+## Build
+
+The project targets Java 25 LTS. From PowerShell, run:
+
+```powershell
+.\mvnw.cmd verify
+```
+
+The current technical baseline intentionally contains no financial production code.
+
 ## Security and privacy
 
 Never commit real financial information, local databases, exports, backups, credentials or cryptographic keys. Use synthetic data only. Please read [SECURITY.md](SECURITY.md) before reporting a vulnerability.

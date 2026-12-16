@@ -5,12 +5,12 @@
 | Field | Value |
 |---|---|
 | Current version | Version 1 — Foundations and financial engine |
-| Current phase | Phase B — Design |
-| Current activity | Activities 11–17 — Requirements, domain, architecture, security and testing |
-| Current branch | `docs/phase-b-design` |
-| Validated activities | Activities 01–07; Phase B continuation authorized |
-| Completed activities | 01–07 and 11–17 after the Phase B commit is created |
-| Global reference progress | 14/120 after the Phase B commit is created |
+| Current phase | Phase C — Technical initialization |
+| Current activity | Activities 18–23 — Maven, wrapper, dependencies, quality, tests and CI |
+| Current branch | `chore/phase-c-build` |
+| Validated activities | Activities 01–07 and 11–17 |
+| Completed activities | 01–07, 11–17 and 18–23 after the Phase C commit is created |
+| Global reference progress | 20/120 after the Phase C commit is created |
 | Available features | None; documentation and governance only |
 
 ## Completed work
@@ -25,6 +25,10 @@
 - Documented the initial domain model, transfer sequence and requirements-to-test traceability.
 - Accepted ADRs for monetary representation, typed UUIDs/injected time and atomic transfers.
 - Added an explicit security risk register without claiming unimplemented controls.
+- Added the Maven project model targeting Java 25 without preview features.
+- Added the Maven Wrapper, JUnit, AssertJ, JaCoCo, Spotless, Checkstyle and Enforcer baseline.
+- Added a minimal baseline test confirming the ISO fraction digits used by XOF.
+- Documented selected and deliberately deferred dependencies.
 
 ## Validated decisions
 
@@ -52,7 +56,16 @@
 
 ## Tests and quality evidence
 
-- No application build or tests exist yet because Phase B contains documentation only.
+- `.\mvnw.cmd --batch-mode verify` completed successfully on 2026-12-16 using Maven 3.10.3 and OpenJDK 26.0.2.1 with Java release target 25.
+- Tests: 1 run, 0 failures, 0 errors, 0 skipped.
+- Enforcer: Maven version, Java version and dependency convergence rules passed.
+- Spotless: 23 checked files required no changes.
+- Checkstyle: 0 violations.
+- JaCoCo attached successfully but skipped its report because no production classes exist yet.
+- The produced JAR is intentionally empty until Phase D introduces the first domain class.
+- Spotless reported an upstream `sun.misc.Unsafe` deprecation warning on JDK 26; it did not affect the build result.
+- Maven 3.10.3 archive verification matched Apache's published SHA-512; the wrapper pins the derived SHA-256.
+- A second `clean verify` produced the same JAR SHA-256 (`DB32FCFD0B7BBEBB407E92955940A16B78FBE46D54C8E82D975925A6857815C0`), confirming reproducibility for the current empty artifact.
 - Requirements are mapped to planned unit, property, contract and integration evidence.
 - `FINANCE-QG-001` is documented but not yet automated.
 
@@ -62,6 +75,8 @@
 - Local databases, backups, exports, reports, secrets and keys are excluded by `.gitignore`.
 - Initial trust boundaries and threats are documented.
 - Ten initial security risks are tracked; no unimplemented control is marked complete.
+- Dependency versions are pinned; dependency convergence is enforced.
+- Automated vulnerability scanning and SBOM generation are not yet active and no vulnerability-free claim is made.
 - Encryption at rest remains undecided and is not claimed.
 
 ## Known risks and remaining work
@@ -72,12 +87,14 @@
 - Validate Phase B decisions before implementing the financial domain.
 - Define SQLite concurrency controls before persistence implementation.
 - No GitHub Issues, milestones, pull requests or remote repository exist yet.
+- Local verification currently uses JDK 26 with `--release 25`; an actual Java 25 runtime test remains required.
 
 ## Important commits
 
 - `chore: initialize finance-cli repository` — foundation commit represented by this journal state.
 - `docs: define finance domain and architecture` — Phase B design commit represented by this journal state.
+- `chore: establish reproducible Java build` — Phase C build commit represented by this journal state.
 
 ## Next activity
 
-Pause at the Phase B architecture milestone. After validation, continue with Phase C: Maven Wrapper, dependency audit, initial source layout, JUnit/JaCoCo and local quality automation.
+Pause at the Phase C technical milestone. After validation, continue with Phase D: implement and test the immutable `Money` value object and supporting domain errors.
