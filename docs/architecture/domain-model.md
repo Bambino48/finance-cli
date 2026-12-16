@@ -17,7 +17,6 @@ classDiagram
       +AccountName name
       +Currency currency
       +Money balance
-      +AccountStatus status
     }
     class Category {
       +CategoryId id
@@ -58,7 +57,7 @@ classDiagram
 
 ## Entities
 
-- `Account`: identity, display name, currency, status and current balance for the initial model.
+- `Account`: identity, validated display name, currency and non-negative current balance for the initial model. Account closure remains deferred.
 - `Category`: identity, display name and immutable income/expense type.
 - `Transaction`: one immutable posted external income/expense or a linked transfer side.
 - `Transfer`: business operation that links its source and destination effects.

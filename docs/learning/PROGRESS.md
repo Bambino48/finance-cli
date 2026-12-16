@@ -6,12 +6,12 @@
 |---|---|
 | Current version | Version 1 — Foundations and financial engine |
 | Current phase | Phase D — Financial domain engine |
-| Current activity | Activities 24–25 and part of 34 — Money, currencies, rounding and properties |
-| Current branch | `feat/money-value-object` |
-| Validated activities | Activities 01–07, 11–17 and 18–23 |
-| Completed activities | 01–07, 11–25 after the Money commit, excluding remote activities 08–10 |
-| Global reference progress | 22/120 after the Money commit; activity 34 remains partial |
-| Available features | Exact immutable monetary values and same-currency arithmetic |
+| Current activity | Activities 26–27 and part of 34 — Accounts, categories and invariants |
+| Current branch | `feat/account-category-domain` |
+| Validated activities | Activities 01–07, 11–25 excluding remote activities 08–10 |
+| Completed activities | 01–07 and 11–27 after this commit, excluding remote activities 08–10 |
+| Global reference progress | 24/120 after this commit; activity 34 remains partial |
+| Available features | Money, immutable accounts, typed categories and safe balance transitions |
 | Available features | None; documentation and governance only |
 
 ## Completed work
@@ -34,6 +34,10 @@
 - Added safe same-currency arithmetic, explicit rounding, comparison, sign and magnitude operations.
 - Added unit, parameterized and deterministic generated property tests.
 - Activated blocking JaCoCo thresholds for instruction, line and branch coverage.
+- Added typed UUID identifiers for accounts and categories.
+- Added Unicode-aware validated names with compatibility-normalized uniqueness keys.
+- Added immutable accounts with zero opening balance, same-currency credit/debit and no-overdraft enforcement.
+- Added immutable income and expense categories.
 
 ## Validated decisions
 
@@ -75,6 +79,9 @@
 - Money coverage: 243/243 instructions, 46/46 lines and 12/12 branches covered (100% for each metric).
 - Spotless and Checkstyle passed with 0 formatting changes required and 0 violations after the final formatting run.
 - The first attempt exposed an incorrect rounding expectation in a test (`10.00 × 0.333`); the test input was corrected to `0.3331` without weakening production behavior or quality controls.
+- Account/category validation: `.\mvnw.cmd --batch-mode clean verify` passed with 48 tests, 0 failures, 0 errors and 0 skipped.
+- Account/category coverage: 605/605 instructions, 124/124 lines and 32/32 branches covered (100% for each metric).
+- Account properties exercise 10,000 deterministic positive XOF amounts and verify that credit followed by debit restores the original account state.
 - Requirements are mapped to planned unit, property, contract and integration evidence.
 - `FINANCE-QG-001` is documented but not yet automated.
 
@@ -105,7 +112,8 @@
 - `docs: define finance domain and architecture` — Phase B design commit represented by this journal state.
 - `chore: establish reproducible Java build` — Phase C build commit represented by this journal state.
 - `feat: implement exact money value object` — Money domain commit represented by this journal state.
+- `feat: model accounts and categories` — account/category commit represented by this journal state.
 
 ## Next activity
 
-After validation, continue with activities 26–27: typed identifiers, account and category domain models with their invariants.
+After validation, continue with activities 28–31: immutable transactions, income/expense rules and balance calculations.

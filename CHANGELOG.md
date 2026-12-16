@@ -11,3 +11,5 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Initial repository governance, requirements, architecture and security documentation.
 - Exact immutable `Money` value object with ISO currency precision and explicit rounding.
 - Blocking JaCoCo coverage thresholds and deterministic monetary property tests.
+- Immutable single-currency accounts with a no-overdraft policy.
+- Typed account/category identifiers, validated names and income/expense categories.
