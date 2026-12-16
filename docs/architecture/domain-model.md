@@ -60,7 +60,7 @@ classDiagram
 - `Account`: identity, validated display name, currency and non-negative current balance for the initial model. Account closure remains deferred.
 - `Category`: identity, display name and immutable income/expense type.
 - `Transaction`: one immutable posted external income or expense. Transfer sides remain deferred to the atomic-transfer lot.
-- `Transfer`: business operation that links its source and destination effects.
+- `Transfer`: business operation that computes and returns its source and destination account effects together. It remains distinct from external cash-flow transactions.
 
 Transactions are immutable after posting in the planned persistent model. A later correction policy will use reversal or compensating operations instead of silent mutation.
 

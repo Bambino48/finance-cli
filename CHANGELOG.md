@@ -15,3 +15,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Typed account/category identifiers, validated names and income/expense categories.
 - Immutable income and expense transactions with bounded terminal-safe descriptions.
 - Exact account balance application with account, category, currency and overdraft validation.
+- Atomic same-currency transfer calculations that preserve total assets and keep external cash flow unchanged.
