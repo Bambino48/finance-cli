@@ -39,4 +39,4 @@ Version 1 establishes the financial core without persistent storage. It will sup
 - No mandatory Internet connection at runtime.
 - No confidential financial data in logs, examples or repository history.
 
-Detailed acceptance criteria will be refined before financial feature implementation.
+Detailed behavior and acceptance criteria are defined in the [functional specification](functional-specification.md). Technical constraints are defined in the [technical specification](technical-specification.md).

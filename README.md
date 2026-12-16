@@ -28,7 +28,7 @@ Dependencies will be introduced progressively and pinned only after compatibilit
 
 FinanceCLI follows a pragmatic hexagonal architecture. The domain model must not depend on Picocli, JDBC, SQLite, file formats or operating-system APIs.
 
-See [Architecture overview](docs/architecture/README.md) and [ADR-0001](docs/adr/0001-use-pragmatic-hexagonal-architecture.md).
+See the [architecture overview](docs/architecture/README.md), [domain model](docs/architecture/domain-model.md) and accepted decisions in [docs/adr](docs/adr/).
 
 ## Status
 

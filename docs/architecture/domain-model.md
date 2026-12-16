@@ -1,0 +1,105 @@
+# Initial domain model
+
+## Model boundary
+
+The first model deliberately contains only concepts required by Version 1. Budget, savings, recurrence, exchange rates, ledger entries and backup metadata are deferred.
+
+```mermaid
+classDiagram
+    class Money {
+      +BigDecimal amount
+      +Currency currency
+      +add(Money) Money
+      +subtract(Money) Money
+    }
+    class Account {
+      +AccountId id
+      +AccountName name
+      +Currency currency
+      +Money balance
+      +AccountStatus status
+    }
+    class Category {
+      +CategoryId id
+      +CategoryName name
+      +CategoryType type
+    }
+    class Transaction {
+      +TransactionId id
+      +AccountId accountId
+      +Money amount
+      +TransactionKind kind
+      +CategoryId categoryId
+      +LocalDate occurredOn
+      +Instant recordedAt
+      +Description description
+    }
+    class Transfer {
+      +TransferId id
+      +AccountId sourceAccountId
+      +AccountId destinationAccountId
+      +Money amount
+      +LocalDate occurredOn
+      +Instant recordedAt
+    }
+    Account "1" --> "0..*" Transaction
+    Category "1" --> "0..*" Transaction
+    Transfer "1" --> "2" Transaction : linked sides
+    Transaction --> Money
+    Transfer --> Money
+```
+
+## Value objects
+
+- `Money`: canonical amount and explicit ISO currency; signed values are allowed for calculations, while commands impose context-specific positivity.
+- Identifier types: strongly typed wrappers around UUID values to prevent cross-entity mix-ups.
+- `AccountName` and `CategoryName`: normalized for validation and uniqueness while preserving the display value.
+- `Description`: optional bounded text with control-character validation.
+
+## Entities
+
+- `Account`: identity, display name, currency, status and current balance for the initial model.
+- `Category`: identity, display name and immutable income/expense type.
+- `Transaction`: one immutable posted external income/expense or a linked transfer side.
+- `Transfer`: business operation that links its source and destination effects.
+
+Transactions are immutable after posting in the planned persistent model. A later correction policy will use reversal or compensating operations instead of silent mutation.
+
+## Services and ports
+
+- Application services coordinate create-account, create-category, record-income, record-expense, transfer and search use cases.
+- Repositories are output ports for accounts, categories and transactions.
+- A unit-of-work port owns atomic transfer persistence.
+- Clock and identifier generation are injectable boundaries.
+
+## Aggregate and consistency choices
+
+An account is the consistency boundary for single-account operations. A transfer spans two accounts and must be coordinated by an application service inside one output-adapter transaction. The domain validates conservation and currency rules before persistence; the adapter guarantees atomic durability.
+
+This avoids a single ever-growing aggregate containing all accounts while still preventing partial transfers.
+
+## Transfer sequence
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant CLI
+    participant Service as TransferFundsService
+    participant Domain
+    participant UoW as FinancialUnitOfWork
+
+    User->>CLI: transfer source, destination, amount
+    CLI->>Service: TransferFundsCommand
+    Service->>UoW: load both accounts
+    UoW-->>Service: source and destination
+    Service->>Domain: validate distinct accounts, currency, funds
+    Domain-->>Service: transfer effects
+    Service->>UoW: persist both effects atomically
+    alt persistence succeeds
+      UoW-->>Service: commit
+      Service-->>CLI: transfer receipt
+    else any failure
+      UoW-->>Service: rollback
+      Service-->>CLI: typed failure
+    end
+```

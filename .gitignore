@@ -8,6 +8,7 @@ out/
 .idea/
 *.iml
 .vscode/
+.vs/
 .project
 .classpath
 .settings/
