@@ -1,0 +1,31 @@
+# Initial test strategy
+
+## Test layers
+
+- Unit tests for value objects, entities and domain services.
+- Property-based tests for mathematical and conservation invariants.
+- Application tests for use-case orchestration and failure atomicity.
+- SQLite integration tests for constraints and transaction boundaries.
+- End-to-end tests for CLI behavior, output and exit codes.
+- Security regression tests for injection, path and resource-boundary controls.
+
+## Financial test priorities
+
+- Zero, negative and extremely large amounts.
+- Currency fraction digits, especially XOF.
+- Incompatible currencies and explicit rounding.
+- Insufficient funds and failed persistence.
+- Same-currency transfer conservation.
+- Date boundaries and leap years.
+- Duplicate and recurring operations.
+- Backup integrity and restore equivalence.
+
+## FINANCE-QG-001 proposal
+
+- Instruction and line coverage: at least 95%.
+- Branch coverage: at least 90%.
+- Failed automated tests: zero.
+- Compilation and blocking format violations: zero.
+- Untreated critical static-analysis, vulnerability or secret findings: zero.
+
+Checks will be enabled progressively. Once enabled, missing or invalid mandatory reports fail the gate. Coverage is evidence, not a substitute for behavioral assertions.

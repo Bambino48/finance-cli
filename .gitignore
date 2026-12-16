@@ -1,0 +1,44 @@
+# Build outputs
+target/
+out/
+*.class
+*.jar
+
+# IDE and OS metadata
+.idea/
+*.iml
+.vscode/
+.project
+.classpath
+.settings/
+.DS_Store
+Thumbs.db
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.pfx
+
+# Financial and operational data
+data/
+backups/
+reports/
+exports/
+imports/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.backup
+
+# Logs and temporary files
+logs/
+*.log
+*.tmp
+*.swp
+~$*
