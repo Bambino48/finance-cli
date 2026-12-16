@@ -39,10 +39,10 @@ class DomainNameTest {
 
         assertThat(account.value()).isEqualTo("Mobile Money");
         assertThat(account.normalizedKey()).isEqualTo("mobile money");
-        assertThat(account).hasToString("Mobile Money");
+        assertThat(account).hasToString("AccountName[redacted]");
         assertThat(category.value()).isEqualTo("TRANSPORT");
         assertThat(category.normalizedKey()).isEqualTo("transport");
-        assertThat(category).hasToString("TRANSPORT");
+        assertThat(category).hasToString("CategoryName[redacted]");
     }
 
     @Test

@@ -98,4 +98,11 @@ class AccountTest {
         assertThatNullPointerException().isThrownBy(() -> account.credit(null));
         assertThatNullPointerException().isThrownBy(() -> account.debit(null));
     }
+
+    @Test
+    void diagnosticTextDoesNotExposeNameOrBalance() {
+        Account account = Account.open(ID, NAME, EUR).credit(Money.of("987654.32", "EUR"));
+
+        assertThat(account).hasToString("Account[id=%s, currency=EUR]", ID);
+    }
 }

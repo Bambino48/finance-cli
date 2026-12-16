@@ -55,6 +55,12 @@ public record Account(AccountId id, AccountName name, Currency currency, Money b
         };
     }
 
+    /** Avoids accidental disclosure of account names and balances in diagnostic output. */
+    @Override
+    public String toString() {
+        return "Account[id=%s, currency=%s]".formatted(id, currency.getCurrencyCode());
+    }
+
     private Account withBalance(Money newBalance) {
         return new Account(id, name, currency, newBalance);
     }

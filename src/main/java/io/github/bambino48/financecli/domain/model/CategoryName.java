@@ -20,7 +20,7 @@ public record CategoryName(String value) {
 
     @Override
     public String toString() {
-        return value;
+        return "CategoryName[redacted]";
     }
 
     private static String validate(String candidate) {

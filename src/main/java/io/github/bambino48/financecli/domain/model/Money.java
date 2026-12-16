@@ -32,7 +32,7 @@ public record Money(BigDecimal amount, Currency currency) {
         try {
             amount = amount.setScale(fractionDigits, RoundingMode.UNNECESSARY);
         } catch (ArithmeticException exception) {
-            throw new InvalidMonetaryAmountException(amount, currency, exception);
+            throw new InvalidMonetaryAmountException(currency, exception);
         }
     }
 
@@ -95,6 +95,12 @@ public record Money(BigDecimal amount, Currency currency) {
     public int compareAmount(Money other) {
         requireSameCurrency(other);
         return amount.compareTo(other.amount);
+    }
+
+    /** Avoids accidental disclosure of monetary values in diagnostic output. */
+    @Override
+    public String toString() {
+        return "Money[currency=%s]".formatted(currency.getCurrencyCode());
     }
 
     private void requireSameCurrency(Money other) {

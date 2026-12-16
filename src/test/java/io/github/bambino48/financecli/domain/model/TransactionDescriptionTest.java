@@ -18,7 +18,8 @@ class TransactionDescriptionTest {
         assertThat(empty).isSameAs(TransactionDescription.empty());
         assertThat(description.isEmpty()).isFalse();
         assertThat(description.value()).isEqualTo("Synthetic salary");
-        assertThat(description).hasToString("Synthetic salary");
+        assertThat(empty).hasToString("TransactionDescription[present=false]");
+        assertThat(description).hasToString("TransactionDescription[present=true]");
     }
 
     @Test

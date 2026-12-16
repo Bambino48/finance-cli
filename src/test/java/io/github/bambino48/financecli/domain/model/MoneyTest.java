@@ -45,7 +45,7 @@ class MoneyTest {
     void rejectsAmountThatWouldRequireRounding() {
         assertThatExceptionOfType(InvalidMonetaryAmountException.class)
                 .isThrownBy(() -> Money.of("2500.50", "XOF"))
-                .withMessage("Amount 2500.50 cannot be represented exactly in XOF with 0 fraction digits")
+                .withMessage("Amount cannot be represented exactly in XOF with 0 fraction digits")
                 .withCauseInstanceOf(ArithmeticException.class);
     }
 
@@ -162,5 +162,10 @@ class MoneyTest {
         Money second = new Money(new BigDecimal("1.00"), EUR);
 
         assertThat(first).isEqualTo(second).hasSameHashCodeAs(second);
+    }
+
+    @Test
+    void diagnosticTextDoesNotExposeAmount() {
+        assertThat(Money.of("987654.32", "EUR")).hasToString("Money[currency=EUR]");
     }
 }

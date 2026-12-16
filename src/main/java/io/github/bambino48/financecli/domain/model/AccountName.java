@@ -20,7 +20,7 @@ public record AccountName(String value) {
 
     @Override
     public String toString() {
-        return value;
+        return "AccountName[redacted]";
     }
 
     private static String validate(String candidate) {

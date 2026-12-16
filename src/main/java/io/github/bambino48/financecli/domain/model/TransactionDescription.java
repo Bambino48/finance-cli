@@ -30,6 +30,6 @@ public record TransactionDescription(String value) {
 
     @Override
     public String toString() {
-        return value;
+        return "TransactionDescription[present=%s]".formatted(!isEmpty());
     }
 }

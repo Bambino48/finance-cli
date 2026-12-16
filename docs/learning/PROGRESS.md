@@ -6,11 +6,11 @@
 |---|---|
 | Current version | Version 1 — Foundations and financial engine |
 | Current phase | Phase D — Financial domain engine |
-| Current activity | Activities 32–33 and part of 34 — Transfers and consolidated invariants |
-| Current branch | `feat/atomic-transfers` |
-| Validated activities | Activities 01–07 and 11–31 excluding remote activities 08–10 |
-| Completed activities | 01–07 and 11–33 after this commit, excluding remote activities 08–10 |
-| Global reference progress | 30/120 after this commit; activity 34 remains partial |
+| Current activity | Activities 34–35 — Engine audit and local milestone evidence |
+| Current branch | `docs/engine-milestone-audit` |
+| Validated activities | Activities 01–07 and 11–33 excluding remote activities 08–10 |
+| Completed activities | 01–07 and 11–34 after this commit, excluding remote activities 08–10 |
+| Global reference progress | 31/120 after this commit; activity 35 remains blocked from publication |
 | Available features | Money, accounts, categories, external transactions and atomic transfer calculations |
 | Available features | None; documentation and governance only |
 
@@ -45,6 +45,9 @@
 - Added typed transfer identifiers and immutable transfer evidence.
 - Added all-or-nothing same-currency transfer calculations returning both updated account states together.
 - Verified that internal transfers preserve total assets and remain separate from external cash flow.
+- Audited domain imports, disabled tests, debug output, monetary primitives, dependencies and diagnostic text.
+- Redacted implicit diagnostic representations that could expose financial or user-entered values.
+- Added local milestone evidence and a security review with explicit publication blockers.
 
 ## Validated decisions
 
@@ -95,6 +98,9 @@
 - Transfer validation: `.\mvnw.cmd --batch-mode clean verify` passed with 76 tests, 0 failures, 0 errors and 0 skipped.
 - Transfer coverage: 1,149/1,149 instructions, 242/242 lines and 52/52 branches covered (100% for each metric).
 - Transfer properties exercise 10,000 deterministic account pairs and verify conservation of total assets and immutability of both original accounts.
+- Final engine audit validation: `.\mvnw.cmd --batch-mode clean verify` passed with 78 tests, 0 failures, 0 errors and 0 skipped.
+- Final engine audit coverage: 1,180/1,180 instructions, 241/241 lines and 54/54 branches covered (100% for each metric).
+- Two independent post-hardening `clean verify` builds produced the same JAR SHA-256 (`333FAA2D0BC45DFFB53F63016BB985A4CBB77AC7B8A8675395752B4900E9492C`), confirming reproducibility before the audit commit.
 - Requirements are mapped to planned unit, property, contract and integration evidence.
 - `FINANCE-QG-001` is documented but not yet automated.
 
@@ -106,6 +112,7 @@
 - Ten initial security risks are tracked; no unimplemented control is marked complete.
 - Dependency versions are pinned; dependency convergence is enforced.
 - Automated vulnerability scanning and SBOM generation are not yet active and no vulnerability-free claim is made.
+- Maven dependency analysis reports the known aggregate-dependency warning for `junit-jupiter`; API and Params are used directly and the engine is loaded at test runtime.
 - Encryption at rest remains undecided and is not claimed.
 
 ## Known risks and remaining work
@@ -128,7 +135,8 @@
 - `feat: model accounts and categories` — account/category commit represented by this journal state.
 - `feat: add income and expense transactions` — transaction commit represented by this journal state.
 - `feat: implement atomic account transfers` — transfer commit represented by this journal state.
+- `security: audit in-memory financial engine` — milestone audit commit represented by this journal state.
 
 ## Next activity
 
-After validation, complete activity 34, audit the in-memory engine and prepare the first local milestone evidence for activity 35.
+After validation, begin activity 36: relational model design and persistence ADRs. Do not publish the milestone until all documented publication blockers are cleared and authorization is explicit.

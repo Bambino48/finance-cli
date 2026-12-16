@@ -16,3 +16,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Immutable income and expense transactions with bounded terminal-safe descriptions.
 - Exact account balance application with account, category, currency and overdraft validation.
 - Atomic same-currency transfer calculations that preserve total assets and keep external cash flow unchanged.
+- Redacted diagnostic representations for balances, monetary values, names and transaction descriptions.
