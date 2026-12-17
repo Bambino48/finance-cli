@@ -3,6 +3,9 @@ package io.github.bambino48.financecli.adapter.out.persistence;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
+import io.github.bambino48.financecli.application.port.in.ListAccountsQuery;
+import io.github.bambino48.financecli.application.port.in.SearchTransactionsQuery;
+import io.github.bambino48.financecli.application.port.in.TransactionEntryKind;
 import io.github.bambino48.financecli.application.port.out.PersistenceCommitResult;
 import io.github.bambino48.financecli.application.port.out.RepositoryCreateResult;
 import io.github.bambino48.financecli.application.port.out.VersionedAccount;
@@ -28,6 +31,7 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -210,6 +214,96 @@ class PostgreSqlIntegrationIT {
             assertThat(result.getLong(1)).isEqualTo(1);
             assertThat(result.getLong(2)).isEqualTo(1);
         }
+    }
+
+    @Test
+    void queryRepositoriesReturnDeterministicAccountPagesAndUnifiedHistory() {
+        PostgreSqlAccountRepository accounts = new PostgreSqlAccountRepository(dataSource());
+        PostgreSqlCategoryRepository categories = new PostgreSqlCategoryRepository(dataSource());
+        PostgreSqlFinancialUnitOfWork unit = new PostgreSqlFinancialUnitOfWork(dataSource());
+        PostgreSqlAccountQueryRepository accountQueries = new PostgreSqlAccountQueryRepository(dataSource());
+        PostgreSqlTransactionQueryRepository transactionQueries =
+                new PostgreSqlTransactionQueryRepository(dataSource());
+        Account source = Account.open(
+                        new AccountId(UUID.fromString("80000000-0000-0000-0000-000000000001")),
+                        new AccountName("AAA Query zulu"),
+                        java.util.Currency.getInstance("XOF"))
+                .credit(Money.of("5000", "XOF"));
+        Account destination = Account.open(
+                new AccountId(UUID.fromString("80000000-0000-0000-0000-000000000002")),
+                new AccountName("AAA Query alpha"),
+                java.util.Currency.getInstance("XOF"));
+        Category incomeCategory = new Category(
+                new CategoryId(UUID.fromString("81000000-0000-0000-0000-000000000001")),
+                new CategoryName("Query income"),
+                CategoryType.INCOME);
+        LocalDate occurredOn = LocalDate.parse("2026-02-20");
+        Instant recordedAt = Instant.parse("2026-02-20T10:00:00Z");
+        Transaction income = Transaction.income(
+                new TransactionId(UUID.fromString("82000000-0000-0000-0000-000000000001")),
+                source.id(),
+                Money.of("100", "XOF"),
+                incomeCategory,
+                occurredOn,
+                recordedAt,
+                TransactionDescription.empty());
+
+        assertThat(accounts.addIfNameAvailable(source)).isEqualTo(RepositoryCreateResult.CREATED);
+        assertThat(accounts.addIfNameAvailable(destination)).isEqualTo(RepositoryCreateResult.CREATED);
+        assertThat(categories.addIfNameAvailable(incomeCategory)).isEqualTo(RepositoryCreateResult.CREATED);
+        Account credited = source.apply(income);
+        assertThat(unit.recordExternalTransaction(income, new VersionedAccount(source, 0), credited))
+                .isEqualTo(PersistenceCommitResult.COMMITTED);
+        TransferResult transfer = Transfer.execute(
+                new TransferId(UUID.fromString("82000000-0000-0000-0000-000000000002")),
+                credited,
+                destination,
+                Money.of("250", "XOF"),
+                occurredOn,
+                recordedAt.plusSeconds(1),
+                new TransactionDescription("Query move"));
+        assertThat(unit.recordTransfer(
+                        transfer, new VersionedAccount(credited, 1), new VersionedAccount(destination, 0)))
+                .isEqualTo(PersistenceCommitResult.COMMITTED);
+
+        assertThat(accountQueries.findAccounts(new ListAccountsQuery(0, 2)))
+                .extracting(account -> account.name().value())
+                .containsExactly("AAA Query alpha", "AAA Query zulu");
+
+        SearchTransactionsQuery allSourceHistory = new SearchTransactionsQuery(
+                source.id(),
+                Optional.of(occurredOn),
+                Optional.of(occurredOn),
+                Optional.empty(),
+                Optional.empty(),
+                0,
+                10);
+        assertThat(transactionQueries.searchTransactions(allSourceHistory))
+                .extracting(entry -> entry.kind())
+                .containsExactly(TransactionEntryKind.TRANSFER_OUT, TransactionEntryKind.INCOME);
+        assertThat(transactionQueries.searchTransactions(new SearchTransactionsQuery(
+                        source.id(),
+                        Optional.empty(),
+                        Optional.empty(),
+                        Optional.of(incomeCategory.id()),
+                        Optional.empty(),
+                        0,
+                        10)))
+                .extracting(entry -> entry.id())
+                .containsExactly(income.id().value());
+        assertThat(transactionQueries.searchTransactions(new SearchTransactionsQuery(
+                        destination.id(),
+                        Optional.empty(),
+                        Optional.empty(),
+                        Optional.empty(),
+                        Optional.of(TransactionEntryKind.TRANSFER_IN),
+                        0,
+                        1)))
+                .singleElement()
+                .satisfies(entry -> {
+                    assertThat(entry.id()).isEqualTo(transfer.transfer().id().value());
+                    assertThat(entry.description().value()).isEqualTo("Query move");
+                });
     }
 
     @Test
