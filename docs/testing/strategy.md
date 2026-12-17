@@ -5,7 +5,7 @@
 - Unit tests for value objects, entities and domain services.
 - Property-based tests for mathematical and conservation invariants.
 - Application tests for use-case orchestration and failure atomicity.
-- SQLite integration tests for constraints and transaction boundaries.
+- PostgreSQL integration tests for native types, constraints, transaction boundaries and concurrency.
 - End-to-end tests for CLI behavior, output and exit codes.
 - Security regression tests for injection, path and resource-boundary controls.
 
@@ -37,3 +37,4 @@ Checks will be enabled progressively. Once enabled, missing or invalid mandatory
 - Coverage thresholds are blocking now that the `Money` production value object exists: instruction and line coverage must reach 95%, and branch coverage 90%.
 - Monetary algebra properties use deterministic generated inputs with a documented seed until a dedicated engine is compatible with JUnit Platform 6 and automation requirements.
 - Vulnerability, mutation and SBOM gates remain planned and must not be reported as active.
+- The opt-in Maven `integration` profile runs `*IT` tests against an isolated PostgreSQL service. It requires explicit `FINANCECLI_IT_JDBC_URL`, `FINANCECLI_IT_USERNAME` and `FINANCECLI_IT_PASSWORD` environment variables and never defaults to a developer or production database.

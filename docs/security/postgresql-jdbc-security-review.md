@@ -22,7 +22,7 @@ The driver does not make a connection secure by itself. FinanceCLI must use prep
 
 ## Validation boundary
 
-The build verifies Maven convergence and JDBC service loading without opening a network connection. A real PostgreSQL integration suite must still prove schema constraints, signed 64-bit round trips, rollback, row locking, concurrent version conflicts and TLS configuration before the persistence adapter is complete.
+The default build verifies Maven convergence and JDBC service loading without opening a network connection. The opt-in integration profile additionally proves restricted-role connectivity, the dedicated schema, signed 64-bit round trips, rollback and bounded row-lock waiting against isolated PostgreSQL 17.11. Executable schema constraints, concurrent version conflicts and verified TLS remain required before the persistence adapter is complete.
 
 ## Sources reviewed
 

@@ -6,7 +6,7 @@ Likelihood and impact use `Low`, `Medium` and `High`. Residual ratings are provi
 |---|---|---:|---:|---|---|
 | SEC-001 | Real financial data committed | Medium | High | Ignore operational files, staged secret/data scan, synthetic fixtures | Partially controlled |
 | SEC-002 | SQL injection | Medium | High | Prepared statements, repository integration tests | Planned for Version 2 |
-| SEC-003 | Partial transfer or balance corruption | Medium | High | Unit of work, ACID transaction, rollback tests | Port contract and memory atomicity tested; PostgreSQL ACID pending |
+| SEC-003 | Partial transfer or balance corruption | Medium | High | Unit of work, ACID transaction, rollback tests | Port contract, memory atomicity and PostgreSQL rollback tested; repository adapter pending |
 | SEC-004 | Malicious import exhausts resources | Medium | Medium | Size/row limits, streaming parser, validation | Deferred to import work |
 | SEC-005 | CSV formula or terminal control injection | Medium | Medium | Output neutralization and regression tests | Deferred to export/CLI work |
 | SEC-006 | Database, dump or credential disclosure | Medium | High | Least-privilege role, secret handling, TLS, server and backup encryption policy | Open operational risk |
@@ -16,8 +16,8 @@ Likelihood and impact use `Low`, `Medium` and `High`. Residual ratings are provi
 | SEC-010 | Sensitive values exposed in logs/errors | Medium | High | Minimal logging, redaction policy, diagnostic-mode tests | Designed, not implemented |
 | SEC-011 | Implicit diagnostic text exposes financial or user-entered values | Medium | Medium | Minimal/redacted `toString()` output and regression tests | Domain remediated; future adapters pending |
 | SEC-012 | Monetary integer overflow corrupts persisted values | Low | High | PostgreSQL `BIGINT`, check constraints, exact conversion tests | Codec controlled and tested; database control pending |
-| SEC-013 | Lock contention, deadlock or stale state causes lost financial updates | Medium | High | Canonical row-lock order, bounded timeouts, optimistic versions, rollback tests | Designed, not implemented |
+| SEC-013 | Lock contention, deadlock or stale state causes lost financial updates | Medium | High | Canonical row-lock order, bounded timeouts, optimistic versions, rollback tests | PostgreSQL bounded lock wait tested; adapter conflict handling pending |
 | SEC-014 | Vulnerable database driver enters the runtime supply chain | Medium | High | Version pinning, upstream advisory review, checksum/signature verification | pgJDBC 42.7.15 admitted; automation pending |
-| SEC-015 | PostgreSQL credential theft or server impersonation | Medium | High | External secret source, no CLI credentials, verified TLS, least-privilege role | Designed, not implemented |
+| SEC-015 | PostgreSQL credential theft or server impersonation | Medium | High | External secret source, no CLI credentials, verified TLS, least-privilege role | Synthetic least-privilege role tested; secret source and TLS pending |
 
 No risk is marked closed before its control has executable evidence.

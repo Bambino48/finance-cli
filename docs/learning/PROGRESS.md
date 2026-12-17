@@ -5,12 +5,12 @@
 | Field | Value |
 |---|---|
 | Current version | Version 2 — Persistence and interface CLI |
-| Current phase | PostgreSQL persistence configuration |
-| Current activity | Activity 38 — PostgreSQL connectivity and transaction configuration |
-| Current branch | `feat/postgresql-jdbc-baseline` |
-| Validated activities | Activities 01–07, 11–34 and 36–37, excluding remote activities 08–10 |
-| Completed activities | 01–07, 11–34 and 36–37 after this commit, excluding remote activities 08–10 |
-| Global reference progress | 33/120 after this commit; activity 35 remains blocked from publication |
+| Current phase | Executable PostgreSQL schema |
+| Current activity | Activity 39 — PostgreSQL migration baseline |
+| Current branch | `test/postgresql-integration-baseline` |
+| Validated activities | Activities 01–07, 11–34 and 36–38, excluding remote activities 08–10 |
+| Completed activities | 01–07, 11–34 and 36–38 after this commit, excluding remote activities 08–10 |
+| Global reference progress | 34/120 after this commit; activity 35 remains blocked from publication |
 | Available features | Financial domain, exact minor-unit encoding, atomic command services and deterministic bounded query services |
 
 ## Completed work
@@ -57,6 +57,9 @@
 - Adopted PostgreSQL through pgJDBC 42.7.15 after reviewing the security release, license, packaging and Java compatibility.
 - Reframed DEP-001 as non-applicable to the selected runtime without claiming the upstream SQLite vulnerability is fixed.
 - Added an offline JDBC service-loading test and documented the external-server, credentials, TLS and backup consequences.
+- Added an opt-in PostgreSQL integration profile that requires explicit test-only environment variables and cannot silently target another database.
+- Verified PostgreSQL 17.11 connectivity with a non-superuser, non-database-creator, non-role-creator account and a dedicated schema.
+- Verified native UUID and signed `BIGINT` storage, explicit rollback and a bounded `SELECT ... FOR UPDATE` lock timeout.
 - Implemented a persistence-neutral exact `Money` to signed 64-bit minor-unit codec with no JDBC dependency.
 - Added typed, redacted failures for storage-capacity overflow and incompatible persisted currency metadata.
 - Exercised XOF, EUR, USD, KWD, both signed `long` boundaries and 10,000 deterministic round trips.
@@ -140,6 +143,7 @@
 - Account/category creation-service validation under Temurin 25: `clean verify` passed with 107 tests, 0 failures, 0 errors and 0 skipped; JaCoCo covered 1,495/1,495 instructions, 308/308 lines and 68/68 branches.
 - Financial-operation service validation under Temurin 25: `clean verify` passed with 118 tests, 0 failures, 0 errors and 0 skipped; JaCoCo covered 1,854/1,854 instructions, 393/393 lines and 74/74 branches.
 - Query-service validation under Temurin 25: `clean verify` passed with 123 tests, 0 failures, 0 errors and 0 skipped; JaCoCo covered 2,283/2,283 instructions, 474/474 lines and 116/116 branches.
+- PostgreSQL transaction-baseline validation under Temurin 25 and PostgreSQL 17.11: `clean verify -Pintegration` passed with 124 unit tests and 4 integration tests, 0 failures, 0 errors and 0 skipped; all blocking coverage, formatting and Checkstyle checks passed.
 - Requirements are mapped to planned unit, property, contract and integration evidence.
 - `FINANCE-QG-001` is documented but not yet automated.
 
@@ -161,8 +165,8 @@
 - Re-authenticate GitHub CLI and verify network access before remote repository work.
 - Audit and select exact dependency versions during technical initialization.
 - Validate Phase B decisions before implementing the financial domain.
-- Verify PostgreSQL connectivity, least-privilege roles, TLS modes, timeouts and transactional behavior during activity 38.
-- Run schema and concurrency integration tests against an isolated PostgreSQL service before completing the adapter.
+- Define an immutable, checksummed PostgreSQL migration and verify all relational constraints during activity 39.
+- Verify concurrent optimistic-version conflicts and TLS configuration before completing the adapter.
 - No GitHub Issues, milestones, pull requests or remote repository exist yet.
 - jqwik 1.10.x is not adopted because its JUnit Platform 1.x baseline conflicts with JUnit 6 and its output is unsuitable for agent automation.
 
@@ -185,7 +189,8 @@
 - `feat: add atomic financial operation services` - income, expense and transfer application-service commit represented by this journal state.
 - `feat: add deterministic financial queries` - bounded account and unified history query commit represented by this journal state.
 - `build: adopt postgresql jdbc baseline` - PostgreSQL dependency and architecture decision represented by this journal state.
+- `test: verify postgresql transaction baseline` - isolated PostgreSQL integration evidence represented by this journal state.
 
 ## Next activity
 
-Activity 38: configure and verify a real isolated PostgreSQL connection, transaction rollback, row locking and signed 64-bit round trips before introducing the executable schema migration.
+Activity 39: introduce the executable PostgreSQL schema migration with checksums, startup verification and integration tests for every relational constraint.
