@@ -1,5 +1,8 @@
 package io.github.bambino48.financecli.application.port.out;
 
+import io.github.bambino48.financecli.application.port.in.ListAccountsQuery;
+import io.github.bambino48.financecli.application.port.in.SearchTransactionsQuery;
+import io.github.bambino48.financecli.application.port.in.TransactionView;
 import io.github.bambino48.financecli.domain.model.Account;
 import io.github.bambino48.financecli.domain.model.AccountId;
 import io.github.bambino48.financecli.domain.model.Category;
@@ -8,6 +11,7 @@ import io.github.bambino48.financecli.domain.model.Transaction;
 import io.github.bambino48.financecli.domain.model.Transfer;
 import io.github.bambino48.financecli.domain.model.TransferResult;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -15,7 +19,20 @@ import java.util.Objects;
 import java.util.Optional;
 
 /** Test-only reference adapter for persistence-port contract verification. */
-public final class InMemoryFinancialStore implements AccountRepository, CategoryRepository, FinancialUnitOfWork {
+public final class InMemoryFinancialStore
+        implements AccountRepository,
+                CategoryRepository,
+                FinancialUnitOfWork,
+                AccountQueryRepository,
+                TransactionQueryRepository {
+
+    private static final Comparator<Account> ACCOUNT_ORDER = Comparator.comparing(
+                    (Account account) -> account.name().normalizedKey())
+            .thenComparing(account -> account.id().value());
+    private static final Comparator<TransactionView> TRANSACTION_ORDER = Comparator.comparing(
+                    TransactionView::occurredOn, Comparator.reverseOrder())
+            .thenComparing(TransactionView::recordedAt, Comparator.reverseOrder())
+            .thenComparing(TransactionView::id);
 
     private final Map<AccountId, VersionedAccount> accounts = new HashMap<>();
     private final Map<CategoryId, Category> categories = new HashMap<>();
@@ -117,6 +134,38 @@ public final class InMemoryFinancialStore implements AccountRepository, Category
         accounts.put(transfer.destination().id(), committedDestination);
         transfers.add(transfer.transfer());
         return PersistenceCommitResult.COMMITTED;
+    }
+
+    @Override
+    public synchronized List<Account> findAccounts(ListAccountsQuery query) {
+        Objects.requireNonNull(query, "query must not be null");
+        return accounts.values().stream()
+                .map(VersionedAccount::account)
+                .sorted(ACCOUNT_ORDER)
+                .skip(query.offset())
+                .limit(query.limit())
+                .toList();
+    }
+
+    @Override
+    public synchronized List<TransactionView> searchTransactions(SearchTransactionsQuery query) {
+        Objects.requireNonNull(query, "query must not be null");
+        List<TransactionView> history = new ArrayList<>();
+        transactions.stream().map(TransactionView::external).forEach(history::add);
+        transfers.stream().forEach(transfer -> {
+            if (transfer.sourceAccountId().equals(query.accountId())) {
+                history.add(TransactionView.transferOut(transfer));
+            }
+            if (transfer.destinationAccountId().equals(query.accountId())) {
+                history.add(TransactionView.transferIn(transfer));
+            }
+        });
+        return history.stream()
+                .filter(query::includes)
+                .sorted(TRANSACTION_ORDER)
+                .skip(query.offset())
+                .limit(query.limit())
+                .toList();
     }
 
     public synchronized List<Transaction> transactions() {

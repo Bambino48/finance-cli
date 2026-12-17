@@ -56,6 +56,12 @@ Application-service tests additionally verify successful creation, zero opening 
 
 Financial application services load versioned accounts and immutable categories through the repository ports, derive valid domain effects before persistence, and submit each operation to the financial unit of work exactly once. `RecordExternalTransactionService` coordinates income and expense, while `TransferFundsService` coordinates both transfer sides. Injected clocks and typed identifier generators keep audit evidence deterministic and testable. Missing resources and commit conflicts are translated into redacted application failures; rejected operations leave history and balances unchanged.
 
+## Query ports
+
+`AccountQueryRepository` returns bounded pages ordered by normalized account name and identifier. `TransactionQueryRepository` returns one account's unified history ordered by occurred date descending, recorded timestamp descending and identifier ascending. Queries support inclusive date bounds, category and entry-kind filters, an offset, and a limit between 1 and 200.
+
+The `TransactionView` read model classifies entries as `INCOME`, `EXPENSE`, `TRANSFER_IN` or `TRANSFER_OUT`. External entries require a category, while transfer entries forbid one, preventing internal movements from being reported as external cash flow. Query services return immutable list snapshots and expose no cross-currency aggregate.
+
 ## SQLite admission boundary
 
 No port imports JDBC or SQLite types. No production in-memory repository has been added. The SQLite adapter, migrations and database files remain blocked by DEP-001 until a corrected stable driver passes the documented dependency-admission review.

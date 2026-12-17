@@ -22,6 +22,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Persistence-neutral repository and financial unit-of-work ports with executable atomicity contracts.
 - Persistence-neutral account and category creation use cases with injected typed identifiers and precise conflict translation.
 - Atomic income, expense and internal-transfer application services with injected clocks and typed identifiers.
+- Bounded deterministic account pages and unified transaction-history search with explicit transfer-side classification.
 
 ### Changed
 

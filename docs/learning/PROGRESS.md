@@ -7,11 +7,11 @@
 | Current version | Version 2 — Persistence and interface CLI |
 | Current phase | Persistence dependency baseline |
 | Current activity | Activity 37 — SQLite JDBC selection blocked by DEP-001 |
-| Current branch | `feat/financial-transaction-services` |
+| Current branch | `feat/deterministic-query-services` |
 | Validated activities | Activities 01–07, 11–34 and 36, excluding remote activities 08–10 |
 | Completed activities | 01–07, 11–34 and 36 after this commit, excluding remote activities 08–10 |
 | Global reference progress | 32/120 after this commit; activity 35 remains blocked from publication |
-| Available features | Financial domain, exact minor-unit encoding, atomic persistence ports and account/category/financial-operation services |
+| Available features | Financial domain, exact minor-unit encoding, atomic command services and deterministic bounded query services |
 
 ## Completed work
 
@@ -68,6 +68,10 @@
 - Injected clocks and typed identifier generators so audit timestamps and evidence identifiers remain deterministic.
 - Coordinated every external transaction with its account effect and every transfer with both account effects through one atomic unit-of-work call.
 - Added redacted missing-resource and commit-conflict failures while preserving history and balances on rejection.
+- Added bounded account listing ordered by normalized name and identifier without cross-currency aggregation.
+- Added unified transaction-history search with inclusive date, category and entry-kind filters.
+- Classified transfer sides explicitly as incoming or outgoing and kept them separate from external cash flow.
+- Enforced stable history ordering by occurred date, audit timestamp and identifier with a maximum page size of 200.
 
 ## Validated decisions
 
@@ -132,6 +136,7 @@
 - Persistence-port validation under Temurin 25: `clean verify` passed with 98 tests, 0 failures, 0 errors and 0 skipped; JaCoCo covered 1,307/1,307 instructions, 266/266 lines and 62/62 branches.
 - Account/category creation-service validation under Temurin 25: `clean verify` passed with 107 tests, 0 failures, 0 errors and 0 skipped; JaCoCo covered 1,495/1,495 instructions, 308/308 lines and 68/68 branches.
 - Financial-operation service validation under Temurin 25: `clean verify` passed with 118 tests, 0 failures, 0 errors and 0 skipped; JaCoCo covered 1,854/1,854 instructions, 393/393 lines and 74/74 branches.
+- Query-service validation under Temurin 25: `clean verify` passed with 123 tests, 0 failures, 0 errors and 0 skipped; JaCoCo covered 2,283/2,283 instructions, 474/474 lines and 116/116 branches.
 - Requirements are mapped to planned unit, property, contract and integration evidence.
 - `FINANCE-QG-001` is documented but not yet automated.
 
@@ -175,6 +180,7 @@
 - `feat: define atomic persistence ports` — application output-port commit represented by this journal state.
 - `feat: add account and category creation services` - persistence-neutral creation-use-case commit represented by this journal state.
 - `feat: add atomic financial operation services` - income, expense and transfer application-service commit represented by this journal state.
+- `feat: add deterministic financial queries` - bounded account and unified history query commit represented by this journal state.
 
 ## Next activity
 
