@@ -19,6 +19,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Redacted diagnostic representations for balances, monetary values, names and transaction descriptions.
 - Version 2 relational model and persistence ADRs for exact minor-unit storage, immutable history and SQLite write coordination.
 
+### Changed
+
+- Validated the complete in-memory engine quality gate on Eclipse Temurin OpenJDK 25 LTS.
+
 ### Security
 
 - Deferred SQLite JDBC admission because the latest stable artifact bundles an engine affected by CVE-2026-152923.

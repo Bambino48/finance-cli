@@ -36,9 +36,13 @@ No critical or high-severity defect remains known in the reviewed in-memory scop
 - No CLI boundary, exit code, JSON output or terminal rendering exists yet.
 - No dependency vulnerability scanner or SBOM is active.
 - GitHub CI has not executed because no remote repository exists.
-- Local builds use JDK 26 with Java 25 release targeting; execution on an actual Java 25 runtime remains unverified.
+- Global Java command resolution remains mixed; canonical builds must explicitly select the intended JDK.
 - SQLite permissions, database corruption, backup, restore and concurrency are outside this milestone.
 
 ## Decision
 
 The in-memory domain engine is suitable to proceed to relational-model design after milestone validation. It is not yet suitable for managing real financial data.
+
+## Post-review validation
+
+On 2026-12-17, Eclipse Temurin OpenJDK 25.0.5.1+2 LTS completed the full `clean verify` quality gate. The earlier actual-runtime evidence gap is closed; GitHub CI and release-candidate validation remain separate publication requirements.

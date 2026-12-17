@@ -7,7 +7,7 @@
 | Current version | Version 2 — Persistence and interface CLI |
 | Current phase | Persistence dependency baseline |
 | Current activity | Activity 37 — SQLite JDBC selection blocked by DEP-001 |
-| Current branch | `security/sqlite-driver-review` |
+| Current branch | `docs/java25-runtime-validation` |
 | Validated activities | Activities 01–07, 11–34 and 36, excluding remote activities 08–10 |
 | Completed activities | 01–07, 11–34 and 36 after this commit, excluding remote activities 08–10 |
 | Global reference progress | 32/120 after this commit; activity 35 remains blocked from publication |
@@ -76,7 +76,8 @@
 ## Environment findings
 
 - PowerShell 7.7.0, Git 2.56.1 and Maven 3.10.0 are available.
-- Maven currently runs with OpenJDK 26.0.2.1, which is not the selected LTS target.
+- Eclipse Temurin OpenJDK 25.0.5.1+2 LTS is installed and available for target-runtime validation.
+- Maven still uses OpenJDK 26.0.2.1 unless the build process explicitly selects the installed JDK 25.
 - Direct `java` resolution uses an obsolete Oracle Java 8 shim while `javac` resolves to JDK 26.
 - Temurin JDK 17.0.16 is also installed.
 - GitHub CLI 2.106.1 is installed, but authentication is not currently usable; the audit also observed DNS failure reaching GitHub.
@@ -112,6 +113,7 @@
 - Two independent post-hardening `clean verify` builds produced the same JAR SHA-256 (`333FAA2D0BC45DFFB53F63016BB985A4CBB77AC7B8A8675395752B4900E9492C`), confirming reproducibility before the audit commit.
 - Relational-design validation: `.\mvnw.cmd --batch-mode verify` passed with 78 tests, all blocking coverage checks met, no formatting changes required and 0 Checkstyle violations.
 - SQLite dependency-review validation: `.\mvnw.cmd --batch-mode verify` passed with 78 tests, all blocking coverage checks met, 29 formatted documentation files clean and 0 Checkstyle violations; no SQLite dependency was present.
+- Actual Java 25 validation: process-scoped Temurin 25.0.5.1+2 ran the full quality gate successfully with 78 tests, all blocking coverage checks met, 30 documentation files and 44 Java files clean, and 0 Checkstyle violations; the initial run used `clean verify` and the final documentation-only confirmation used `verify`.
 - Requirements are mapped to planned unit, property, contract and integration evidence.
 - `FINANCE-QG-001` is documented but not yet automated.
 
@@ -129,14 +131,13 @@
 
 ## Known risks and remaining work
 
-- Install or select a Java 25 LTS distribution and align Java command resolution after explicit approval.
+- Global Java command resolution remains mixed; canonical builds must select Temurin 25 explicitly until the user chooses to alter global environment settings.
 - Re-authenticate GitHub CLI and verify network access before remote repository work.
 - Audit and select exact dependency versions during technical initialization.
 - Validate Phase B decisions before implementing the financial domain.
 - Select and verify exact SQLite busy-timeout and journal settings during activities 37–38.
 - Re-evaluate SQLite JDBC when a stable release newer than 3.55.0.0 bundles the fix for CVE-2026-152923.
 - No GitHub Issues, milestones, pull requests or remote repository exist yet.
-- Local verification currently uses JDK 26 with `--release 25`; an actual Java 25 runtime test remains required.
 - jqwik 1.10.x is not adopted because its JUnit Platform 1.x baseline conflicts with JUnit 6 and its output is unsuitable for agent automation.
 
 ## Important commits
@@ -151,6 +152,7 @@
 - `security: audit in-memory financial engine` — milestone audit commit represented by this journal state.
 - `docs: design relational persistence model` — relational-design commit represented by this journal state.
 - `security: defer vulnerable sqlite jdbc baseline` — dependency-review commit represented by this journal state.
+- `docs: record java 25 runtime validation` — target-runtime evidence commit represented by this journal state.
 
 ## Next activity
 
