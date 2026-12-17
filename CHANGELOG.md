@@ -18,10 +18,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Atomic same-currency transfer calculations that preserve total assets and keep external cash flow unchanged.
 - Redacted diagnostic representations for balances, monetary values, names and transaction descriptions.
 - Version 2 relational model and persistence ADRs for exact minor-unit storage, immutable history and SQLite write coordination.
+- Persistence-neutral exact minor-unit money codec with typed capacity and metadata failures.
 
 ### Changed
 
 - Validated the complete in-memory engine quality gate on Eclipse Temurin OpenJDK 25 LTS.
+- Scoped the `out` build-directory ignore rule to the repository root so `adapter.out` source packages remain trackable.
 
 ### Security
 

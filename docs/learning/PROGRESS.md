@@ -7,11 +7,11 @@
 | Current version | Version 2 — Persistence and interface CLI |
 | Current phase | Persistence dependency baseline |
 | Current activity | Activity 37 — SQLite JDBC selection blocked by DEP-001 |
-| Current branch | `docs/java25-runtime-validation` |
+| Current branch | `feat/minor-unit-money-codec` |
 | Validated activities | Activities 01–07, 11–34 and 36, excluding remote activities 08–10 |
 | Completed activities | 01–07, 11–34 and 36 after this commit, excluding remote activities 08–10 |
 | Global reference progress | 32/120 after this commit; activity 35 remains blocked from publication |
-| Available features | Money, accounts, categories, external transactions and atomic transfer calculations |
+| Available features | Money, accounts, categories, external transactions, atomic transfer calculations and exact minor-unit encoding |
 
 ## Completed work
 
@@ -54,6 +54,10 @@
 - Reviewed Xerial SQLite JDBC 3.55.0.0 for maintenance, compatibility, license, packaging and newly published vulnerabilities.
 - Rejected dependency admission because the candidate bundles SQLite 3.55.0 with enabled FTS5 affected by CVE-2026-152923.
 - Defined objective re-review criteria without adding a snapshot, unofficial native binary or vulnerable runtime dependency.
+- Implemented a persistence-neutral exact `Money` to signed 64-bit minor-unit codec with no JDBC dependency.
+- Added typed, redacted failures for storage-capacity overflow and incompatible persisted currency metadata.
+- Exercised XOF, EUR, USD, KWD, both signed `long` boundaries and 10,000 deterministic round trips.
+- Corrected the root build-output ignore rule so the planned `adapter.out` package cannot be hidden from Git.
 
 ## Validated decisions
 
@@ -114,6 +118,7 @@
 - Relational-design validation: `.\mvnw.cmd --batch-mode verify` passed with 78 tests, all blocking coverage checks met, no formatting changes required and 0 Checkstyle violations.
 - SQLite dependency-review validation: `.\mvnw.cmd --batch-mode verify` passed with 78 tests, all blocking coverage checks met, 29 formatted documentation files clean and 0 Checkstyle violations; no SQLite dependency was present.
 - Actual Java 25 validation: process-scoped Temurin 25.0.5.1+2 ran the full quality gate successfully with 78 tests, all blocking coverage checks met, 30 documentation files and 44 Java files clean, and 0 Checkstyle violations; the initial run used `clean verify` and the final documentation-only confirmation used `verify`.
+- Minor-unit codec validation under Temurin 25: `clean verify` passed with 90 tests, 0 failures, 0 errors and 0 skipped; JaCoCo covered 1,270/1,270 instructions, 258/258 lines and 60/60 branches.
 - Requirements are mapped to planned unit, property, contract and integration evidence.
 - `FINANCE-QG-001` is documented but not yet automated.
 
@@ -153,7 +158,8 @@
 - `docs: design relational persistence model` — relational-design commit represented by this journal state.
 - `security: defer vulnerable sqlite jdbc baseline` — dependency-review commit represented by this journal state.
 - `docs: record java 25 runtime validation` — target-runtime evidence commit represented by this journal state.
+- `feat: add exact minor-unit money codec` — persistence-neutral codec commit represented by this journal state.
 
 ## Next activity
 
-Activity 37 is blocked by DEP-001. Recheck the Xerial stable release and vulnerability status before introducing SQLite JDBC; do not bypass the gate with a snapshot or unofficial native build. Activities 38–55 remain dependent on this admission.
+Activity 37 remains blocked by DEP-001. Continue only persistence-neutral application contracts while monitoring Xerial; do not add JDBC, migrations, repositories or database files before a corrected stable driver passes admission.

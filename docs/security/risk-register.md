@@ -15,7 +15,7 @@ Likelihood and impact use `Low`, `Medium` and `High`. Residual ratings are provi
 | SEC-009 | CI action or artifact compromise | Low | High | Pin actions by commit, minimum permissions, artifact checksums | Planned for CI |
 | SEC-010 | Sensitive values exposed in logs/errors | Medium | High | Minimal logging, redaction policy, diagnostic-mode tests | Designed, not implemented |
 | SEC-011 | Implicit diagnostic text exposes financial or user-entered values | Medium | Medium | Minimal/redacted `toString()` output and regression tests | Domain remediated; future adapters pending |
-| SEC-012 | SQLite type coercion or monetary integer overflow corrupts values | Low | High | Strict tables, minor-unit range checks, exact conversion tests | Designed, not implemented |
+| SEC-012 | SQLite type coercion or monetary integer overflow corrupts values | Low | High | Strict tables, minor-unit range checks, exact conversion tests | Codec controlled and tested; database control pending |
 | SEC-013 | Lock contention or stale state causes lost financial updates | Medium | High | Bounded busy timeout, `BEGIN IMMEDIATE`, optimistic versions, rollback tests | Designed, not implemented |
 | SEC-014 | Vulnerable native SQLite code enters the runtime supply chain | Medium | High | Dependency admission review, stable patched release, checksum/signature verification | Candidate rejected; monitor upstream |
 

@@ -23,3 +23,7 @@ Amounts must fit SQLite's signed 64-bit integer range. Positive transaction and 
 - The persistence range is narrower than the domain's arbitrary-precision range and must be exposed as a typed capacity failure.
 - Adding values can overflow even when each operand fits; application services must validate the resulting balance before persistence.
 - Supporting values beyond signed 64-bit minor units requires a new migration and ADR, not an affinity change in place.
+
+## Implementation evidence
+
+`MinorUnitMoneyCodec` implements this mapping without JDBC or a database dependency. Its tests cover XOF, EUR, USD and KWD, signed `long` boundaries, overflow rejection, stored-scale mismatch, null inputs and 10,000 deterministic exact round trips. Database column typing and `STRICT`-table enforcement remain blocked on the admitted SQLite driver and later integration tests.
