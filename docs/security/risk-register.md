@@ -6,7 +6,7 @@ Likelihood and impact use `Low`, `Medium` and `High`. Residual ratings are provi
 |---|---|---:|---:|---|---|
 | SEC-001 | Real financial data committed | Medium | High | Ignore operational files, staged secret/data scan, synthetic fixtures | Partially controlled |
 | SEC-002 | SQL injection | Medium | High | Prepared statements, repository integration tests | Planned for Version 2 |
-| SEC-003 | Partial transfer or balance corruption | Medium | High | Unit of work, ACID transaction, rollback tests | Designed, not implemented |
+| SEC-003 | Partial transfer or balance corruption | Medium | High | Unit of work, ACID transaction, rollback tests | Port contract and memory atomicity tested; SQLite ACID pending |
 | SEC-004 | Malicious import exhausts resources | Medium | Medium | Size/row limits, streaming parser, validation | Deferred to import work |
 | SEC-005 | CSV formula or terminal control injection | Medium | Medium | Output neutralization and regression tests | Deferred to export/CLI work |
 | SEC-006 | Unencrypted local database disclosure | Medium | High | File permissions; encryption decision and key model | Open design risk |

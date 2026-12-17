@@ -19,6 +19,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Redacted diagnostic representations for balances, monetary values, names and transaction descriptions.
 - Version 2 relational model and persistence ADRs for exact minor-unit storage, immutable history and SQLite write coordination.
 - Persistence-neutral exact minor-unit money codec with typed capacity and metadata failures.
+- Persistence-neutral repository and financial unit-of-work ports with executable atomicity contracts.
 
 ### Changed
 

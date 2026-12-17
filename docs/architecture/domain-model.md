@@ -71,6 +71,8 @@ Transactions are immutable after posting in the planned persistent model. A late
 - A unit-of-work port owns atomic transfer persistence.
 - Clock and identifier generation are injectable boundaries.
 
+The executable output-port semantics are specified in [persistence port contracts](persistence-ports.md). Repository creation methods enforce uniqueness atomically, while balance mutations remain coupled to immutable history through the unit of work.
+
 ## Aggregate and consistency choices
 
 An account is the consistency boundary for single-account operations. A transfer spans two accounts and must be coordinated by an application service inside one output-adapter transaction. The domain validates conservation and currency rules before persistence; the adapter guarantees atomic durability.

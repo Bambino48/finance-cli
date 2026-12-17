@@ -1,0 +1,144 @@
+package io.github.bambino48.financecli.application.port.out;
+
+import io.github.bambino48.financecli.domain.model.Account;
+import io.github.bambino48.financecli.domain.model.AccountId;
+import io.github.bambino48.financecli.domain.model.Category;
+import io.github.bambino48.financecli.domain.model.CategoryId;
+import io.github.bambino48.financecli.domain.model.Transaction;
+import io.github.bambino48.financecli.domain.model.Transfer;
+import io.github.bambino48.financecli.domain.model.TransferResult;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+
+/** Test-only reference adapter for persistence-port contract verification. */
+final class InMemoryFinancialStore implements AccountRepository, CategoryRepository, FinancialUnitOfWork {
+
+    private final Map<AccountId, VersionedAccount> accounts = new HashMap<>();
+    private final Map<CategoryId, Category> categories = new HashMap<>();
+    private final List<Transaction> transactions = new ArrayList<>();
+    private final List<Transfer> transfers = new ArrayList<>();
+
+    @Override
+    public synchronized Optional<VersionedAccount> findById(AccountId id) {
+        return Optional.ofNullable(accounts.get(Objects.requireNonNull(id, "id must not be null")));
+    }
+
+    @Override
+    public synchronized boolean addIfNameAvailable(Account account) {
+        Objects.requireNonNull(account, "account must not be null");
+        boolean unavailable = accounts.containsKey(account.id())
+                || accounts.values().stream()
+                        .map(VersionedAccount::account)
+                        .anyMatch(existing -> existing.name()
+                                .normalizedKey()
+                                .equals(account.name().normalizedKey()));
+        if (unavailable) {
+            return false;
+        }
+        accounts.put(account.id(), new VersionedAccount(account, 0));
+        return true;
+    }
+
+    @Override
+    public synchronized Optional<Category> findById(CategoryId id) {
+        return Optional.ofNullable(categories.get(Objects.requireNonNull(id, "id must not be null")));
+    }
+
+    @Override
+    public synchronized boolean addIfNameAvailable(Category category) {
+        Objects.requireNonNull(category, "category must not be null");
+        boolean unavailable = categories.containsKey(category.id())
+                || categories.values().stream()
+                        .anyMatch(existing -> existing.type() == category.type()
+                                && existing.name()
+                                        .normalizedKey()
+                                        .equals(category.name().normalizedKey()));
+        if (unavailable) {
+            return false;
+        }
+        categories.put(category.id(), category);
+        return true;
+    }
+
+    @Override
+    public synchronized PersistenceCommitResult recordExternalTransaction(
+            Transaction transaction, VersionedAccount expectedAccount, Account updatedAccount) {
+        Objects.requireNonNull(transaction, "transaction must not be null");
+        Objects.requireNonNull(expectedAccount, "expectedAccount must not be null");
+        Objects.requireNonNull(updatedAccount, "updatedAccount must not be null");
+        if (!transaction.accountId().equals(expectedAccount.account().id())
+                || !updatedAccount.id().equals(expectedAccount.account().id())) {
+            throw new IllegalArgumentException("transaction and updated account must match the expected account");
+        }
+
+        VersionedAccount current = accounts.get(expectedAccount.account().id());
+        if (!expectedAccount.equals(current)
+                || transactions.stream().anyMatch(item -> item.id().equals(transaction.id()))) {
+            return PersistenceCommitResult.CONFLICT;
+        }
+
+        VersionedAccount committed = new VersionedAccount(updatedAccount, Math.incrementExact(current.version()));
+        accounts.put(updatedAccount.id(), committed);
+        transactions.add(transaction);
+        return PersistenceCommitResult.COMMITTED;
+    }
+
+    @Override
+    public synchronized PersistenceCommitResult recordTransfer(
+            TransferResult transfer, VersionedAccount expectedSource, VersionedAccount expectedDestination) {
+        Objects.requireNonNull(transfer, "transfer must not be null");
+        Objects.requireNonNull(expectedSource, "expectedSource must not be null");
+        Objects.requireNonNull(expectedDestination, "expectedDestination must not be null");
+        requireMatchingTransferAccounts(transfer, expectedSource, expectedDestination);
+
+        VersionedAccount currentSource = accounts.get(expectedSource.account().id());
+        VersionedAccount currentDestination =
+                accounts.get(expectedDestination.account().id());
+        boolean conflict = !expectedSource.equals(currentSource)
+                || !expectedDestination.equals(currentDestination)
+                || transfers.stream()
+                        .anyMatch(item -> item.id().equals(transfer.transfer().id()));
+        if (conflict) {
+            return PersistenceCommitResult.CONFLICT;
+        }
+
+        VersionedAccount committedSource =
+                new VersionedAccount(transfer.source(), Math.incrementExact(currentSource.version()));
+        VersionedAccount committedDestination =
+                new VersionedAccount(transfer.destination(), Math.incrementExact(currentDestination.version()));
+        accounts.put(transfer.source().id(), committedSource);
+        accounts.put(transfer.destination().id(), committedDestination);
+        transfers.add(transfer.transfer());
+        return PersistenceCommitResult.COMMITTED;
+    }
+
+    synchronized List<Transaction> transactions() {
+        return List.copyOf(transactions);
+    }
+
+    synchronized List<Transfer> transfers() {
+        return List.copyOf(transfers);
+    }
+
+    private static void requireMatchingTransferAccounts(
+            TransferResult transfer, VersionedAccount expectedSource, VersionedAccount expectedDestination) {
+        boolean mismatch =
+                !transfer.source().id().equals(expectedSource.account().id())
+                        || !transfer.destination()
+                                .id()
+                                .equals(expectedDestination.account().id())
+                        || !transfer.transfer()
+                                .sourceAccountId()
+                                .equals(expectedSource.account().id())
+                        || !transfer.transfer()
+                                .destinationAccountId()
+                                .equals(expectedDestination.account().id());
+        if (mismatch) {
+            throw new IllegalArgumentException("transfer account effects must match both expected accounts");
+        }
+    }
+}
