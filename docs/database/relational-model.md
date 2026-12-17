@@ -4,7 +4,7 @@
 
 This model persists the existing account, category, external transaction and same-currency transfer domain. It deliberately excludes budgets, recurrence, exchange rates, double-entry ledger tables, audit events and backup metadata.
 
-This is a logical design, not an executable migration. Migration SQL is introduced in activity 39 after PostgreSQL connectivity and JDBC configuration are verified.
+The executable baseline is `V001__initial_financial_schema.sql`. Flyway applies it transactionally and verifies its stored checksum on every startup migration check.
 
 ## Entity relationships
 
@@ -163,8 +163,6 @@ External transactions and transfers remain separate persisted concepts. Transact
 
 ## Decisions deferred to later activities
 
-- Exact migration mechanism version.
 - Exact connection-pool, timeout and TLS settings outside the local loopback profile.
-- Executable DDL and migration checksums.
 - Repository interfaces and SQL statement layout.
 - Database provisioning, least-privilege role, backup and restore workflow.

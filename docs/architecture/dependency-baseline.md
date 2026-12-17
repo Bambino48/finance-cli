@@ -25,6 +25,7 @@ Maven Compiler, Surefire, Enforcer, Checkstyle and JAR plugins are Apache Maven 
 |---|---:|---|---|
 | Xerial SQLite JDBC | 3.55.0.0 | Blocked, not introduced | Bundles SQLite 3.55.0 with FTS5; CVE-2026-152923 affects SQLite through 3.55.0 and no corrected stable JDBC release exists as of 2026-12-17 |
 | PostgreSQL JDBC | 42.7.15 | Admitted | Current stable pure-Java driver; fixes the security set affecting releases through 42.7.14 and avoids a bundled native database engine |
+| Flyway Core and PostgreSQL module | 13.15.0 | Admitted | Current stable Apache-2.0 Java API; PostgreSQL support is explicit and migration checksums fail closed |
 
 The rejected candidate is documented in [the SQLite JDBC security review](../security/sqlite-jdbc-security-review.md). The selected replacement and its remaining controls are documented in [the PostgreSQL JDBC security review](../security/postgresql-jdbc-security-review.md).
 
@@ -40,6 +41,8 @@ The rejected candidate is documented in [the SQLite JDBC security review](../sec
 ## Security status
 
 The initial `verify` build validates dependency resolution and convergence. A dedicated vulnerability scanner and CycloneDX SBOM are not yet active. Therefore this document does not claim that dependencies are vulnerability-free. Automated dependency review is required before a public release.
+
+Flyway is used through the `org.flywaydb` open-source Java API artifacts from Maven Central. The Redgate Maven plugin and its separate EULA are not used.
 
 The Maven 3.10.3 distribution URL is pinned with a SHA-256 value derived from an archive whose SHA-512 matched the checksum published by Apache.
 

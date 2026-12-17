@@ -10,12 +10,70 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.UUID;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 class PostgreSqlIntegrationIT {
     private static final String JDBC_URL = requiredEnvironment("FINANCECLI_IT_JDBC_URL");
     private static final String USERNAME = requiredEnvironment("FINANCECLI_IT_USERNAME");
     private static final String PASSWORD = requiredEnvironment("FINANCECLI_IT_PASSWORD");
+
+    @BeforeAll
+    static void migrateSchemaAndVerifyChecksums() {
+        PostgreSqlMigrationManager migrations = new PostgreSqlMigrationManager(JDBC_URL, USERNAME, PASSWORD);
+
+        assertThat(migrations.migrateAndValidate()).isEqualTo(1);
+        assertThat(migrations.migrateAndValidate()).isZero();
+    }
+
+    @Test
+    void installsTheVersionedFinancialSchemaAndIndexes() throws SQLException {
+        try (Connection connection = openConnection();
+                PreparedStatement tables = connection.prepareStatement("SELECT COUNT(*) FROM information_schema.tables "
+                        + "WHERE table_schema = 'financecli' "
+                        + "AND table_name IN ('accounts', 'categories', 'external_transactions', "
+                        + "'transfers', 'flyway_schema_history')");
+                ResultSet tableResult = tables.executeQuery()) {
+            assertThat(tableResult.next()).isTrue();
+            assertThat(tableResult.getInt(1)).isEqualTo(5);
+        }
+
+        try (Connection connection = openConnection();
+                PreparedStatement indexes =
+                        connection.prepareStatement("SELECT COUNT(*) FROM pg_indexes WHERE schemaname = 'financecli' "
+                                + "AND indexname IN ('external_transactions_account_history_idx', "
+                                + "'external_transactions_category_history_idx', 'transfers_source_history_idx', "
+                                + "'transfers_destination_history_idx')");
+                ResultSet indexResult = indexes.executeQuery()) {
+            assertThat(indexResult.next()).isTrue();
+            assertThat(indexResult.getInt(1)).isEqualTo(4);
+        }
+    }
+
+    @Test
+    void enforcesCoreFinancialConstraints() throws SQLException {
+        try (Connection connection = openConnection()) {
+            assertSqlState(
+                    connection,
+                    "INSERT INTO accounts "
+                            + "(id, display_name, normalized_name, currency_code, "
+                            + "currency_fraction_digits, balance_minor) "
+                            + "VALUES ('10000000-0000-0000-0000-000000000001', 'Invalid', 'invalid', 'xof', 0, 0)",
+                    "23514");
+            assertSqlState(
+                    connection,
+                    "INSERT INTO accounts "
+                            + "(id, display_name, normalized_name, currency_code, "
+                            + "currency_fraction_digits, balance_minor) "
+                            + "VALUES ('10000000-0000-0000-0000-000000000002', 'Invalid', 'invalid-two', 'XOF', 0, -1)",
+                    "23514");
+            assertSqlState(
+                    connection,
+                    "INSERT INTO categories (id, display_name, normalized_name, category_type) "
+                            + "VALUES ('20000000-0000-0000-0000-000000000001', 'Invalid', 'invalid', 'OTHER')",
+                    "23514");
+        }
+    }
 
     @Test
     void connectsWithARestrictedRoleAndDedicatedSchema() throws SQLException {
@@ -115,6 +173,17 @@ class PostgreSqlIntegrationIT {
 
     private static Connection openConnection() throws SQLException {
         return DriverManager.getConnection(JDBC_URL, USERNAME, PASSWORD);
+    }
+
+    private static void assertSqlState(Connection connection, String sql, String expectedSqlState) {
+        assertThatExceptionOfType(SQLException.class)
+                .isThrownBy(() -> {
+                    try (PreparedStatement statement = connection.prepareStatement(sql)) {
+                        statement.executeUpdate();
+                    }
+                })
+                .extracting(SQLException::getSQLState)
+                .isEqualTo(expectedSqlState);
     }
 
     private static String requiredEnvironment(String name) {
