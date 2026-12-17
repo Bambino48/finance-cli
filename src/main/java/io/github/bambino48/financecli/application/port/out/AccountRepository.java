@@ -12,7 +12,7 @@ public interface AccountRepository {
     /**
      * Atomically adds an account only when its identifier and normalized name are available.
      *
-     * @return {@code true} when added; {@code false} on an identifier or normalized-name conflict, with no write
+     * @return a precise creation outcome; every conflict leaves the repository unchanged
      */
-    boolean addIfNameAvailable(Account account);
+    RepositoryCreateResult addIfNameAvailable(Account account);
 }

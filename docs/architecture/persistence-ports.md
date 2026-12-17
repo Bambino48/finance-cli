@@ -11,11 +11,15 @@ These application-layer ports define the behavior needed by financial use cases 
 - loading an account together with its non-negative optimistic version;
 - atomically creating an account only when both its identifier and normalized name are available.
 
-A rejected create returns `false` and leaves the repository unchanged. Balance changes are deliberately absent from this repository contract; they belong to the financial unit of work alongside immutable history.
+A create returns `CREATED`, `IDENTIFIER_CONFLICT` or `NAME_CONFLICT`. Every conflict leaves the repository unchanged. Balance changes are deliberately absent from this repository contract; they belong to the financial unit of work alongside immutable history.
 
 ## Category repository
 
 `CategoryRepository` loads immutable categories and creates them atomically. Category display-name uniqueness is scoped to category type, while identifiers remain globally unique within the category table.
+
+## Creation application services
+
+`CreateAccountService` and `CreateCategoryService` depend only on these ports and an injected typed identifier generator. They construct valid domain objects, persist them atomically and translate repository outcomes into application-level failures without exposing names or generated identifiers. New accounts always begin with the canonical zero balance for their explicit currency.
 
 ## Versioned accounts
 
@@ -40,11 +44,15 @@ Programmer errors such as account effects that do not correspond to the expected
 The test-only `InMemoryFinancialStore` is a reference adapter, not production persistence. Contract tests verify:
 
 - normalized account-name uniqueness;
+- precise account identifier and name-conflict outcomes;
 - category-name uniqueness within category type;
+- precise category identifier and scoped name-conflict outcomes;
 - initial account version zero;
 - atomic external history plus balance update;
 - atomic transfer evidence plus both balance updates;
 - stale-version rejection without partial history or balance changes.
+
+Application-service tests additionally verify successful creation, zero opening balances, scoped category uniqueness, typed conflict translation, dependency validation and redacted failure messages.
 
 ## SQLite admission boundary
 

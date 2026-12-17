@@ -36,7 +36,7 @@ class PersistencePortContractTest {
     void createsAndLoadsAnInitialVersionedAccount() {
         Account account = account("00000000-0000-0000-0000-000000000001", "Cash");
 
-        assertThat(store.addIfNameAvailable(account)).isTrue();
+        assertThat(store.addIfNameAvailable(account)).isEqualTo(RepositoryCreateResult.CREATED);
         assertThat(store.findById(account.id())).contains(new VersionedAccount(account, 0));
     }
 
@@ -46,9 +46,9 @@ class PersistencePortContractTest {
         Account sameName = account("00000000-0000-0000-0000-000000000002", "MOBILE MONEY");
         Account sameId = Account.open(first.id(), new AccountName("Wallet"), XOF);
 
-        assertThat(store.addIfNameAvailable(first)).isTrue();
-        assertThat(store.addIfNameAvailable(sameName)).isFalse();
-        assertThat(store.addIfNameAvailable(sameId)).isFalse();
+        assertThat(store.addIfNameAvailable(first)).isEqualTo(RepositoryCreateResult.CREATED);
+        assertThat(store.addIfNameAvailable(sameName)).isEqualTo(RepositoryCreateResult.NAME_CONFLICT);
+        assertThat(store.addIfNameAvailable(sameId)).isEqualTo(RepositoryCreateResult.IDENTIFIER_CONFLICT);
         assertThat(store.findById(first.id())).contains(new VersionedAccount(first, 0));
     }
 
@@ -58,9 +58,9 @@ class PersistencePortContractTest {
         Category duplicateIncome = category("00000000-0000-0000-0000-000000000012", "OTHER", CategoryType.INCOME);
         Category expense = category("00000000-0000-0000-0000-000000000013", "Other", CategoryType.EXPENSE);
 
-        assertThat(store.addIfNameAvailable(income)).isTrue();
-        assertThat(store.addIfNameAvailable(duplicateIncome)).isFalse();
-        assertThat(store.addIfNameAvailable(expense)).isTrue();
+        assertThat(store.addIfNameAvailable(income)).isEqualTo(RepositoryCreateResult.CREATED);
+        assertThat(store.addIfNameAvailable(duplicateIncome)).isEqualTo(RepositoryCreateResult.NAME_CONFLICT);
+        assertThat(store.addIfNameAvailable(expense)).isEqualTo(RepositoryCreateResult.CREATED);
         assertThat(store.findById(expense.id())).contains(expense);
     }
 

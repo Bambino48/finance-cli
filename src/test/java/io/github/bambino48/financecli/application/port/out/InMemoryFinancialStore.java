@@ -15,7 +15,7 @@ import java.util.Objects;
 import java.util.Optional;
 
 /** Test-only reference adapter for persistence-port contract verification. */
-final class InMemoryFinancialStore implements AccountRepository, CategoryRepository, FinancialUnitOfWork {
+public final class InMemoryFinancialStore implements AccountRepository, CategoryRepository, FinancialUnitOfWork {
 
     private final Map<AccountId, VersionedAccount> accounts = new HashMap<>();
     private final Map<CategoryId, Category> categories = new HashMap<>();
@@ -28,19 +28,20 @@ final class InMemoryFinancialStore implements AccountRepository, CategoryReposit
     }
 
     @Override
-    public synchronized boolean addIfNameAvailable(Account account) {
+    public synchronized RepositoryCreateResult addIfNameAvailable(Account account) {
         Objects.requireNonNull(account, "account must not be null");
-        boolean unavailable = accounts.containsKey(account.id())
-                || accounts.values().stream()
-                        .map(VersionedAccount::account)
-                        .anyMatch(existing -> existing.name()
-                                .normalizedKey()
-                                .equals(account.name().normalizedKey()));
-        if (unavailable) {
-            return false;
+        if (accounts.containsKey(account.id())) {
+            return RepositoryCreateResult.IDENTIFIER_CONFLICT;
+        }
+        boolean nameUnavailable = accounts.values().stream()
+                .map(VersionedAccount::account)
+                .anyMatch(existing ->
+                        existing.name().normalizedKey().equals(account.name().normalizedKey()));
+        if (nameUnavailable) {
+            return RepositoryCreateResult.NAME_CONFLICT;
         }
         accounts.put(account.id(), new VersionedAccount(account, 0));
-        return true;
+        return RepositoryCreateResult.CREATED;
     }
 
     @Override
@@ -49,19 +50,21 @@ final class InMemoryFinancialStore implements AccountRepository, CategoryReposit
     }
 
     @Override
-    public synchronized boolean addIfNameAvailable(Category category) {
+    public synchronized RepositoryCreateResult addIfNameAvailable(Category category) {
         Objects.requireNonNull(category, "category must not be null");
-        boolean unavailable = categories.containsKey(category.id())
-                || categories.values().stream()
-                        .anyMatch(existing -> existing.type() == category.type()
-                                && existing.name()
-                                        .normalizedKey()
-                                        .equals(category.name().normalizedKey()));
-        if (unavailable) {
-            return false;
+        if (categories.containsKey(category.id())) {
+            return RepositoryCreateResult.IDENTIFIER_CONFLICT;
+        }
+        boolean nameUnavailable = categories.values().stream()
+                .anyMatch(existing -> existing.type() == category.type()
+                        && existing.name()
+                                .normalizedKey()
+                                .equals(category.name().normalizedKey()));
+        if (nameUnavailable) {
+            return RepositoryCreateResult.NAME_CONFLICT;
         }
         categories.put(category.id(), category);
-        return true;
+        return RepositoryCreateResult.CREATED;
     }
 
     @Override

@@ -7,11 +7,11 @@
 | Current version | Version 2 — Persistence and interface CLI |
 | Current phase | Persistence dependency baseline |
 | Current activity | Activity 37 — SQLite JDBC selection blocked by DEP-001 |
-| Current branch | `feat/application-persistence-ports` |
+| Current branch | `feat/create-account-category-services` |
 | Validated activities | Activities 01–07, 11–34 and 36, excluding remote activities 08–10 |
 | Completed activities | 01–07, 11–34 and 36 after this commit, excluding remote activities 08–10 |
 | Global reference progress | 32/120 after this commit; activity 35 remains blocked from publication |
-| Available features | Financial domain, exact minor-unit encoding and persistence-neutral application output ports |
+| Available features | Financial domain, exact minor-unit encoding, atomic persistence ports and account/category creation services |
 
 ## Completed work
 
@@ -61,6 +61,9 @@
 - Added persistence-neutral account and category repository ports with atomic uniqueness outcomes.
 - Added versioned account state and an atomic financial unit-of-work contract for external transactions and transfers.
 - Verified the contracts with a test-only memory adapter that rejects stale writes without partial history or balances.
+- Added account and category creation input ports, validated commands and application services with injected typed identifiers.
+- Replaced ambiguous repository booleans with precise created, identifier-conflict and name-conflict outcomes.
+- Translated uniqueness and generated-identifier conflicts into redacted application exceptions without partial creation.
 
 ## Validated decisions
 
@@ -123,6 +126,7 @@
 - Actual Java 25 validation: process-scoped Temurin 25.0.5.1+2 ran the full quality gate successfully with 78 tests, all blocking coverage checks met, 30 documentation files and 44 Java files clean, and 0 Checkstyle violations; the initial run used `clean verify` and the final documentation-only confirmation used `verify`.
 - Minor-unit codec validation under Temurin 25: `clean verify` passed with 90 tests, 0 failures, 0 errors and 0 skipped; JaCoCo covered 1,270/1,270 instructions, 258/258 lines and 60/60 branches.
 - Persistence-port validation under Temurin 25: `clean verify` passed with 98 tests, 0 failures, 0 errors and 0 skipped; JaCoCo covered 1,307/1,307 instructions, 266/266 lines and 62/62 branches.
+- Account/category creation-service validation under Temurin 25: `clean verify` passed with 107 tests, 0 failures, 0 errors and 0 skipped; JaCoCo covered 1,495/1,495 instructions, 308/308 lines and 68/68 branches.
 - Requirements are mapped to planned unit, property, contract and integration evidence.
 - `FINANCE-QG-001` is documented but not yet automated.
 
@@ -164,6 +168,7 @@
 - `docs: record java 25 runtime validation` — target-runtime evidence commit represented by this journal state.
 - `feat: add exact minor-unit money codec` — persistence-neutral codec commit represented by this journal state.
 - `feat: define atomic persistence ports` — application output-port commit represented by this journal state.
+- `feat: add account and category creation services` - persistence-neutral creation-use-case commit represented by this journal state.
 
 ## Next activity
 

@@ -1,12 +1,12 @@
 # Requirements and test traceability
 
-This matrix defines planned evidence. Test class names are provisional until the Maven source tree exists.
+This matrix distinguishes implemented evidence from work that remains planned.
 
 | Requirement | Primary evidence | Important cases |
 |---|---|---|
-| FR-ACC-001 | Account domain and create-account service tests | blank/long name, duplicate name, default and explicit currency |
+| FR-ACC-001 | `AccountTest`, `DomainNameTest`, `CreateAccountServiceTest`, `PersistencePortContractTest` | blank/long name, normalized duplicate name, explicit currency, zero opening balance, identifier conflict |
 | FR-ACC-002 | Account query service tests | deterministic ordering, no cross-currency total |
-| FR-CAT-001 | Category domain and service tests | type validation, case-insensitive uniqueness |
+| FR-CAT-001 | `CategoryTest`, `DomainNameTest`, `CreateCategoryServiceTest`, `PersistencePortContractTest` | type validation, normalized uniqueness within type, same name across types, identifier conflict |
 | FR-TXN-001 | Income service and repository contract tests | positive amount, currency mismatch, exact balance increase |
 | FR-TXN-002 | Expense service and repository contract tests | insufficient funds, wrong category type, exact balance decrease |
 | FR-TRF-001 | Transfer property, service and integration tests | conservation, same account, currency mismatch, rollback on second write failure |

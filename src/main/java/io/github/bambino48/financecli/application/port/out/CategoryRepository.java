@@ -12,7 +12,7 @@ public interface CategoryRepository {
     /**
      * Atomically adds a category when its identifier and normalized name-within-type are available.
      *
-     * @return {@code true} when added; {@code false} on a uniqueness conflict, with no write
+     * @return a precise creation outcome; every conflict leaves the repository unchanged
      */
-    boolean addIfNameAvailable(Category category);
+    RepositoryCreateResult addIfNameAvailable(Category category);
 }
