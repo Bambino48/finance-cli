@@ -4,15 +4,14 @@
 
 | Field | Value |
 |---|---|
-| Current version | Version 1 — Foundations and financial engine |
-| Current phase | Phase D — Financial domain engine |
-| Current activity | Activities 34–35 — Engine audit and local milestone evidence |
-| Current branch | `docs/engine-milestone-audit` |
-| Validated activities | Activities 01–07 and 11–33 excluding remote activities 08–10 |
-| Completed activities | 01–07 and 11–34 after this commit, excluding remote activities 08–10 |
-| Global reference progress | 31/120 after this commit; activity 35 remains blocked from publication |
+| Current version | Version 2 — Persistence and interface CLI |
+| Current phase | Persistence design |
+| Current activity | Activity 36 — Relational model design |
+| Current branch | `docs/relational-model` |
+| Validated activities | Activities 01–07, 11–34 and 36, excluding remote activities 08–10 |
+| Completed activities | 01–07, 11–34 and 36 after this commit, excluding remote activities 08–10 |
+| Global reference progress | 32/120 after this commit; activity 35 remains blocked from publication |
 | Available features | Money, accounts, categories, external transactions and atomic transfer calculations |
-| Available features | None; documentation and governance only |
 
 ## Completed work
 
@@ -48,6 +47,10 @@
 - Audited domain imports, disabled tests, debug output, monetary primitives, dependencies and diagnostic text.
 - Redacted implicit diagnostic representations that could expose financial or user-entered values.
 - Added local milestone evidence and a security review with explicit publication blockers.
+- Designed the Version 2 relational model for accounts, categories, external transactions and transfers.
+- Accepted persistence decisions for exact minor-unit storage, materialized balances, immutable history and serialized SQLite writes.
+- Defined composite foreign keys, optimistic versions, query-driven indexes and atomic write sets before adding SQLite.
+- Revised persistence threats and required strict SQLite typing, verified foreign keys and bounded lock handling.
 
 ## Validated decisions
 
@@ -63,6 +66,9 @@
 - Domain identifiers are typed UUID wrappers; current time is provided through an injected `Clock`.
 - `FINANCE-QG-001` adopted as a progressively enabled target.
 - GitHub repository intended to become public only after an explicit publication review.
+- Persist money as signed 64-bit minor units with explicit currency fraction digits; never use SQLite `REAL` for money.
+- Keep immutable financial history and a materialized account balance consistent inside one unit of work.
+- Serialize SQLite financial mutations with `BEGIN IMMEDIATE`, bounded lock waiting and optimistic account versions.
 
 ## Environment findings
 
@@ -101,6 +107,7 @@
 - Final engine audit validation: `.\mvnw.cmd --batch-mode clean verify` passed with 78 tests, 0 failures, 0 errors and 0 skipped.
 - Final engine audit coverage: 1,180/1,180 instructions, 241/241 lines and 54/54 branches covered (100% for each metric).
 - Two independent post-hardening `clean verify` builds produced the same JAR SHA-256 (`333FAA2D0BC45DFFB53F63016BB985A4CBB77AC7B8A8675395752B4900E9492C`), confirming reproducibility before the audit commit.
+- Relational-design validation: `.\mvnw.cmd --batch-mode verify` passed with 78 tests, all blocking coverage checks met, no formatting changes required and 0 Checkstyle violations.
 - Requirements are mapped to planned unit, property, contract and integration evidence.
 - `FINANCE-QG-001` is documented but not yet automated.
 
@@ -121,7 +128,7 @@
 - Re-authenticate GitHub CLI and verify network access before remote repository work.
 - Audit and select exact dependency versions during technical initialization.
 - Validate Phase B decisions before implementing the financial domain.
-- Define SQLite concurrency controls before persistence implementation.
+- Select and verify exact SQLite busy-timeout and journal settings during activities 37–38.
 - No GitHub Issues, milestones, pull requests or remote repository exist yet.
 - Local verification currently uses JDK 26 with `--release 25`; an actual Java 25 runtime test remains required.
 - jqwik 1.10.x is not adopted because its JUnit Platform 1.x baseline conflicts with JUnit 6 and its output is unsuitable for agent automation.
@@ -136,7 +143,8 @@
 - `feat: add income and expense transactions` — transaction commit represented by this journal state.
 - `feat: implement atomic account transfers` — transfer commit represented by this journal state.
 - `security: audit in-memory financial engine` — milestone audit commit represented by this journal state.
+- `docs: design relational persistence model` — relational-design commit represented by this journal state.
 
 ## Next activity
 
-After validation, begin activity 36: relational model design and persistence ADRs. Do not publish the milestone until all documented publication blockers are cleared and authorization is explicit.
+Begin activity 37: select and introduce the SQLite JDBC baseline without implementing repositories prematurely. Do not publish the milestone until all documented publication blockers are cleared and authorization is explicit.

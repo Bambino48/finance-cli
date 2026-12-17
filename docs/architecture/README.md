@@ -35,3 +35,5 @@ io.github.bambino48.financecli
 The domain owns financial rules and has no dependency on adapters. Application services coordinate use cases through ports. Adapters translate external protocols and storage mechanisms. Bootstrap is the composition root.
 
 This is a direction, not permission to create empty layers or speculative abstractions. Packages are added only when working code needs them.
+
+The Version 2 persistence design is documented in the [relational model](../database/relational-model.md). Exact monetary storage, history consistency and SQLite write coordination are governed by ADR-0005 through ADR-0007.

@@ -3,7 +3,7 @@
 FinanceCLI is a secure, extensible command-line application for managing personal finances locally. It is being built as part of the Software Engineering Masterclass portfolio.
 
 > [!IMPORTANT]
-> The project is in its foundation phase. No financial management command is available yet.
+> The in-memory financial engine is implemented and tested. Persistent storage and user-facing commands are not available yet.
 
 ## Product goals
 
@@ -28,7 +28,7 @@ Dependencies will be introduced progressively and pinned only after compatibilit
 
 FinanceCLI follows a pragmatic hexagonal architecture. The domain model must not depend on Picocli, JDBC, SQLite, file formats or operating-system APIs.
 
-See the [architecture overview](docs/architecture/README.md), [domain model](docs/architecture/domain-model.md) and accepted decisions in [docs/adr](docs/adr/).
+See the [architecture overview](docs/architecture/README.md), [domain model](docs/architecture/domain-model.md), [relational model](docs/database/relational-model.md) and accepted decisions in [docs/adr](docs/adr/).
 
 ## Status
 
@@ -42,7 +42,7 @@ The project targets Java 25 LTS. From PowerShell, run:
 .\mvnw.cmd verify
 ```
 
-The current technical baseline intentionally contains no financial production code.
+The current JAR contains the in-memory financial domain engine but is not yet an executable CLI.
 
 ## Security and privacy
 
@@ -50,7 +50,7 @@ Never commit real financial information, local databases, exports, backups, cred
 
 ## Contributing
 
-Development conventions and the local workflow are documented in [CONTRIBUTING.md](CONTRIBUTING.md). Automated build commands will be added when the Maven project is initialized.
+Development conventions and the local workflow are documented in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 

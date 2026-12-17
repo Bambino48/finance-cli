@@ -1,4 +1,7 @@
-# Initial threat model
+# Persistence threat model
+
+- Revision date: 2026-12-16
+- Scope revision: relational design for Version 2, before SQLite implementation
 
 ## Scope and assets
 
@@ -29,6 +32,12 @@ The initial scope covers the local CLI process, configuration, financial databas
 | Resource exhaustion | Bound input size, row count and report ranges |
 | Vulnerable dependency | Pin versions, scan dependencies and generate an SBOM |
 | Build compromise | Pin CI actions and verify distributed artifacts |
+| SQLite type coercion | Use `STRICT` tables; store money only as checked integer minor units |
+| Monetary overflow | Convert exactly and check signed 64-bit range before every SQL write |
+| Disabled referential integrity | Enable and verify foreign keys on every connection |
+| Stale balance or lost update | Use `BEGIN IMMEDIATE`, account versions and affected-row checks |
+| Lock denial of service | Configure a bounded busy timeout and return a typed retryable failure |
+| History/balance drift | Commit history and balances together; run reconciliation integration tests |
 
 ## Important limitations
 
@@ -37,4 +46,4 @@ The initial scope covers the local CLI process, configuration, financial databas
 - Encryption at rest and key management remain an explicit future design decision.
 - No real financial information may be used during development.
 
-This model will be revised before persistence, imports, exports, backup and release work.
+The persistence portion was revised during relational design. This model must be revised again before imports, exports, backup and release work.
