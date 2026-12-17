@@ -18,3 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Atomic same-currency transfer calculations that preserve total assets and keep external cash flow unchanged.
 - Redacted diagnostic representations for balances, monetary values, names and transaction descriptions.
 - Version 2 relational model and persistence ADRs for exact minor-unit storage, immutable history and SQLite write coordination.
+
+### Security
+
+- Deferred SQLite JDBC admission because the latest stable artifact bundles an engine affected by CVE-2026-152923.

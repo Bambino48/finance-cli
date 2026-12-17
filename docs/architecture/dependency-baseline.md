@@ -19,10 +19,18 @@ Dependencies are added only when used by the current implementation. Each select
 
 Maven Compiler, Surefire, Enforcer, Checkstyle and JAR plugins are Apache Maven plugins under Apache-2.0.
 
+## Version 2 review
+
+| Component | Candidate | Outcome | Rationale |
+|---|---:|---|---|
+| Xerial SQLite JDBC | 3.55.0.0 | Blocked, not introduced | Bundles SQLite 3.55.0 with FTS5; CVE-2026-152923 affects SQLite through 3.55.0 and no corrected stable JDBC release exists as of 2026-12-17 |
+
+The complete evidence, scope analysis and admission criteria are recorded in [the SQLite JDBC security review](../security/sqlite-jdbc-security-review.md).
+
 ## Deliberately deferred
 
 - Picocli: add when the CLI adapter is implemented.
-- SQLite JDBC: add when the persistence adapter is implemented.
+- SQLite JDBC: admission is blocked by DEP-001 until a corrected stable release satisfies the documented review criteria.
 - Jackson: add when JSON output is implemented.
 - Commons CSV: add when CSV export or import is implemented.
 - Mockito: add only if a test cannot remain clear with small fakes.

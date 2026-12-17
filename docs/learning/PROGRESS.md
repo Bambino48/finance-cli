@@ -5,9 +5,9 @@
 | Field | Value |
 |---|---|
 | Current version | Version 2 — Persistence and interface CLI |
-| Current phase | Persistence design |
-| Current activity | Activity 36 — Relational model design |
-| Current branch | `docs/relational-model` |
+| Current phase | Persistence dependency baseline |
+| Current activity | Activity 37 — SQLite JDBC selection blocked by DEP-001 |
+| Current branch | `security/sqlite-driver-review` |
 | Validated activities | Activities 01–07, 11–34 and 36, excluding remote activities 08–10 |
 | Completed activities | 01–07, 11–34 and 36 after this commit, excluding remote activities 08–10 |
 | Global reference progress | 32/120 after this commit; activity 35 remains blocked from publication |
@@ -51,6 +51,9 @@
 - Accepted persistence decisions for exact minor-unit storage, materialized balances, immutable history and serialized SQLite writes.
 - Defined composite foreign keys, optimistic versions, query-driven indexes and atomic write sets before adding SQLite.
 - Revised persistence threats and required strict SQLite typing, verified foreign keys and bounded lock handling.
+- Reviewed Xerial SQLite JDBC 3.55.0.0 for maintenance, compatibility, license, packaging and newly published vulnerabilities.
+- Rejected dependency admission because the candidate bundles SQLite 3.55.0 with enabled FTS5 affected by CVE-2026-152923.
+- Defined objective re-review criteria without adding a snapshot, unofficial native binary or vulnerable runtime dependency.
 
 ## Validated decisions
 
@@ -108,6 +111,7 @@
 - Final engine audit coverage: 1,180/1,180 instructions, 241/241 lines and 54/54 branches covered (100% for each metric).
 - Two independent post-hardening `clean verify` builds produced the same JAR SHA-256 (`333FAA2D0BC45DFFB53F63016BB985A4CBB77AC7B8A8675395752B4900E9492C`), confirming reproducibility before the audit commit.
 - Relational-design validation: `.\mvnw.cmd --batch-mode verify` passed with 78 tests, all blocking coverage checks met, no formatting changes required and 0 Checkstyle violations.
+- SQLite dependency-review validation: `.\mvnw.cmd --batch-mode verify` passed with 78 tests, all blocking coverage checks met, 29 formatted documentation files clean and 0 Checkstyle violations; no SQLite dependency was present.
 - Requirements are mapped to planned unit, property, contract and integration evidence.
 - `FINANCE-QG-001` is documented but not yet automated.
 
@@ -116,11 +120,12 @@
 - No real financial data has been introduced.
 - Local databases, backups, exports, reports, secrets and keys are excluded by `.gitignore`.
 - Initial trust boundaries and threats are documented.
-- Ten initial security risks are tracked; no unimplemented control is marked complete.
+- Fourteen security risks are tracked; no unimplemented control is marked complete.
 - Dependency versions are pinned; dependency convergence is enforced.
 - Automated vulnerability scanning and SBOM generation are not yet active and no vulnerability-free claim is made.
 - Maven dependency analysis reports the known aggregate-dependency warning for `junit-jupiter`; API and Params are used directly and the engine is loaded at test runtime.
 - Encryption at rest remains undecided and is not claimed.
+- SQLite JDBC is not present in the build; DEP-001 blocks admission until a corrected stable release is available.
 
 ## Known risks and remaining work
 
@@ -129,6 +134,7 @@
 - Audit and select exact dependency versions during technical initialization.
 - Validate Phase B decisions before implementing the financial domain.
 - Select and verify exact SQLite busy-timeout and journal settings during activities 37–38.
+- Re-evaluate SQLite JDBC when a stable release newer than 3.55.0.0 bundles the fix for CVE-2026-152923.
 - No GitHub Issues, milestones, pull requests or remote repository exist yet.
 - Local verification currently uses JDK 26 with `--release 25`; an actual Java 25 runtime test remains required.
 - jqwik 1.10.x is not adopted because its JUnit Platform 1.x baseline conflicts with JUnit 6 and its output is unsuitable for agent automation.
@@ -144,7 +150,8 @@
 - `feat: implement atomic account transfers` — transfer commit represented by this journal state.
 - `security: audit in-memory financial engine` — milestone audit commit represented by this journal state.
 - `docs: design relational persistence model` — relational-design commit represented by this journal state.
+- `security: defer vulnerable sqlite jdbc baseline` — dependency-review commit represented by this journal state.
 
 ## Next activity
 
-Begin activity 37: select and introduce the SQLite JDBC baseline without implementing repositories prematurely. Do not publish the milestone until all documented publication blockers are cleared and authorization is explicit.
+Activity 37 is blocked by DEP-001. Recheck the Xerial stable release and vulnerability status before introducing SQLite JDBC; do not bypass the gate with a snapshot or unofficial native build. Activities 38–55 remain dependent on this admission.
