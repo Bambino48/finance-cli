@@ -64,4 +64,4 @@ The `TransactionView` read model classifies entries as `INCOME`, `EXPENSE`, `TRA
 
 ## SQLite admission boundary
 
-No port imports JDBC or PostgreSQL types. No production in-memory repository has been added. ADR-0008 removes the SQLite dependency blocker. The PostgreSQL adapter now implements account and category creation/loading; financial units of work and query repositories remain pending.
+No port imports JDBC or PostgreSQL types. No production in-memory repository has been added. ADR-0008 removes the SQLite dependency blocker. The PostgreSQL adapter implements account and category creation/loading plus atomic external-transaction and transfer commits; query repositories remain pending.

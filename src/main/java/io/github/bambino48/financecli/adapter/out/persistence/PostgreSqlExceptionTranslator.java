@@ -25,4 +25,13 @@ final class PostgreSqlExceptionTranslator {
         }
         throw new PersistenceAccessException(exception);
     }
+
+    static boolean isUniqueConstraint(SQLException exception, String expectedConstraint) {
+        if (!UNIQUE_VIOLATION.equals(exception.getSQLState())
+                || !(exception instanceof PSQLException postgresException)) {
+            return false;
+        }
+        ServerErrorMessage serverError = postgresException.getServerErrorMessage();
+        return serverError != null && expectedConstraint.equals(serverError.getConstraint());
+    }
 }

@@ -3,6 +3,7 @@ package io.github.bambino48.financecli.adapter.out.persistence;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
+import io.github.bambino48.financecli.application.port.out.PersistenceCommitResult;
 import io.github.bambino48.financecli.application.port.out.RepositoryCreateResult;
 import io.github.bambino48.financecli.application.port.out.VersionedAccount;
 import io.github.bambino48.financecli.domain.model.Account;
@@ -13,12 +14,20 @@ import io.github.bambino48.financecli.domain.model.CategoryId;
 import io.github.bambino48.financecli.domain.model.CategoryName;
 import io.github.bambino48.financecli.domain.model.CategoryType;
 import io.github.bambino48.financecli.domain.model.Money;
+import io.github.bambino48.financecli.domain.model.Transaction;
+import io.github.bambino48.financecli.domain.model.TransactionDescription;
+import io.github.bambino48.financecli.domain.model.TransactionId;
+import io.github.bambino48.financecli.domain.model.Transfer;
+import io.github.bambino48.financecli.domain.model.TransferId;
+import io.github.bambino48.financecli.domain.model.TransferResult;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -129,6 +138,78 @@ class PostgreSqlIntegrationIT {
         assertThat(categories.findById(income.id())).contains(income);
         assertThat(categories.findById(expense.id())).contains(expense);
         assertThat(categories.findById(duplicateIncome.id())).isEmpty();
+    }
+
+    @Test
+    void financialUnitOfWorkCommitsHistoryAndBalancesAtomically() throws SQLException {
+        PostgreSqlAccountRepository accounts = new PostgreSqlAccountRepository(dataSource());
+        PostgreSqlCategoryRepository categories = new PostgreSqlCategoryRepository(dataSource());
+        PostgreSqlFinancialUnitOfWork unit = new PostgreSqlFinancialUnitOfWork(dataSource());
+        Account source = Account.open(
+                        new AccountId(UUID.fromString("50000000-0000-0000-0000-000000000001")),
+                        new AccountName("Transfer source"),
+                        java.util.Currency.getInstance("XOF"))
+                .credit(Money.of("10000", "XOF"));
+        Account destination = Account.open(
+                new AccountId(UUID.fromString("50000000-0000-0000-0000-000000000002")),
+                new AccountName("Transfer destination"),
+                java.util.Currency.getInstance("XOF"));
+        Category salary = new Category(
+                new CategoryId(UUID.fromString("60000000-0000-0000-0000-000000000001")),
+                new CategoryName("Salary integration"),
+                CategoryType.INCOME);
+        Transaction income = Transaction.income(
+                new TransactionId(UUID.fromString("70000000-0000-0000-0000-000000000001")),
+                source.id(),
+                Money.of("500", "XOF"),
+                salary,
+                LocalDate.parse("2026-01-15"),
+                Instant.parse("2026-01-15T10:15:30Z"),
+                TransactionDescription.empty());
+
+        assertThat(accounts.addIfNameAvailable(source)).isEqualTo(RepositoryCreateResult.CREATED);
+        assertThat(accounts.addIfNameAvailable(destination)).isEqualTo(RepositoryCreateResult.CREATED);
+        assertThat(categories.addIfNameAvailable(salary)).isEqualTo(RepositoryCreateResult.CREATED);
+        Account credited = source.apply(income);
+        assertThat(unit.recordExternalTransaction(income, new VersionedAccount(source, 0), credited))
+                .isEqualTo(PersistenceCommitResult.COMMITTED);
+        assertThat(accounts.findById(source.id())).contains(new VersionedAccount(credited, 1));
+
+        Transaction duplicate = Transaction.income(
+                income.id(),
+                source.id(),
+                Money.of("100", "XOF"),
+                salary,
+                income.occurredOn(),
+                income.recordedAt(),
+                TransactionDescription.empty());
+        assertThat(unit.recordExternalTransaction(
+                        duplicate, new VersionedAccount(credited, 1), credited.apply(duplicate)))
+                .isEqualTo(PersistenceCommitResult.CONFLICT);
+        assertThat(accounts.findById(source.id())).contains(new VersionedAccount(credited, 1));
+
+        TransferResult transfer = Transfer.execute(
+                new TransferId(UUID.fromString("70000000-0000-0000-0000-000000000002")),
+                credited,
+                destination,
+                Money.of("2500", "XOF"),
+                income.occurredOn(),
+                income.recordedAt(),
+                new TransactionDescription("Internal move"));
+        assertThat(unit.recordTransfer(
+                        transfer, new VersionedAccount(credited, 1), new VersionedAccount(destination, 0)))
+                .isEqualTo(PersistenceCommitResult.COMMITTED);
+        assertThat(accounts.findById(source.id())).contains(new VersionedAccount(transfer.source(), 2));
+        assertThat(accounts.findById(destination.id())).contains(new VersionedAccount(transfer.destination(), 1));
+
+        try (Connection connection = openConnection();
+                PreparedStatement statement = connection.prepareStatement(
+                        "SELECT (SELECT COUNT(*) FROM external_transactions), (SELECT COUNT(*) FROM transfers)");
+                ResultSet result = statement.executeQuery()) {
+            assertThat(result.next()).isTrue();
+            assertThat(result.getLong(1)).isEqualTo(1);
+            assertThat(result.getLong(2)).isEqualTo(1);
+        }
     }
 
     @Test

@@ -22,6 +22,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Opt-in PostgreSQL integration profile covering restricted roles, native types, rollback and bounded row-lock waits.
 - Flyway-managed initial PostgreSQL schema with immutable checksum validation, financial constraints and query-driven indexes.
 - PostgreSQL account and category repositories with exact domain mapping and named-constraint conflict translation.
+- Atomic PostgreSQL financial unit of work with canonical row locking, optimistic versions and immutable history.
 - Persistence-neutral exact minor-unit money codec with typed capacity and metadata failures.
 - Persistence-neutral repository and financial unit-of-work ports with executable atomicity contracts.
 - Persistence-neutral account and category creation use cases with injected typed identifiers and precise conflict translation.

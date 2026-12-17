@@ -26,6 +26,7 @@ import java.util.UUID;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.postgresql.util.PSQLException;
+import org.postgresql.util.PSQLState;
 import org.postgresql.util.ServerErrorMessage;
 
 class PostgreSqlRepositoryTest {
@@ -101,6 +102,16 @@ class PostgreSqlRepositoryTest {
         assertThatExceptionOfType(PersistenceAccessException.class)
                 .isThrownBy(() -> new PostgreSqlCategoryRepository(connectionFailure()).findById(CATEGORY_ID))
                 .withMessage("PostgreSQL persistence operation failed");
+    }
+
+    @Test
+    void rejectsUniqueViolationsWithoutTheExpectedPostgreSqlConstraintMetadata() {
+        assertThat(PostgreSqlExceptionTranslator.isUniqueConstraint(
+                        new SQLException("synthetic conflict", "23505"), "accounts_pkey"))
+                .isFalse();
+        assertThat(PostgreSqlExceptionTranslator.isUniqueConstraint(
+                        new PSQLException("synthetic conflict", PSQLState.UNIQUE_VIOLATION), "accounts_pkey"))
+                .isFalse();
     }
 
     @Test
