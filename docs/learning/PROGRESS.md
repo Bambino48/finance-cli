@@ -7,7 +7,7 @@
 | Current version | Version 2 — Persistence and interface CLI |
 | Current phase | PostgreSQL persistence adapter |
 | Current activity | Activity 40 — JDBC repository implementation |
-| Current branch | `feat/postgresql-initial-migration` |
+| Current branch | `feat/postgresql-core-repositories` |
 | Validated activities | Activities 01–07, 11–34 and 36–39, excluding remote activities 08–10 |
 | Completed activities | 01–07, 11–34 and 36–39 after this commit, excluding remote activities 08–10 |
 | Global reference progress | 35/120 after this commit; activity 35 remains blocked from publication |
@@ -63,6 +63,9 @@
 - Added Flyway 13.15.0 through its open-source Java API with clean and automatic baselining disabled.
 - Added the immutable V001 PostgreSQL migration for accounts, categories, external transactions, transfers and query-driven indexes.
 - Added startup migration and checksum validation plus executable schema and financial-constraint evidence.
+- Implemented PostgreSQL account and category creation/loading through persistence-neutral ports.
+- Mapped UUID, exact minor-unit balances, currency metadata, names, category types and optimistic versions back into validated domain objects.
+- Translated named PostgreSQL uniqueness constraints into precise identifier and normalized-name outcomes; all other SQL failures remain redacted technical exceptions.
 - Implemented a persistence-neutral exact `Money` to signed 64-bit minor-unit codec with no JDBC dependency.
 - Added typed, redacted failures for storage-capacity overflow and incompatible persisted currency metadata.
 - Exercised XOF, EUR, USD, KWD, both signed `long` boundaries and 10,000 deterministic round trips.
@@ -148,6 +151,7 @@
 - Query-service validation under Temurin 25: `clean verify` passed with 123 tests, 0 failures, 0 errors and 0 skipped; JaCoCo covered 2,283/2,283 instructions, 474/474 lines and 116/116 branches.
 - PostgreSQL transaction-baseline validation under Temurin 25 and PostgreSQL 17.11: `clean verify -Pintegration` passed with 124 unit tests and 4 integration tests, 0 failures, 0 errors and 0 skipped; all blocking coverage, formatting and Checkstyle checks passed.
 - PostgreSQL migration validation under Temurin 25 and PostgreSQL 17.11: `clean verify -Pintegration` passed with 125 unit tests and 6 integration tests, 0 failures, 0 errors and 0 skipped; V001 applied once, the repeat run applied zero migrations, and Flyway checksum validation passed.
+- PostgreSQL core-repository validation under Temurin 25 and PostgreSQL 17.11: the standard `clean verify` passed with 130 tests without Docker, then `clean verify -Pintegration` passed with the same 130 unit tests plus 7 integration tests; both runs had 0 failures, 0 errors and 0 skipped.
 - Requirements are mapped to planned unit, property, contract and integration evidence.
 - `FINANCE-QG-001` is documented but not yet automated.
 
@@ -198,4 +202,4 @@
 
 ## Next activity
 
-Activity 40: implement the first PostgreSQL repositories and translate uniqueness, foreign-key, capacity and concurrency failures into existing typed application outcomes.
+Activity 40 continues with the atomic PostgreSQL financial unit of work, including row locking, version predicates, immutable history insertion and rollback evidence.

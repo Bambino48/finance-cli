@@ -3,6 +3,16 @@ package io.github.bambino48.financecli.adapter.out.persistence;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
+import io.github.bambino48.financecli.application.port.out.RepositoryCreateResult;
+import io.github.bambino48.financecli.application.port.out.VersionedAccount;
+import io.github.bambino48.financecli.domain.model.Account;
+import io.github.bambino48.financecli.domain.model.AccountId;
+import io.github.bambino48.financecli.domain.model.AccountName;
+import io.github.bambino48.financecli.domain.model.Category;
+import io.github.bambino48.financecli.domain.model.CategoryId;
+import io.github.bambino48.financecli.domain.model.CategoryName;
+import io.github.bambino48.financecli.domain.model.CategoryType;
+import io.github.bambino48.financecli.domain.model.Money;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
@@ -12,6 +22,7 @@ import java.sql.Statement;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.postgresql.ds.PGSimpleDataSource;
 
 class PostgreSqlIntegrationIT {
     private static final String JDBC_URL = requiredEnvironment("FINANCECLI_IT_JDBC_URL");
@@ -73,6 +84,51 @@ class PostgreSqlIntegrationIT {
                             + "VALUES ('20000000-0000-0000-0000-000000000001', 'Invalid', 'invalid', 'OTHER')",
                     "23514");
         }
+    }
+
+    @Test
+    void repositoriesRoundTripDomainObjectsAndTranslateCreationConflicts() {
+        PostgreSqlAccountRepository accounts = new PostgreSqlAccountRepository(dataSource());
+        PostgreSqlCategoryRepository categories = new PostgreSqlCategoryRepository(dataSource());
+        Account account = Account.open(
+                        new AccountId(UUID.fromString("30000000-0000-0000-0000-000000000001")),
+                        new AccountName("Mobile Money"),
+                        java.util.Currency.getInstance("XOF"))
+                .credit(Money.of("1250", "XOF"));
+        Account duplicateName = Account.open(
+                new AccountId(UUID.fromString("30000000-0000-0000-0000-000000000002")),
+                new AccountName("MOBILE MONEY"),
+                java.util.Currency.getInstance("XOF"));
+        Account duplicateId =
+                Account.open(account.id(), new AccountName("Wallet"), java.util.Currency.getInstance("XOF"));
+        Category income = new Category(
+                new CategoryId(UUID.fromString("40000000-0000-0000-0000-000000000001")),
+                new CategoryName("Other"),
+                CategoryType.INCOME);
+        Category duplicateIncome = new Category(
+                new CategoryId(UUID.fromString("40000000-0000-0000-0000-000000000002")),
+                new CategoryName("OTHER"),
+                CategoryType.INCOME);
+        Category expense = new Category(
+                new CategoryId(UUID.fromString("40000000-0000-0000-0000-000000000003")),
+                new CategoryName("Other"),
+                CategoryType.EXPENSE);
+
+        assertThat(accounts.addIfNameAvailable(account)).isEqualTo(RepositoryCreateResult.CREATED);
+        assertThat(accounts.addIfNameAvailable(duplicateName)).isEqualTo(RepositoryCreateResult.NAME_CONFLICT);
+        assertThat(accounts.addIfNameAvailable(duplicateId)).isEqualTo(RepositoryCreateResult.IDENTIFIER_CONFLICT);
+        assertThat(accounts.findById(account.id())).contains(new VersionedAccount(account, 0));
+        assertThat(accounts.findById(duplicateName.id())).isEmpty();
+
+        assertThat(categories.addIfNameAvailable(income)).isEqualTo(RepositoryCreateResult.CREATED);
+        assertThat(categories.addIfNameAvailable(duplicateIncome)).isEqualTo(RepositoryCreateResult.NAME_CONFLICT);
+        assertThat(categories.addIfNameAvailable(expense)).isEqualTo(RepositoryCreateResult.CREATED);
+        assertThat(categories.addIfNameAvailable(
+                        new Category(income.id(), new CategoryName("Salary"), CategoryType.INCOME)))
+                .isEqualTo(RepositoryCreateResult.IDENTIFIER_CONFLICT);
+        assertThat(categories.findById(income.id())).contains(income);
+        assertThat(categories.findById(expense.id())).contains(expense);
+        assertThat(categories.findById(duplicateIncome.id())).isEmpty();
     }
 
     @Test
@@ -173,6 +229,14 @@ class PostgreSqlIntegrationIT {
 
     private static Connection openConnection() throws SQLException {
         return DriverManager.getConnection(JDBC_URL, USERNAME, PASSWORD);
+    }
+
+    private static PGSimpleDataSource dataSource() {
+        PGSimpleDataSource dataSource = new PGSimpleDataSource();
+        dataSource.setUrl(JDBC_URL);
+        dataSource.setUser(USERNAME);
+        dataSource.setPassword(PASSWORD);
+        return dataSource;
     }
 
     private static void assertSqlState(Connection connection, String sql, String expectedSqlState) {
