@@ -1,6 +1,6 @@
 # ADR-0007: Serialize SQLite financial writes with bounded transactions
 
-- Status: Accepted
+- Status: Superseded by ADR-0008
 - Date: 2026-12-16
 
 ## Context

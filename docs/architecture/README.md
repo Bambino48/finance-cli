@@ -9,7 +9,7 @@ flowchart TB
     InPorts --> App[Application services]
     App --> Domain[Domain model and rules]
     App --> OutPorts[Output ports]
-    OutPorts --> SQLite[SQLite adapter]
+    OutPorts --> PostgreSQL[PostgreSQL adapter]
     OutPorts --> Files[File and backup adapters]
     OutPorts --> Reports[Report adapters]
 ```
@@ -36,4 +36,4 @@ The domain owns financial rules and has no dependency on adapters. Application s
 
 This is a direction, not permission to create empty layers or speculative abstractions. Packages are added only when working code needs them.
 
-The Version 2 persistence design is documented in the [relational model](../database/relational-model.md). Exact monetary storage, history consistency and SQLite write coordination are governed by ADR-0005 through ADR-0007.
+The Version 2 persistence design is documented in the [relational model](../database/relational-model.md). Exact monetary storage and history consistency are governed by ADR-0005 and ADR-0006; PostgreSQL adoption and concurrency are governed by ADR-0008, which supersedes ADR-0007.

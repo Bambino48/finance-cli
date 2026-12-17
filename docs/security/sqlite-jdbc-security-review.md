@@ -2,7 +2,7 @@
 
 - Review date: 2026-12-17
 - Activity: 37 — SQLite JDBC baseline
-- Outcome: Blocked; no dependency introduced
+- Outcome: Blocked; no dependency introduced; superseded by ADR-0008
 
 ## Candidate
 
@@ -22,7 +22,7 @@ The candidate otherwise fits the local, cross-platform JDBC requirement. Version
 
 ### DEP-001 — Bundled SQLite is affected by CVE-2026-152923
 
-- Status: Open upstream; dependency admission blocked
+- Status: Open upstream; no longer blocks FinanceCLI after PostgreSQL selection
 - Affected engine: SQLite through 3.55.0
 - Candidate exposure: Xerial 3.55.0.0 bundles SQLite 3.55.0 and enables FTS5
 - Reported impact: an attacker able to execute crafted FTS5 SQL can read stale heap contents or crash the process through a use-after-free
@@ -34,7 +34,7 @@ FinanceCLI does not plan to expose raw SQL or use FTS5 in Version 2. That reduce
 
 Do not add `sqlite-jdbc` to `pom.xml`, do not download or pin a snapshot, and do not build an unofficial native binary. Those alternatives would weaken reproducibility and supply-chain verification.
 
-Activity 37 remains incomplete until a stable Maven Central release bundles the upstream fix. This is a dependency-admission gate, not a claim that the application is exposed today: no SQLite driver or database exists in the project.
+The original SQLite path remains inadmissible until a stable Maven Central release bundles the upstream fix. ADR-0008 selects PostgreSQL instead, so Activity 37 can continue without introducing SQLite. This is not a claim that the upstream vulnerability is fixed: no SQLite driver or database exists in the project.
 
 ## Admission criteria for the next review
 

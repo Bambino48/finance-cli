@@ -1,7 +1,7 @@
 # Persistence threat model
 
-- Revision date: 2026-12-16
-- Scope revision: relational design for Version 2, before SQLite implementation
+- Revision date: 2026-12-17
+- Scope revision: PostgreSQL relational persistence baseline for Version 2
 
 ## Scope and assets
 
@@ -12,7 +12,8 @@ The initial scope covers the local CLI process, configuration, financial databas
 - User and shell input entering the CLI.
 - Imported files entering the application.
 - Domain operations crossing into persistence.
-- Database and backup files crossing the local filesystem boundary.
+- JDBC traffic crossing the process-to-PostgreSQL network boundary.
+- Credentials, server storage, dumps and backups crossing operating-system and database-administration boundaries.
 - Reports and exports opened by terminals or spreadsheet software.
 - Dependencies and CI actions entering the build.
 
@@ -32,18 +33,20 @@ The initial scope covers the local CLI process, configuration, financial databas
 | Resource exhaustion | Bound input size, row count and report ranges |
 | Vulnerable dependency | Pin versions, scan dependencies and generate an SBOM |
 | Build compromise | Pin CI actions and verify distributed artifacts |
-| SQLite type coercion | Use `STRICT` tables; store money only as checked integer minor units |
+| Invalid persisted monetary type or range | Use PostgreSQL `BIGINT`, check constraints and exact minor-unit conversion |
 | Monetary overflow | Convert exactly and check signed 64-bit range before every SQL write |
-| Disabled referential integrity | Enable and verify foreign keys on every connection |
-| Stale balance or lost update | Use `BEGIN IMMEDIATE`, account versions and affected-row checks |
-| Lock denial of service | Configure a bounded busy timeout and return a typed retryable failure |
+| Stale balance or lost update | Lock account rows in canonical order; use versions and affected-row checks |
+| Credential theft | Load secrets from an external source; never log them or accept them as CLI arguments |
+| Server impersonation or network disclosure | Require verified TLS outside the explicit loopback development profile |
+| Excessive database privilege | Use a dedicated least-privilege role and separate migration authority |
+| Lock denial of service | Configure bounded lock and statement timeouts; return a typed retryable failure |
 | History/balance drift | Commit history and balances together; run reconciliation integration tests |
 
 ## Important limitations
 
-- SQLite is not encrypted by default.
-- Local administrator compromise is not prevented by application-level file permissions.
-- Encryption at rest and key management remain an explicit future design decision.
+- pgJDBC does not provide encryption at rest; PostgreSQL server, dump and backup encryption require operational controls.
+- A compromised workstation, database administrator or PostgreSQL server remains able to access financial data.
+- The local loopback development profile is not a production security profile.
 - No real financial information may be used during development.
 
 The persistence portion was revised during relational design. This model must be revised again before imports, exports, backup and release work.

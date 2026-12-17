@@ -18,7 +18,7 @@ FinanceCLI is a secure, extensible command-line application for managing persona
 - Java 25 LTS
 - Maven with Maven Wrapper
 - Picocli
-- SQLite through JDBC
+- PostgreSQL through JDBC
 - JUnit and property-based testing
 - GitHub Actions
 
@@ -26,7 +26,7 @@ Dependencies will be introduced progressively and pinned only after compatibilit
 
 ## Architecture
 
-FinanceCLI follows a pragmatic hexagonal architecture. The domain model must not depend on Picocli, JDBC, SQLite, file formats or operating-system APIs.
+FinanceCLI follows a pragmatic hexagonal architecture. The domain model must not depend on Picocli, JDBC, PostgreSQL, file formats or operating-system APIs.
 
 See the [architecture overview](docs/architecture/README.md), [domain model](docs/architecture/domain-model.md), [relational model](docs/database/relational-model.md) and accepted decisions in [docs/adr](docs/adr/).
 
@@ -46,7 +46,7 @@ The current JAR contains the in-memory financial domain engine but is not yet an
 
 ## Security and privacy
 
-Never commit real financial information, local databases, exports, backups, credentials or cryptographic keys. Use synthetic data only. Please read [SECURITY.md](SECURITY.md) before reporting a vulnerability.
+Never commit real financial information, database dumps, exports, backups, credentials or cryptographic keys. Use synthetic data only. Please read [SECURITY.md](SECURITY.md) before reporting a vulnerability.
 
 ## Contributing
 

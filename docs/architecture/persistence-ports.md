@@ -64,4 +64,4 @@ The `TransactionView` read model classifies entries as `INCOME`, `EXPENSE`, `TRA
 
 ## SQLite admission boundary
 
-No port imports JDBC or SQLite types. No production in-memory repository has been added. The SQLite adapter, migrations and database files remain blocked by DEP-001 until a corrected stable driver passes the documented dependency-admission review.
+No port imports JDBC or PostgreSQL types. No production in-memory repository has been added. ADR-0008 removes the SQLite dependency blocker; the PostgreSQL adapter and executable migrations remain future activities.

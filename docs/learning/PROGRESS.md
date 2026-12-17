@@ -5,12 +5,12 @@
 | Field | Value |
 |---|---|
 | Current version | Version 2 — Persistence and interface CLI |
-| Current phase | Persistence dependency baseline |
-| Current activity | Activity 37 — SQLite JDBC selection blocked by DEP-001 |
-| Current branch | `feat/deterministic-query-services` |
-| Validated activities | Activities 01–07, 11–34 and 36, excluding remote activities 08–10 |
-| Completed activities | 01–07, 11–34 and 36 after this commit, excluding remote activities 08–10 |
-| Global reference progress | 32/120 after this commit; activity 35 remains blocked from publication |
+| Current phase | PostgreSQL persistence configuration |
+| Current activity | Activity 38 — PostgreSQL connectivity and transaction configuration |
+| Current branch | `feat/postgresql-jdbc-baseline` |
+| Validated activities | Activities 01–07, 11–34 and 36–37, excluding remote activities 08–10 |
+| Completed activities | 01–07, 11–34 and 36–37 after this commit, excluding remote activities 08–10 |
+| Global reference progress | 33/120 after this commit; activity 35 remains blocked from publication |
 | Available features | Financial domain, exact minor-unit encoding, atomic command services and deterministic bounded query services |
 
 ## Completed work
@@ -54,6 +54,9 @@
 - Reviewed Xerial SQLite JDBC 3.55.0.0 for maintenance, compatibility, license, packaging and newly published vulnerabilities.
 - Rejected dependency admission because the candidate bundles SQLite 3.55.0 with enabled FTS5 affected by CVE-2026-152923.
 - Defined objective re-review criteria without adding a snapshot, unofficial native binary or vulnerable runtime dependency.
+- Adopted PostgreSQL through pgJDBC 42.7.15 after reviewing the security release, license, packaging and Java compatibility.
+- Reframed DEP-001 as non-applicable to the selected runtime without claiming the upstream SQLite vulnerability is fixed.
+- Added an offline JDBC service-loading test and documented the external-server, credentials, TLS and backup consequences.
 - Implemented a persistence-neutral exact `Money` to signed 64-bit minor-unit codec with no JDBC dependency.
 - Added typed, redacted failures for storage-capacity overflow and incompatible persisted currency metadata.
 - Exercised XOF, EUR, USD, KWD, both signed `long` boundaries and 10,000 deterministic round trips.
@@ -89,7 +92,7 @@
 - GitHub repository intended to become public only after an explicit publication review.
 - Persist money as signed 64-bit minor units with explicit currency fraction digits; never use SQLite `REAL` for money.
 - Keep immutable financial history and a materialized account balance consistent inside one unit of work.
-- Serialize SQLite financial mutations with `BEGIN IMMEDIATE`, bounded lock waiting and optimistic account versions.
+- Superseded the earlier SQLite `BEGIN IMMEDIATE` decision with PostgreSQL row locking in ADR-0008.
 
 ## Environment findings
 
@@ -143,14 +146,14 @@
 ## Security status
 
 - No real financial data has been introduced.
-- Local databases, backups, exports, reports, secrets and keys are excluded by `.gitignore`.
+- Database dumps, backups, exports, reports, secrets and keys are excluded by `.gitignore`.
 - Initial trust boundaries and threats are documented.
-- Fourteen security risks are tracked; no unimplemented control is marked complete.
+- Fifteen security risks are tracked; no unimplemented control is marked complete.
 - Dependency versions are pinned; dependency convergence is enforced.
 - Automated vulnerability scanning and SBOM generation are not yet active and no vulnerability-free claim is made.
 - Maven dependency analysis reports the known aggregate-dependency warning for `junit-jupiter`; API and Params are used directly and the engine is loaded at test runtime.
 - Encryption at rest remains undecided and is not claimed.
-- SQLite JDBC is not present in the build; DEP-001 blocks admission until a corrected stable release is available.
+- SQLite JDBC is not present in the build. pgJDBC 42.7.15 is pinned; DEP-001 is not applicable to the selected runtime.
 
 ## Known risks and remaining work
 
@@ -158,8 +161,8 @@
 - Re-authenticate GitHub CLI and verify network access before remote repository work.
 - Audit and select exact dependency versions during technical initialization.
 - Validate Phase B decisions before implementing the financial domain.
-- Select and verify exact SQLite busy-timeout and journal settings during activities 37–38.
-- Re-evaluate SQLite JDBC when a stable release newer than 3.55.0.0 bundles the fix for CVE-2026-152923.
+- Verify PostgreSQL connectivity, least-privilege roles, TLS modes, timeouts and transactional behavior during activity 38.
+- Run schema and concurrency integration tests against an isolated PostgreSQL service before completing the adapter.
 - No GitHub Issues, milestones, pull requests or remote repository exist yet.
 - jqwik 1.10.x is not adopted because its JUnit Platform 1.x baseline conflicts with JUnit 6 and its output is unsuitable for agent automation.
 
@@ -181,7 +184,8 @@
 - `feat: add account and category creation services` - persistence-neutral creation-use-case commit represented by this journal state.
 - `feat: add atomic financial operation services` - income, expense and transfer application-service commit represented by this journal state.
 - `feat: add deterministic financial queries` - bounded account and unified history query commit represented by this journal state.
+- `build: adopt postgresql jdbc baseline` - PostgreSQL dependency and architecture decision represented by this journal state.
 
 ## Next activity
 
-Activity 37 remains blocked by DEP-001. Continue only persistence-neutral application contracts while monitoring Xerial; do not add JDBC, migrations, repositories or database files before a corrected stable driver passes admission.
+Activity 38: configure and verify a real isolated PostgreSQL connection, transaction rollback, row locking and signed 64-bit round trips before introducing the executable schema migration.

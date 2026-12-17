@@ -4,7 +4,7 @@
 
 This model persists the existing account, category, external transaction and same-currency transfer domain. It deliberately excludes budgets, recurrence, exchange rates, double-entry ledger tables, audit events and backup metadata.
 
-This is a logical design, not an executable migration. Migration SQL is introduced in activity 39 after the SQLite and JDBC configuration decisions are verified.
+This is a logical design, not an executable migration. Migration SQL is introduced in activity 39 after PostgreSQL connectivity and JDBC configuration are verified.
 
 ## Entity relationships
 
@@ -16,52 +16,52 @@ erDiagram
     ACCOUNTS ||--o{ TRANSFERS : receives
 
     ACCOUNTS {
-        text id PK
+        uuid id PK
         text display_name
         text normalized_name UK
         text currency_code
         integer currency_fraction_digits
-        integer balance_minor
-        integer version
+        bigint balance_minor
+        bigint version
     }
     CATEGORIES {
-        text id PK
+        uuid id PK
         text display_name
         text normalized_name
         text category_type
     }
     EXTERNAL_TRANSACTIONS {
-        text id PK
-        text account_id FK
-        text category_id FK
+        uuid id PK
+        uuid account_id FK
+        uuid category_id FK
         text transaction_kind
-        integer amount_minor
+        bigint amount_minor
         text currency_code
         integer currency_fraction_digits
-        text occurred_on
-        text recorded_at
+        date occurred_on
+        timestamptz recorded_at
         text description
     }
     TRANSFERS {
-        text id PK
-        text source_account_id FK
-        text destination_account_id FK
-        integer amount_minor
+        uuid id PK
+        uuid source_account_id FK
+        uuid destination_account_id FK
+        bigint amount_minor
         text currency_code
         integer currency_fraction_digits
-        text occurred_on
-        text recorded_at
+        date occurred_on
+        timestamptz recorded_at
         text description
     }
 ```
 
 ## Storage conventions
 
-- Identifiers are canonical lowercase UUID strings in `TEXT`, 36 ASCII characters long.
-- All application tables use SQLite `STRICT` mode so values cannot silently change storage class. Startup rejects an SQLite version that cannot enforce the published schema.
-- Amounts and balances are exact signed 64-bit minor units as defined by ADR-0005. `REAL` is forbidden for money.
+- Identifiers use PostgreSQL `UUID`; adapters translate to and from the domain's typed UUID values.
+- PostgreSQL native column types and explicit check constraints reject incompatible storage values.
+- Amounts and balances are exact signed 64-bit minor units in `BIGINT` as defined by ADR-0005. Floating-point types are forbidden for money.
 - Currency codes are uppercase three-letter ISO 4217 codes. The stored fraction digits preserve the interpretation of minor units.
-- Financial dates are ISO `yyyy-MM-dd` strings. Audit timestamps are canonical UTC `Instant` strings.
+- Financial dates use `DATE`. Audit timestamps use `TIMESTAMPTZ` and are converted to UTC `Instant` values.
 - Optional descriptions use `NULL` when absent and never use an empty sentinel.
 - Display names retain user spelling; normalized names are the domain's NFKC, `Locale.ROOT` lowercase uniqueness keys.
 - JDBC binds every value through prepared statements. SQL never interpolates user input.
@@ -154,18 +154,17 @@ External transactions and transfers remain separate persisted concepts. Transact
 
 ## Integrity and evolution
 
-- Foreign keys are enabled and verified for every connection.
-- Strict tables and explicit check constraints provide defense in depth; domain validation remains authoritative for Unicode code-point and ISO-currency rules that SQLite cannot express reliably.
+- Foreign keys and explicit check constraints provide defense in depth; domain validation remains authoritative for Unicode code-point and ISO-currency rules.
 - Posted history has no update or delete operation in Version 2; corrections remain deferred until a compensating-entry policy exists.
 - Startup verifies the migration history before opening normal commands.
 - Reconciliation integration tests rebuild each balance from the account's complete external and transfer history.
 - A future double-entry model must migrate every source row losslessly, compare reconstructed balances, and retain a reversible backup before destructive schema changes.
-- SQLite files contain confidential unencrypted financial data unless a separate encryption decision is implemented.
+- PostgreSQL storage, dumps and replicas contain confidential financial data. Server access, transport security and encryption-at-rest policy remain operational responsibilities.
 
 ## Decisions deferred to later activities
 
-- Exact SQLite JDBC driver and migration mechanism versions.
-- Exact busy timeout, journal mode and durability settings.
+- Exact migration mechanism version.
+- Exact connection-pool, timeout and TLS settings outside the local loopback profile.
 - Executable DDL and migration checksums.
 - Repository interfaces and SQL statement layout.
-- Database path, creation permissions, backup and restore workflow.
+- Database provisioning, least-privilege role, backup and restore workflow.

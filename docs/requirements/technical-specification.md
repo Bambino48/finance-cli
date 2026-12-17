@@ -38,11 +38,12 @@ Exact plugin and dependency versions are selected during Phase C after compatibi
 
 ## Persistence requirements for Version 2
 
-- SQLite access uses JDBC prepared statements.
-- Foreign keys are enabled and verified per connection.
+- PostgreSQL access uses JDBC prepared statements through the pinned pgJDBC driver.
+- Connections authenticate with a least-privilege database role. Non-loopback production-like connections require verified TLS.
 - Multi-record financial operations use explicit transactions and rollback on any failure.
 - Migrations are ordered, immutable after publication and verified on startup.
-- Database connections use bounded busy timeouts and documented journal settings.
+- Connection and statement acquisition use bounded timeouts. Transaction failures never reuse an uncertain connection.
+- Concurrent financial updates lock affected account rows in canonical identifier order and retain optimistic version predicates.
 - Repository methods do not commit independently inside a larger unit of work.
 
 ## CLI requirements for Version 2
