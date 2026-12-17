@@ -54,6 +54,8 @@ The test-only `InMemoryFinancialStore` is a reference adapter, not production pe
 
 Application-service tests additionally verify successful creation, zero opening balances, scoped category uniqueness, typed conflict translation, dependency validation and redacted failure messages.
 
+Financial application services load versioned accounts and immutable categories through the repository ports, derive valid domain effects before persistence, and submit each operation to the financial unit of work exactly once. `RecordExternalTransactionService` coordinates income and expense, while `TransferFundsService` coordinates both transfer sides. Injected clocks and typed identifier generators keep audit evidence deterministic and testable. Missing resources and commit conflicts are translated into redacted application failures; rejected operations leave history and balances unchanged.
+
 ## SQLite admission boundary
 
 No port imports JDBC or SQLite types. No production in-memory repository has been added. The SQLite adapter, migrations and database files remain blocked by DEP-001 until a corrected stable driver passes the documented dependency-admission review.

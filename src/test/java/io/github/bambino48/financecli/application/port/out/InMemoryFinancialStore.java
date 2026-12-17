@@ -119,11 +119,11 @@ public final class InMemoryFinancialStore implements AccountRepository, Category
         return PersistenceCommitResult.COMMITTED;
     }
 
-    synchronized List<Transaction> transactions() {
+    public synchronized List<Transaction> transactions() {
         return List.copyOf(transactions);
     }
 
-    synchronized List<Transfer> transfers() {
+    public synchronized List<Transfer> transfers() {
         return List.copyOf(transfers);
     }
 
