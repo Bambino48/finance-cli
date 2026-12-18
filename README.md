@@ -3,7 +3,19 @@
 FinanceCLI is a secure, extensible command-line application for managing personal finances locally. It is being built as part of the Software Engineering Masterclass portfolio.
 
 > [!IMPORTANT]
-> The in-memory financial engine is implemented and tested. Persistent storage and user-facing commands are not available yet.
+> The financial engine and PostgreSQL adapters are implemented and tested. The command-line entry point currently provides help and version information.
+
+## Run the CLI
+
+With Java 25, build and run the executable JAR from PowerShell:
+
+```powershell
+.\mvnw.cmd --batch-mode clean verify
+java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar --help
+java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar --version
+```
+
+These commands require no PostgreSQL connection or credentials.
 
 ## Product goals
 

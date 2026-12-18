@@ -6,11 +6,11 @@
 |---|---|
 | Current version | Version 2 — Persistence and interface CLI |
 | Current phase | PostgreSQL persistence adapter |
-| Current activity | Activity 44 — Picocli integration |
+| Current activity | Activity 45 — Configure root commands |
 | Current branch | `feat/postgresql-financial-unit-of-work` |
 | Validated activities | Activities 01–07, 11–34 and 36–40, excluding remote activities 08–10 |
 | Completed activities | 01–07, 11–34 and 36–40 after this commit, excluding remote activities 08–10 |
-| Global reference progress | 39/120 after this commit; activity 35 remains blocked from publication |
+| Global reference progress | 40/120 after this commit; activity 35 remains blocked from publication |
 | Available features | Financial domain, exact minor-unit encoding, atomic command services and deterministic bounded query services |
 
 ## Completed work
@@ -217,4 +217,6 @@
 
 ## Next activity
 
-Activity 44: integrate Picocli and establish the executable command boundary without exposing credentials or financial details.
+Activity 44 delivered the Picocli entry point and executable JAR. The root command exposes help and version, and invalid arguments return exit code 2 without echoing their values.
+
+Activity 45: configure the main command structure for the financial use cases.
