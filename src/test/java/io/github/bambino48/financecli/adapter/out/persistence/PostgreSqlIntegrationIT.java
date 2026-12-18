@@ -35,6 +35,9 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.postgresql.ds.PGSimpleDataSource;
@@ -453,6 +456,172 @@ class PostgreSqlIntegrationIT {
                     assertThat(entry.id()).isEqualTo(transfer.transfer().id().value());
                     assertThat(entry.description().value()).isEqualTo("Query move");
                 });
+    }
+
+    @Test
+    void reconcilesMaterializedBalancesFromCompleteFinancialHistory() throws SQLException {
+        PostgreSqlAccountRepository accounts = new PostgreSqlAccountRepository(dataSource());
+        PostgreSqlCategoryRepository categories = new PostgreSqlCategoryRepository(dataSource());
+        PostgreSqlFinancialUnitOfWork unit = new PostgreSqlFinancialUnitOfWork(dataSource());
+        Account source = Account.open(
+                new AccountId(UUID.fromString("94000000-0000-0000-0000-000000000001")),
+                new AccountName("Reconciliation source"),
+                java.util.Currency.getInstance("XOF"));
+        Account destination = Account.open(
+                new AccountId(UUID.fromString("94000000-0000-0000-0000-000000000002")),
+                new AccountName("Reconciliation destination"),
+                java.util.Currency.getInstance("XOF"));
+        Category incomeCategory = new Category(
+                new CategoryId(UUID.fromString("94100000-0000-0000-0000-000000000001")),
+                new CategoryName("Reconciliation income"),
+                CategoryType.INCOME);
+        Category expenseCategory = new Category(
+                new CategoryId(UUID.fromString("94100000-0000-0000-0000-000000000002")),
+                new CategoryName("Reconciliation expense"),
+                CategoryType.EXPENSE);
+        LocalDate occurredOn = LocalDate.parse("2026-03-10");
+        Instant recordedAt = Instant.parse("2026-03-10T10:00:00Z");
+
+        assertThat(accounts.addIfNameAvailable(source)).isEqualTo(RepositoryCreateResult.CREATED);
+        assertThat(accounts.addIfNameAvailable(destination)).isEqualTo(RepositoryCreateResult.CREATED);
+        assertThat(categories.addIfNameAvailable(incomeCategory)).isEqualTo(RepositoryCreateResult.CREATED);
+        assertThat(categories.addIfNameAvailable(expenseCategory)).isEqualTo(RepositoryCreateResult.CREATED);
+
+        Transaction income = Transaction.income(
+                new TransactionId(UUID.fromString("94200000-0000-0000-0000-000000000001")),
+                source.id(),
+                Money.of("1000", "XOF"),
+                incomeCategory,
+                occurredOn,
+                recordedAt,
+                TransactionDescription.empty());
+        Account afterIncome = source.apply(income);
+        assertThat(unit.recordExternalTransaction(income, new VersionedAccount(source, 0), afterIncome))
+                .isEqualTo(PersistenceCommitResult.COMMITTED);
+
+        Transaction expense = Transaction.expense(
+                new TransactionId(UUID.fromString("94200000-0000-0000-0000-000000000002")),
+                source.id(),
+                Money.of("100", "XOF"),
+                expenseCategory,
+                occurredOn,
+                recordedAt.plusSeconds(1),
+                TransactionDescription.empty());
+        Account afterExpense = afterIncome.apply(expense);
+        assertThat(unit.recordExternalTransaction(expense, new VersionedAccount(afterIncome, 1), afterExpense))
+                .isEqualTo(PersistenceCommitResult.COMMITTED);
+
+        TransferResult transfer = Transfer.execute(
+                new TransferId(UUID.fromString("94200000-0000-0000-0000-000000000003")),
+                afterExpense,
+                destination,
+                Money.of("250", "XOF"),
+                occurredOn,
+                recordedAt.plusSeconds(2),
+                TransactionDescription.empty());
+        assertThat(unit.recordTransfer(
+                        transfer, new VersionedAccount(afterExpense, 2), new VersionedAccount(destination, 0)))
+                .isEqualTo(PersistenceCommitResult.COMMITTED);
+
+        try (Connection connection = openConnection();
+                PreparedStatement statement = connection.prepareStatement("""
+                        WITH movements AS (
+                            SELECT account_id,
+                                   CASE transaction_kind WHEN 'INCOME' THEN amount_minor ELSE -amount_minor END delta
+                            FROM external_transactions
+                            UNION ALL
+                            SELECT source_account_id, -amount_minor FROM transfers
+                            UNION ALL
+                            SELECT destination_account_id, amount_minor FROM transfers
+                        )
+                        SELECT account.balance_minor, COALESCE(SUM(movement.delta), 0) reconstructed_balance
+                        FROM accounts account
+                        LEFT JOIN movements movement ON movement.account_id = account.id
+                        WHERE account.id IN (?, ?)
+                        GROUP BY account.id, account.balance_minor
+                        ORDER BY account.id
+                        """)) {
+            statement.setObject(1, source.id().value());
+            statement.setObject(2, destination.id().value());
+            try (ResultSet result = statement.executeQuery()) {
+                assertThat(result.next()).isTrue();
+                assertThat(result.getLong("balance_minor")).isEqualTo(650);
+                assertThat(result.getLong("reconstructed_balance")).isEqualTo(650);
+                assertThat(result.next()).isTrue();
+                assertThat(result.getLong("balance_minor")).isEqualTo(250);
+                assertThat(result.getLong("reconstructed_balance")).isEqualTo(250);
+                assertThat(result.next()).isFalse();
+            }
+        }
+    }
+
+    @Test
+    void concurrentWritesAgainstOneExpectedVersionCommitExactlyOnce() throws Exception {
+        PostgreSqlAccountRepository accounts = new PostgreSqlAccountRepository(dataSource());
+        PostgreSqlCategoryRepository categories = new PostgreSqlCategoryRepository(dataSource());
+        PostgreSqlFinancialUnitOfWork unit = new PostgreSqlFinancialUnitOfWork(dataSource());
+        Account account = Account.open(
+                new AccountId(UUID.fromString("95000000-0000-0000-0000-000000000001")),
+                new AccountName("Concurrent account"),
+                java.util.Currency.getInstance("XOF"));
+        Category category = new Category(
+                new CategoryId(UUID.fromString("95100000-0000-0000-0000-000000000001")),
+                new CategoryName("Concurrent income"),
+                CategoryType.INCOME);
+        assertThat(accounts.addIfNameAvailable(account)).isEqualTo(RepositoryCreateResult.CREATED);
+        assertThat(categories.addIfNameAvailable(category)).isEqualTo(RepositoryCreateResult.CREATED);
+
+        Transaction first = Transaction.income(
+                new TransactionId(UUID.fromString("95200000-0000-0000-0000-000000000001")),
+                account.id(),
+                Money.of("100", "XOF"),
+                category,
+                LocalDate.parse("2026-03-11"),
+                Instant.parse("2026-03-11T10:00:00Z"),
+                TransactionDescription.empty());
+        Transaction second = Transaction.income(
+                new TransactionId(UUID.fromString("95200000-0000-0000-0000-000000000002")),
+                account.id(),
+                Money.of("200", "XOF"),
+                category,
+                first.occurredOn(),
+                first.recordedAt().plusSeconds(1),
+                TransactionDescription.empty());
+        VersionedAccount expected = new VersionedAccount(account, 0);
+        CountDownLatch ready = new CountDownLatch(2);
+        CountDownLatch start = new CountDownLatch(1);
+
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var firstResult = executor.submit(() -> {
+                ready.countDown();
+                start.await();
+                return unit.recordExternalTransaction(first, expected, account.apply(first));
+            });
+            var secondResult = executor.submit(() -> {
+                ready.countDown();
+                start.await();
+                return unit.recordExternalTransaction(second, expected, account.apply(second));
+            });
+            assertThat(ready.await(5, TimeUnit.SECONDS)).isTrue();
+            start.countDown();
+
+            assertThat(java.util.List.of(firstResult.get(5, TimeUnit.SECONDS), secondResult.get(5, TimeUnit.SECONDS)))
+                    .containsExactlyInAnyOrder(PersistenceCommitResult.COMMITTED, PersistenceCommitResult.CONFLICT);
+        }
+
+        VersionedAccount persisted = accounts.findById(account.id()).orElseThrow();
+        assertThat(persisted.version()).isEqualTo(1);
+        assertThat(persisted.account().balance().amount())
+                .isIn(Money.of("100", "XOF").amount(), Money.of("200", "XOF").amount());
+        try (Connection connection = openConnection();
+                PreparedStatement statement = connection.prepareStatement(
+                        "SELECT COUNT(*) FROM external_transactions WHERE account_id = ?")) {
+            statement.setObject(1, account.id().value());
+            try (ResultSet result = statement.executeQuery()) {
+                assertThat(result.next()).isTrue();
+                assertThat(result.getLong(1)).isEqualTo(1);
+            }
+        }
     }
 
     @Test

@@ -30,6 +30,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Bounded deterministic account pages and unified transaction-history search with explicit transfer-side classification.
 - PostgreSQL query repositories for ordered account pages and filtered unified external/transfer history.
 - Executable PostgreSQL constraint catalog, cross-entity integrity and history-index plan verification.
+- PostgreSQL balance-reconciliation and live concurrent optimistic-conflict integration evidence.
 
 ### Changed
 

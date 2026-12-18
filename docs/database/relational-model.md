@@ -157,7 +157,7 @@ External transactions and transfers remain separate persisted concepts. Transact
 - Foreign keys and explicit check constraints provide defense in depth; domain validation remains authoritative for Unicode code-point and ISO-currency rules.
 - Posted history has no update or delete operation in Version 2; corrections remain deferred until a compensating-entry policy exists.
 - Startup verifies the migration history before opening normal commands.
-- Reconciliation integration tests rebuild each balance from the account's complete external and transfer history.
+- Reconciliation integration tests rebuild zero-opening account balances from complete income, expense, outgoing-transfer and incoming-transfer history, then compare them with the materialized balances.
 - A future double-entry model must migrate every source row losslessly, compare reconstructed balances, and retain a reversible backup before destructive schema changes.
 - PostgreSQL storage, dumps and replicas contain confidential financial data. Server access, transport security and encryption-at-rest policy remain operational responsibilities.
 
