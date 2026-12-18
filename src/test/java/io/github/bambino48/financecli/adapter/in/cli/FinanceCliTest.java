@@ -8,6 +8,26 @@ import org.junit.jupiter.api.Test;
 import picocli.CommandLine;
 
 class FinanceCliTest {
+    @Test
+    void discoversFinancialCommandsAndShowsNestedHelp() {
+        assertThat(cli.execute("--help")).isZero();
+        assertThat(output.toString())
+                .contains("init", "account", "category", "income", "expense", "transfer", "transaction");
+        output.getBuffer().setLength(0);
+        assertThat(cli.execute("account")).isZero();
+        assertThat(output.toString()).contains("create", "list", "balance");
+        assertThat(cli.execute("transaction", "search", "--help")).isZero();
+        assertThat(output.toString()).contains("finance-cli transaction search");
+        assertThat(errors.toString()).isEmpty();
+    }
+
+    @Test
+    void pendingOperationFailsExplicitly() {
+        assertThat(cli.execute("income", "add")).isEqualTo(1);
+        assertThat(errors.toString()).contains("not available yet");
+        assertThat(output.toString()).isEmpty();
+    }
+
     private final StringWriter output = new StringWriter();
     private final StringWriter errors = new StringWriter();
     private final CommandLine cli =
