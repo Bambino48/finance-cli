@@ -31,6 +31,8 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeAll;
@@ -75,6 +77,90 @@ class PostgreSqlIntegrationIT {
     }
 
     @Test
+    void validatesEveryDeclaredConstraintAndExactHistoryIndexDefinition() throws SQLException {
+        try (Connection connection = openConnection();
+                PreparedStatement constraints = connection.prepareStatement("""
+                        SELECT contype, COUNT(*)
+                        FROM pg_constraint constraint_definition
+                        JOIN pg_namespace namespace
+                          ON namespace.oid = constraint_definition.connamespace
+                        WHERE namespace.nspname = 'financecli'
+                          AND constraint_definition.conrelid IN (
+                              'accounts'::regclass, 'categories'::regclass,
+                              'external_transactions'::regclass, 'transfers'::regclass)
+                          AND constraint_definition.convalidated
+                        GROUP BY contype
+                        """);
+                ResultSet constraintResult = constraints.executeQuery()) {
+            Map<String, Integer> counts = new HashMap<>();
+            while (constraintResult.next()) {
+                counts.put(constraintResult.getString(1), constraintResult.getInt(2));
+            }
+            assertThat(counts).containsExactlyInAnyOrderEntriesOf(Map.of("p", 4, "u", 4, "f", 4, "c", 19));
+        }
+
+        try (Connection connection = openConnection();
+                PreparedStatement indexes = connection.prepareStatement("""
+                        SELECT indexname, indexdef
+                        FROM pg_indexes
+                        WHERE schemaname = 'financecli'
+                          AND indexname IN (
+                              'external_transactions_account_history_idx',
+                              'external_transactions_category_history_idx',
+                              'transfers_source_history_idx',
+                              'transfers_destination_history_idx')
+                        """);
+                ResultSet indexResult = indexes.executeQuery()) {
+            Map<String, String> definitions = new HashMap<>();
+            while (indexResult.next()) {
+                definitions.put(indexResult.getString("indexname"), indexResult.getString("indexdef"));
+            }
+            assertThat(definitions)
+                    .hasSize(4)
+                    .allSatisfy((name, definition) ->
+                            assertThat(definition).as(name).contains("occurred_on DESC", "recorded_at DESC", "id"));
+            assertThat(definitions.get("external_transactions_account_history_idx"))
+                    .contains("(account_id,");
+            assertThat(definitions.get("external_transactions_category_history_idx"))
+                    .contains("(category_id,");
+            assertThat(definitions.get("transfers_source_history_idx")).contains("(source_account_id,");
+            assertThat(definitions.get("transfers_destination_history_idx")).contains("(destination_account_id,");
+        }
+    }
+
+    @Test
+    void historyIndexesAreEligibleForTheirOrderedLookupPlans() throws SQLException {
+        try (Connection connection = openConnection();
+                Statement settings = connection.createStatement()) {
+            settings.execute("SET enable_seqscan = off");
+            assertPlanUses(
+                    connection,
+                    "SELECT id FROM external_transactions "
+                            + "WHERE account_id = '00000000-0000-0000-0000-000000000001' "
+                            + "ORDER BY occurred_on DESC, recorded_at DESC, id",
+                    "external_transactions_account_history_idx");
+            assertPlanUses(
+                    connection,
+                    "SELECT id FROM external_transactions "
+                            + "WHERE category_id = '00000000-0000-0000-0000-000000000011' "
+                            + "ORDER BY occurred_on DESC, recorded_at DESC, id",
+                    "external_transactions_category_history_idx");
+            assertPlanUses(
+                    connection,
+                    "SELECT id FROM transfers "
+                            + "WHERE source_account_id = '00000000-0000-0000-0000-000000000001' "
+                            + "ORDER BY occurred_on DESC, recorded_at DESC, id",
+                    "transfers_source_history_idx");
+            assertPlanUses(
+                    connection,
+                    "SELECT id FROM transfers "
+                            + "WHERE destination_account_id = '00000000-0000-0000-0000-000000000002' "
+                            + "ORDER BY occurred_on DESC, recorded_at DESC, id",
+                    "transfers_destination_history_idx");
+        }
+    }
+
+    @Test
     void enforcesCoreFinancialConstraints() throws SQLException {
         try (Connection connection = openConnection()) {
             assertSqlState(
@@ -96,6 +182,69 @@ class PostgreSqlIntegrationIT {
                     "INSERT INTO categories (id, display_name, normalized_name, category_type) "
                             + "VALUES ('20000000-0000-0000-0000-000000000001', 'Invalid', 'invalid', 'OTHER')",
                     "23514");
+        }
+    }
+
+    @Test
+    void enforcesCrossEntityCurrencyCategoryAndTransferConstraints() throws SQLException {
+        try (Connection connection = openConnection();
+                Statement setup = connection.createStatement()) {
+            setup.execute("""
+                    INSERT INTO accounts
+                        (id, display_name, normalized_name, currency_code,
+                         currency_fraction_digits, balance_minor)
+                    VALUES
+                        ('90000000-0000-0000-0000-000000000001', 'Constraint source',
+                         'constraint source', 'XOF', 0, 1000),
+                        ('90000000-0000-0000-0000-000000000002', 'Constraint destination',
+                         'constraint destination', 'XOF', 0, 0)
+                    """);
+            setup.execute("""
+                    INSERT INTO categories (id, display_name, normalized_name, category_type)
+                    VALUES ('91000000-0000-0000-0000-000000000001',
+                            'Constraint income', 'constraint income', 'INCOME')
+                    """);
+
+            assertSqlState(connection, """
+                    INSERT INTO external_transactions
+                        (id, account_id, category_id, transaction_kind, amount_minor,
+                         currency_code, currency_fraction_digits, occurred_on, recorded_at)
+                    VALUES
+                        ('92000000-0000-0000-0000-000000000001',
+                         '90000000-0000-0000-0000-000000000001',
+                         '91000000-0000-0000-0000-000000000001',
+                         'INCOME', 1, 'USD', 2, DATE '2026-03-01', TIMESTAMPTZ '2026-03-01T00:00:00Z')
+                    """, "23503");
+            assertSqlState(connection, """
+                    INSERT INTO external_transactions
+                        (id, account_id, category_id, transaction_kind, amount_minor,
+                         currency_code, currency_fraction_digits, occurred_on, recorded_at)
+                    VALUES
+                        ('92000000-0000-0000-0000-000000000002',
+                         '90000000-0000-0000-0000-000000000001',
+                         '91000000-0000-0000-0000-000000000001',
+                         'EXPENSE', 1, 'XOF', 0, DATE '2026-03-01', TIMESTAMPTZ '2026-03-01T00:00:00Z')
+                    """, "23503");
+            assertSqlState(connection, """
+                    INSERT INTO transfers
+                        (id, source_account_id, destination_account_id, amount_minor,
+                         currency_code, currency_fraction_digits, occurred_on, recorded_at)
+                    VALUES
+                        ('93000000-0000-0000-0000-000000000001',
+                         '90000000-0000-0000-0000-000000000001',
+                         '90000000-0000-0000-0000-000000000001',
+                         1, 'XOF', 0, DATE '2026-03-01', TIMESTAMPTZ '2026-03-01T00:00:00Z')
+                    """, "23514");
+            assertSqlState(connection, """
+                    INSERT INTO transfers
+                        (id, source_account_id, destination_account_id, amount_minor,
+                         currency_code, currency_fraction_digits, occurred_on, recorded_at)
+                    VALUES
+                        ('93000000-0000-0000-0000-000000000002',
+                         '90000000-0000-0000-0000-000000000001',
+                         '90000000-0000-0000-0000-000000000002',
+                         1, 'USD', 2, DATE '2026-03-01', TIMESTAMPTZ '2026-03-01T00:00:00Z')
+                    """, "23503");
         }
     }
 
@@ -423,6 +572,17 @@ class PostgreSqlIntegrationIT {
                 })
                 .extracting(SQLException::getSQLState)
                 .isEqualTo(expectedSqlState);
+    }
+
+    private static void assertPlanUses(Connection connection, String sql, String expectedIndex) throws SQLException {
+        try (Statement statement = connection.createStatement();
+                ResultSet result = statement.executeQuery("EXPLAIN (COSTS OFF) " + sql)) {
+            StringBuilder plan = new StringBuilder();
+            while (result.next()) {
+                plan.append(result.getString(1)).append(System.lineSeparator());
+            }
+            assertThat(plan).as("query plan").contains(expectedIndex);
+        }
     }
 
     private static String requiredEnvironment(String name) {

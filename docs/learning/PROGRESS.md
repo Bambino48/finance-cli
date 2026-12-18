@@ -6,11 +6,11 @@
 |---|---|
 | Current version | Version 2 — Persistence and interface CLI |
 | Current phase | PostgreSQL persistence adapter |
-| Current activity | Activity 42 — Database constraints and indexes |
+| Current activity | Activity 43 — PostgreSQL integration hardening |
 | Current branch | `feat/postgresql-financial-unit-of-work` |
 | Validated activities | Activities 01–07, 11–34 and 36–40, excluding remote activities 08–10 |
 | Completed activities | 01–07, 11–34 and 36–40 after this commit, excluding remote activities 08–10 |
-| Global reference progress | 37/120 after this commit; activity 35 remains blocked from publication |
+| Global reference progress | 38/120 after this commit; activity 35 remains blocked from publication |
 | Available features | Financial domain, exact minor-unit encoding, atomic command services and deterministic bounded query services |
 
 ## Completed work
@@ -70,6 +70,8 @@
 - Locked transfer accounts in canonical UUID order, checked optimistic versions, mapped duplicate history identifiers to conflicts and rolled back every partial write.
 - Implemented PostgreSQL account pages ordered by normalized name and identifier with database-side offset and limit bounds.
 - Implemented unified PostgreSQL history across external transactions and both transfer sides with inclusive date, category, entry-kind, pagination and stable ordering semantics.
+- Audited all 31 validated PostgreSQL constraints by catalog type and exercised cross-entity currency, category-kind and distinct-transfer rejections.
+- Verified the exact definitions and planner eligibility of all four query-driven history indexes on PostgreSQL 17.11.
 - Implemented a persistence-neutral exact `Money` to signed 64-bit minor-unit codec with no JDBC dependency.
 - Added typed, redacted failures for storage-capacity overflow and incompatible persisted currency metadata.
 - Exercised XOF, EUR, USD, KWD, both signed `long` boundaries and 10,000 deterministic round trips.
@@ -158,6 +160,7 @@
 - PostgreSQL core-repository validation under Temurin 25 and PostgreSQL 17.11: the standard `clean verify` passed with 130 tests without Docker, then `clean verify -Pintegration` passed with the same 130 unit tests plus 7 integration tests; both runs had 0 failures, 0 errors and 0 skipped.
 - PostgreSQL financial-unit-of-work validation under Temurin 25 and PostgreSQL 17.11: the standard `clean verify` passed with 139 tests, then `clean verify -Pintegration` passed with the same 139 unit tests plus 8 integration tests; both runs had 0 failures, 0 errors and 0 skipped, and all blocking coverage, formatting and Checkstyle checks passed.
 - PostgreSQL query-repository validation under Temurin 25 and PostgreSQL 17.11: the standard `clean verify` passed with 143 tests, then `clean verify -Pintegration` passed with the same 143 unit tests plus 9 integration tests; ordering, inclusive filters, pagination and transfer-side classification passed with 0 failures, 0 errors and 0 skipped.
+- PostgreSQL constraint-and-index validation under Temurin 25 and PostgreSQL 17.11: `clean verify -Pintegration` passed with 143 unit tests and 12 integration tests, 0 failures, 0 errors and 0 skipped; 31 validated constraints, four exact history-index definitions, four eligible `EXPLAIN` plans and cross-entity SQLSTATE rejections were verified.
 - Requirements are mapped to planned unit, property, contract and integration evidence.
 - `FINANCE-QG-001` is documented but not yet automated.
 
@@ -179,7 +182,7 @@
 - Re-authenticate GitHub CLI and verify network access before remote repository work.
 - Audit and select exact dependency versions during technical initialization.
 - Validate Phase B decisions before implementing the financial domain.
-- Audit and strengthen executable PostgreSQL constraint and index evidence during activity 42.
+- Add reconciliation and live concurrent optimistic-conflict integration evidence during activity 43.
 - Verify live concurrent optimistic-version conflicts, runtime-role grants and TLS configuration before completing the adapter.
 - No GitHub Issues, milestones, pull requests or remote repository exist yet.
 - jqwik 1.10.x is not adopted because its JUnit Platform 1.x baseline conflicts with JUnit 6 and its output is unsuitable for agent automation.
@@ -203,10 +206,11 @@
 - `feat: add atomic financial operation services` - income, expense and transfer application-service commit represented by this journal state.
 - `feat: add deterministic financial queries` - bounded account and unified history query commit represented by this journal state.
 - `feat: add postgresql query repositories` - deterministic PostgreSQL account and history reads represented by this journal state.
+- `test: verify postgresql constraints and indexes` - executable catalog, integrity and query-plan evidence represented by this journal state.
 - `build: adopt postgresql jdbc baseline` - PostgreSQL dependency and architecture decision represented by this journal state.
 - `test: verify postgresql transaction baseline` - isolated PostgreSQL integration evidence represented by this journal state.
 - `feat: add initial postgresql migration` - Flyway schema and checksum validation represented by this journal state.
 
 ## Next activity
 
-Activity 42: audit PostgreSQL constraints and query-driven indexes, then add any missing executable evidence.
+Activity 43: harden PostgreSQL integration evidence with balance reconciliation and live concurrent optimistic conflicts.

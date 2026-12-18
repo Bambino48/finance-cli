@@ -135,7 +135,7 @@ Primary and unique constraints create their required indexes. Add only query-dri
 - `transfers(source_account_id, occurred_on DESC, recorded_at DESC, id)` for outgoing history.
 - `transfers(destination_account_id, occurred_on DESC, recorded_at DESC, id)` for incoming history.
 
-Date-only searches can initially use the account/category prefixes. Query plans must be measured before adding more indexes.
+Date-only searches can initially use the account/category prefixes. PostgreSQL 17.11 integration tests verify the exact definitions of all four history indexes and confirm with `EXPLAIN` that each index is eligible for its ordered lookup. New indexes still require measured query evidence.
 
 ## Atomic write sets
 
