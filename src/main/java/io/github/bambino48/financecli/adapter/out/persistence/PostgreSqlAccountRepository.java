@@ -19,6 +19,11 @@ import javax.sql.DataSource;
 
 /** PostgreSQL account persistence backed by the versioned V001 schema. */
 public final class PostgreSqlAccountRepository implements AccountRepository {
+    private static final String SELECT_BY_NAME = """
+            SELECT id, display_name, currency_code, currency_fraction_digits, balance_minor, version
+            FROM accounts
+            WHERE normalized_name = ?
+            """;
     private static final String INSERT = """
             INSERT INTO accounts
                 (id, display_name, normalized_name, currency_code,
@@ -46,9 +51,17 @@ public final class PostgreSqlAccountRepository implements AccountRepository {
     @Override
     public Optional<VersionedAccount> findById(AccountId id) {
         Objects.requireNonNull(id, "id must not be null");
+        return find(SELECT_BY_ID, id.value());
+    }
+
+    public Optional<Account> findByName(AccountName name) {
+        return find(SELECT_BY_NAME, name.normalizedKey()).map(VersionedAccount::account);
+    }
+
+    private Optional<VersionedAccount> find(String sql, Object key) {
         try (Connection connection = dataSource.getConnection();
-                PreparedStatement statement = connection.prepareStatement(SELECT_BY_ID)) {
-            statement.setObject(1, id.value());
+                PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setObject(1, key);
             try (ResultSet result = statement.executeQuery()) {
                 if (!result.next()) {
                     return Optional.empty();
@@ -57,6 +70,9 @@ public final class PostgreSqlAccountRepository implements AccountRepository {
                         Currency.getInstance(result.getString("currency_code").strip());
                 Money balance = moneyCodec.decode(
                         result.getLong("balance_minor"), currency, result.getInt("currency_fraction_digits"));
+                AccountId id = key instanceof java.util.UUID uuid
+                        ? new AccountId(uuid)
+                        : new AccountId(result.getObject("id", java.util.UUID.class));
                 Account account = new Account(id, new AccountName(result.getString("display_name")), currency, balance);
                 return Optional.of(new VersionedAccount(account, result.getLong("version")));
             }

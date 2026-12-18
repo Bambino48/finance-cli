@@ -3,7 +3,7 @@
 FinanceCLI is a secure, extensible command-line application for managing personal finances locally. It is being built as part of the Software Engineering Masterclass portfolio.
 
 > [!IMPORTANT]
-> The financial engine and PostgreSQL adapters are implemented and tested. The command-line entry point currently provides help and version information.
+> The CLI supports creating accounts, listing accounts and reading a balance. Other financial operations are being integrated progressively.
 
 ## Run the CLI
 
@@ -16,6 +16,14 @@ java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar --version
 ```
 
 These commands require no PostgreSQL connection or credentials.
+
+Account operations use PostgreSQL on `127.0.0.1` with the Flyway-managed `financecli` schema already provisioned. Set `FINANCECLI_DB_NAME`, `FINANCECLI_DB_USER` and `FINANCECLI_DB_PASSWORD` in the process environment. Set `FINANCECLI_DB_PORT` if PostgreSQL uses a port other than 5432.
+
+```powershell
+java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar account create --name Cash --currency XOF
+java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar account list --limit 20 --offset 0
+java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar account balance --name cash
+```
 
 ## Product goals
 

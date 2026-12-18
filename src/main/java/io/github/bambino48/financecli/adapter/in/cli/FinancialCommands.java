@@ -13,9 +13,9 @@ final class FinancialCommands {
         root.addSubcommand(
                 "account",
                 group("Manage accounts and balances.")
-                        .addSubcommand("create", pending("Create an account."))
-                        .addSubcommand("list", pending("List accounts."))
-                        .addSubcommand("balance", pending("Show an account balance.")));
+                        .addSubcommand("create", new AccountCommands.Create())
+                        .addSubcommand("list", new AccountCommands.ListPage())
+                        .addSubcommand("balance", new AccountCommands.Balance()));
         root.addSubcommand(
                 "category",
                 group("Manage transaction categories.").addSubcommand("create", pending("Create a category.")));

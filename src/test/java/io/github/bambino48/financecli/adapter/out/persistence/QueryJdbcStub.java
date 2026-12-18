@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Map;
 import javax.sql.DataSource;
 
-final class QueryJdbcStub implements InvocationHandler {
+public final class QueryJdbcStub implements InvocationHandler {
     private final List<Map<String, Object>> rows;
     private final SQLException failure;
     private int index = -1;
@@ -22,11 +22,11 @@ final class QueryJdbcStub implements InvocationHandler {
     }
 
     @SafeVarargs
-    static DataSource returning(Map<String, Object>... rows) {
+    public static DataSource returning(Map<String, Object>... rows) {
         return new QueryJdbcStub(List.of(rows), null).proxy(DataSource.class);
     }
 
-    static DataSource failing() {
+    public static DataSource failing() {
         return new QueryJdbcStub(List.of(), new SQLException("synthetic query failure", "08006"))
                 .proxy(DataSource.class);
     }
@@ -37,6 +37,7 @@ final class QueryJdbcStub implements InvocationHandler {
             case "getConnection" -> connection();
             case "prepareStatement" -> proxy(PreparedStatement.class);
             case "executeQuery" -> proxy(ResultSet.class);
+            case "executeUpdate" -> 1;
             case "next" -> ++index < rows.size();
             case "getString" -> value(arguments[0]);
             case "getInt" -> ((Number) value(arguments[0])).intValue();
