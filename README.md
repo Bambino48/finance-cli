@@ -13,9 +13,12 @@ With Java 25, build and run the executable JAR from PowerShell:
 .\mvnw.cmd --batch-mode clean verify
 java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar --help
 java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar --version
+java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar --no-color help transaction search
 ```
 
 These commands require no PostgreSQL connection or credentials.
+Use `help COMMAND SUBCOMMAND` or append `--help` to see the options and a runnable example.
+Use `--no-color` to disable ANSI styling in help.
 
 Account operations use PostgreSQL on `127.0.0.1` with the Flyway-managed `financecli` schema already provisioned. Set `FINANCECLI_DB_NAME`, `FINANCECLI_DB_USER` and `FINANCECLI_DB_PASSWORD` in the process environment. Set `FINANCECLI_DB_PORT` if PostgreSQL uses a port other than 5432.
 

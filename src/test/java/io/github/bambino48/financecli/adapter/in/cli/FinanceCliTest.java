@@ -9,6 +9,26 @@ import picocli.CommandLine;
 
 class FinanceCliTest {
     @Test
+    void helpShowsExamplesForNestedCommandsAndRejectsUnknownTopicsSafely() {
+        assertThat(cli.execute("help", "transaction", "search")).isZero();
+        assertThat(output.toString())
+                .contains("Usage: finance-cli transaction search", "Example:", "--sort AMOUNT_DESC");
+        output.getBuffer().setLength(0);
+        assertThat(cli.execute("help", "transaction", "synthetic-secret")).isEqualTo(2);
+        assertThat(errors.toString()).contains("Unknown help topic").doesNotContain("synthetic-secret");
+        assertThat(output.toString()).isEmpty();
+    }
+
+    @Test
+    void noColorDisablesForcedAnsiForNestedHelpAndRestoresTheScheme() {
+        var scheme = CommandLine.Help.defaultColorScheme(CommandLine.Help.Ansi.ON);
+        cli.setColorScheme(scheme);
+        assertThat(cli.execute("account", "create", "--no-color", "--help")).isZero();
+        assertThat(output.toString()).contains("Example:", "--name Cash").doesNotContain("\u001b");
+        assertThat(cli.getColorScheme()).isSameAs(scheme);
+    }
+
+    @Test
     void redactsFailuresFromNestedCommandsAndUsesStderr() {
         registerFixture("fixture", () -> {
             throw new IllegalStateException("synthetic sensitive detail");

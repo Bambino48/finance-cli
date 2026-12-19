@@ -10,7 +10,7 @@ final class FinancialCommands {
     private FinancialCommands() {}
 
     static void register(CommandLine root) {
-        root.addSubcommand("init", pending("Initialize financial storage."));
+        root.addSubcommand("init", pending("Initialize financial storage (not yet available)."));
         root.addSubcommand(
                 "account",
                 group("Manage accounts and balances.")

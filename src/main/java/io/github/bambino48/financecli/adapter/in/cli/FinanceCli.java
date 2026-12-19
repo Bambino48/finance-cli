@@ -2,7 +2,10 @@ package io.github.bambino48.financecli.adapter.in.cli;
 
 import picocli.CommandLine;
 import picocli.CommandLine.Command;
+import picocli.CommandLine.Help;
 import picocli.CommandLine.Model.CommandSpec;
+import picocli.CommandLine.Option;
+import picocli.CommandLine.ScopeType;
 import picocli.CommandLine.Spec;
 
 /** Entry point for the FinanceCLI command line. */
@@ -12,6 +15,9 @@ import picocli.CommandLine.Spec;
         version = "FinanceCLI 0.1.0-SNAPSHOT",
         description = "Personal finance management from the command line.")
 public final class FinanceCli implements Runnable {
+    @Option(names = "--no-color", scope = ScopeType.INHERIT, description = "Disable ANSI colors in help.")
+    private boolean noColor;
+
     @Spec
     private CommandSpec spec;
 
@@ -20,8 +26,23 @@ public final class FinanceCli implements Runnable {
     }
 
     static CommandLine commandLine() {
-        CommandLine root = new CommandLine(new FinanceCli());
+        FinanceCli application = new FinanceCli();
+        CommandLine root = new CommandLine(application);
         FinancialCommands.register(root);
+        CliHelp.install(root);
+        CommandLine.RunLast execution = new CommandLine.RunLast();
+        root.setExecutionStrategy(result -> {
+            if (!application.noColor) {
+                return execution.execute(result);
+            }
+            Help.ColorScheme previous = root.getColorScheme();
+            root.setColorScheme(Help.defaultColorScheme(Help.Ansi.OFF));
+            try {
+                return execution.execute(result);
+            } finally {
+                root.setColorScheme(previous);
+            }
+        });
         return CliErrors.configure(root);
     }
 

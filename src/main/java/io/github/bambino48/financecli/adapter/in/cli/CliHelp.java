@@ -1,0 +1,63 @@
+package io.github.bambino48.financecli.adapter.in.cli;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.concurrent.Callable;
+import picocli.CommandLine;
+import picocli.CommandLine.Command;
+import picocli.CommandLine.Model.CommandSpec;
+import picocli.CommandLine.Parameters;
+import picocli.CommandLine.Spec;
+
+/** Navigable help and examples for the public CLI. */
+@Command(name = "help", description = "Show help for a command or subcommand.")
+final class CliHelp implements Callable<Integer> {
+    @Spec
+    private CommandSpec spec;
+
+    @Parameters(arity = "0..*", paramLabel = "COMMAND", description = "Command path, for example transaction search.")
+    private List<String> path = List.of();
+
+    static void install(CommandLine root) {
+        root.addSubcommand("help", new CliHelp());
+        root.getCommandSpec()
+                .usageMessage()
+                .footer(
+                        "Use finance-cli help COMMAND to see options and examples.",
+                        "Account and transaction operations use a configured local PostgreSQL database.",
+                        "Exit codes: 0 success, 1 operation refused, 2 invalid arguments, 3 technical failure.");
+        example(root, "account create", "--name Cash --currency XOF");
+        example(root, "account list", "--limit 20 --offset 0");
+        example(root, "account balance", "--name Cash");
+        example(root, "category create", "--name Transport --type EXPENSE");
+        example(root, "income add", "--account Cash --category Salary --amount 1000 --currency XOF");
+        example(root, "expense add", "--account Cash --category Transport --amount 50 --currency XOF");
+        example(root, "transfer", "--from Cash --to Wallet --amount 250 --currency XOF");
+        example(root, "transaction list", "--account Cash --limit 20");
+        example(root, "transaction search", "--account Cash --kind EXPENSE --min-amount 50 --sort AMOUNT_DESC");
+        example(root, "help", "transaction search");
+    }
+
+    private static void example(CommandLine root, String path, String arguments) {
+        find(root, List.of(path.split(" ")))
+                .getCommandSpec()
+                .usageMessage()
+                .footer("Example:", "  finance-cli " + path + " " + arguments);
+    }
+
+    @Override
+    public Integer call() {
+        CommandLine root = spec.parent().commandLine();
+        find(root, path).usage(root.getOut());
+        return 0;
+    }
+
+    private static CommandLine find(CommandLine root, List<String> path) {
+        CommandLine target = root;
+        for (String part : path) {
+            target = Optional.ofNullable(target.getSubcommands().get(part))
+                    .orElseThrow(() -> new CliErrors.InputException("Unknown help topic. Use --help to see commands."));
+        }
+        return target;
+    }
+}
