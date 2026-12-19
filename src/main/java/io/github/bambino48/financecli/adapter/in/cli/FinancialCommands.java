@@ -18,7 +18,7 @@ final class FinancialCommands {
                         .addSubcommand("balance", new AccountCommands.Balance()));
         root.addSubcommand(
                 "category",
-                group("Manage transaction categories.").addSubcommand("create", pending("Create a category.")));
+                group("Manage transaction categories.").addSubcommand("create", new CreateCategoryCliCommand()));
         root.addSubcommand("income", group("Manage income.").addSubcommand("add", pending("Record income.")));
         root.addSubcommand("expense", group("Manage expenses.").addSubcommand("add", pending("Record an expense.")));
         root.addSubcommand("transfer", pending("Transfer funds between accounts."));

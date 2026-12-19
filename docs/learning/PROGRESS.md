@@ -6,11 +6,11 @@
 |---|---|
 | Current version | Version 2 — Persistence and interface CLI |
 | Current phase | PostgreSQL persistence adapter |
-| Current activity | Activity 47 — Category commands |
+| Current activity | Activity 48 — Income and expense commands |
 | Current branch | `feat/postgresql-financial-unit-of-work` |
 | Validated activities | Activities 01–07, 11–34 and 36–40, excluding remote activities 08–10 |
 | Completed activities | 01–07, 11–34 and 36–40 after this commit, excluding remote activities 08–10 |
-| Global reference progress | 42/120 after this commit; activity 35 remains blocked from publication |
+| Global reference progress | 43/120 after this commit; activity 35 remains blocked from publication |
 | Available features | Financial domain, exact minor-unit encoding, atomic command services and deterministic bounded query services |
 
 ## Completed work
@@ -223,4 +223,6 @@ Activity 45 registered the command hierarchy for storage initialization, account
 
 Activity 46 connected account creation, paginated listing and balance lookup by normalized name to the application services and local PostgreSQL.
 
-Activity 47: connect category management commands to the application services.
+Activity 47 connected category creation to the application service and PostgreSQL, with an explicit income or expense type and normalized name uniqueness within that type.
+
+Activity 48: connect income and expense commands to the application services.
