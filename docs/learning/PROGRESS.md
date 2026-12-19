@@ -5,13 +5,13 @@
 | Field | Value |
 |---|---|
 | Current version | Version 2 — Persistence and interface CLI |
-| Current phase | PostgreSQL persistence adapter |
-| Current activity | Activity 55 — Packaging and milestone |
-| Current branch | `feat/postgresql-financial-unit-of-work` |
-| Validated activities | Activities 01–07, 11–34 and 36–40, excluding remote activities 08–10 |
-| Completed activities | 01–07, 11–34 and 36–40 after this commit, excluding remote activities 08–10 |
-| Global reference progress | 50/120 after this commit; activity 35 remains blocked from publication |
-| Available features | Financial domain, exact minor-unit encoding, atomic command services and deterministic bounded query services |
+| Current phase | Milestone 02 local distribution |
+| Current activity | Activity 56 — Budget domain modeling |
+| Current branch | `main` |
+| Validated activities | Activities 01–07, 11–34 and 36–55 locally |
+| Completed activities | 01–07, 11–34 and 36–55, excluding publication for activity 55 |
+| Global reference progress | 51/120 after this commit; milestone publication remains pending |
+| Available features | Executable CLI, PostgreSQL persistence, account and category management, income, expenses, transfers and transaction history |
 
 ## Completed work
 
@@ -239,4 +239,6 @@ Activity 53 added nested help topics, command examples and an explicit option to
 
 Activity 54 added executable JAR workflows to the PostgreSQL integration profile.
 
-Activity 55: prepare the second milestone and verify the distribution package.
+Activity 55 prepared the milestone 02 distribution ZIP as a local snapshot. The Java 25 integration build passed 170 unit tests and 16 integration tests on PostgreSQL 17.11. The extracted JAR matched the tested artifact byte for byte, printed its version, and read the persisted 650 XOF test balance.
+
+Activity 56: model the budget domain.

@@ -7,6 +7,9 @@ FinanceCLI is a secure, extensible command-line application for managing persona
 
 ## Run the CLI
 
+To build the local distribution, run the Maven Wrapper with `clean verify`. Extract the resulting
+`target/finance-cli-0.1.0-SNAPSHOT-distribution.zip` and follow the included README.
+
 With Java 25, build and run the executable JAR from PowerShell:
 
 ```powershell
