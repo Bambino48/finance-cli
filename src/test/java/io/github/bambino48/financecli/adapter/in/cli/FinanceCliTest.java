@@ -9,6 +9,34 @@ import picocli.CommandLine;
 
 class FinanceCliTest {
     @Test
+    void redactsFailuresFromNestedCommandsAndUsesStderr() {
+        registerFixture("fixture", () -> {
+            throw new IllegalStateException("synthetic sensitive detail");
+        });
+        assertThat(cli.execute("fixture")).isEqualTo(3);
+        assertThat(errors.toString().strip()).isEqualTo("The command failed unexpectedly.");
+        assertThat(output.toString()).isEmpty();
+    }
+
+    @Test
+    void preservesBusinessRejectionsForNestedCommands() {
+        registerFixture("duplicate", () -> {
+            throw new io.github.bambino48.financecli.application.exception.AccountAlreadyExistsException();
+        });
+        registerFixture("missing", () -> {
+            throw new io.github.bambino48.financecli.application.exception.CategoryNotFoundException();
+        });
+        assertThat(cli.execute("duplicate")).isEqualTo(1);
+        assertThat(cli.execute("missing")).isEqualTo(1);
+        assertThat(errors.toString()).contains("already exists", "Category not found");
+        assertThat(output.toString()).isEmpty();
+    }
+
+    private void registerFixture(String name, Runnable operation) {
+        cli.addSubcommand(name, new CommandLine(CommandLine.Model.CommandSpec.wrapWithoutInspection(operation)));
+    }
+
+    @Test
     void discoversFinancialCommandsAndShowsNestedHelp() {
         assertThat(cli.execute("--help")).isZero();
         assertThat(output.toString())

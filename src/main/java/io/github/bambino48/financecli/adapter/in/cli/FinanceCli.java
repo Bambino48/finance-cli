@@ -22,11 +22,7 @@ public final class FinanceCli implements Runnable {
     static CommandLine commandLine() {
         CommandLine root = new CommandLine(new FinanceCli());
         FinancialCommands.register(root);
-        return root.setParameterExceptionHandler((exception, arguments) -> {
-            CommandLine command = exception.getCommandLine();
-            command.getErr().println("Invalid arguments. Use --help for usage.");
-            return command.getCommandSpec().exitCodeOnInvalidInput();
-        });
+        return CliErrors.configure(root);
     }
 
     @Override

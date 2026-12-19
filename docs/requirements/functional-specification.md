@@ -109,7 +109,7 @@ Acceptance criteria:
 - Validation errors identify the field and violated rule without exposing stack traces.
 - Domain conflicts and missing resources are distinguishable from invalid syntax.
 - Rejected commands never partially update balances or history.
-- Stable CLI exit codes will be assigned before CLI implementation.
+- Stable CLI exit codes are `0` for success, `1` for rejected operations, `2` for invalid input, and `3` for technical failures.
 
 ## Deferred behavior
 

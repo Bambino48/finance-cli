@@ -2,7 +2,7 @@ package io.github.bambino48.financecli.adapter.in.cli;
 
 import io.github.bambino48.financecli.adapter.out.persistence.PostgreSqlAccountQueryRepository;
 import io.github.bambino48.financecli.adapter.out.persistence.PostgreSqlAccountRepository;
-import io.github.bambino48.financecli.application.exception.AccountAlreadyExistsException;
+import io.github.bambino48.financecli.application.exception.AccountNotFoundException;
 import io.github.bambino48.financecli.application.port.in.CreateAccountCommand;
 import io.github.bambino48.financecli.application.port.in.ListAccountsQuery;
 import io.github.bambino48.financecli.application.service.CreateAccountService;
@@ -38,28 +38,10 @@ final class AccountCommands {
 
         @Override
         public final Integer call() {
-            try {
-                return execute();
-            } catch (IllegalArgumentException exception) {
-                return error("Invalid account arguments.", 2);
-            } catch (AccountAlreadyExistsException exception) {
-                return error("An account with that name already exists.", 1);
-            } catch (IllegalStateException exception) {
-                return error(
-                        "Configure FINANCECLI_DB_NAME, FINANCECLI_DB_USER, FINANCECLI_DB_PASSWORD."
-                                + " FINANCECLI_DB_PORT is optional.",
-                        1);
-            } catch (RuntimeException exception) {
-                return error("The account operation failed. Check the local PostgreSQL connection and schema.", 1);
-            }
+            return execute();
         }
 
         abstract int execute();
-
-        final int error(String message, int code) {
-            spec.commandLine().getErr().println(message);
-            return code;
-        }
 
         final void printAccount(Account account) {
             spec.commandLine()
@@ -121,7 +103,7 @@ final class AccountCommands {
                         spec.commandLine().getOut().println(format(balance));
                         return 0;
                     })
-                    .orElseGet(() -> error("Account not found.", 1));
+                    .orElseThrow(AccountNotFoundException::new);
         }
     }
 
@@ -129,8 +111,13 @@ final class AccountCommands {
         String database = required(env, "FINANCECLI_DB_NAME");
         String user = required(env, "FINANCECLI_DB_USER");
         String password = required(env, "FINANCECLI_DB_PASSWORD");
-        int port = Integer.parseInt(env.getOrDefault("FINANCECLI_DB_PORT", "5432"));
-        java.util.Objects.checkIndex(port - 1, 65535);
+        int port;
+        try {
+            port = Integer.parseInt(env.getOrDefault("FINANCECLI_DB_PORT", "5432"));
+            java.util.Objects.checkIndex(port - 1, 65535);
+        } catch (NumberFormatException | IndexOutOfBoundsException exception) {
+            throw new CliErrors.ConfigurationException();
+        }
         PGSimpleDataSource source = new PGSimpleDataSource();
         source.setServerNames(new String[] {"127.0.0.1"});
         source.setPortNumbers(new int[] {port});
@@ -147,7 +134,7 @@ final class AccountCommands {
     private static String required(java.util.Map<String, String> env, String name) {
         return java.util.Optional.ofNullable(env.get(name))
                 .filter(java.util.function.Predicate.not(String::isBlank))
-                .orElseThrow(() -> new IllegalStateException("Missing database configuration"));
+                .orElseThrow(() -> new CliErrors.ConfigurationException());
     }
 
     private static String format(Money money) {

@@ -11,6 +11,24 @@ import org.junit.jupiter.api.Test;
 import picocli.CommandLine;
 
 class AccountCommandsTest {
+    @Test
+    void invalidDatabasePortIsATechnicalFailure() {
+        var action = new AccountCommands.ListPage();
+        for (String port : java.util.List.of("not-a-port", "0", "65536")) {
+            action.connection = () -> AccountCommands.dataSource(Map.of(
+                    "FINANCECLI_DB_NAME",
+                    "finance",
+                    "FINANCECLI_DB_USER",
+                    "user",
+                    "FINANCECLI_DB_PASSWORD",
+                    "fixture",
+                    "FINANCECLI_DB_PORT",
+                    port));
+            assertThat(cli(action).execute()).isEqualTo(3);
+        }
+        assertThat(errors.toString()).contains("FINANCECLI_DB_PORT").doesNotContain("not-a-port");
+    }
+
     private static final UUID ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
     private static final Map<String, Object> CASH = Map.of(
             "id",
@@ -55,16 +73,16 @@ class AccountCommandsTest {
         var list = new AccountCommands.ListPage();
         list.connection = () -> AccountCommands.dataSource(Map.of());
         assertThat(cli(list).execute("--limit", "0")).isEqualTo(2);
-        assertThat(cli(list).execute()).isEqualTo(1);
-        assertThat(errors.toString()).contains("Invalid account arguments", "Configure FINANCECLI_DB_NAME");
+        assertThat(cli(list).execute()).isEqualTo(3);
+        assertThat(errors.toString()).contains("Invalid arguments", "Configure FINANCECLI_DB_NAME");
 
         var balance = new AccountCommands.Balance();
         balance.connection = QueryJdbcStub::returning;
         assertThat(cli(balance).execute("--name", "missing")).isEqualTo(1);
         balance.connection = QueryJdbcStub::failing;
-        assertThat(cli(balance).execute("--name", "missing")).isEqualTo(1);
+        assertThat(cli(balance).execute("--name", "missing")).isEqualTo(3);
         assertThat(errors.toString())
-                .contains("Account not found", "The account operation failed")
+                .contains("Account not found", "Storage operation failed")
                 .doesNotContain("synthetic query failure");
     }
 
@@ -86,6 +104,8 @@ class AccountCommandsTest {
     }
 
     private CommandLine cli(AccountCommands.Action action) {
-        return new CommandLine(action).setOut(new PrintWriter(output)).setErr(new PrintWriter(errors));
+        return CliErrors.configure(new CommandLine(action))
+                .setOut(new PrintWriter(output))
+                .setErr(new PrintWriter(errors));
     }
 }

@@ -6,11 +6,11 @@
 |---|---|
 | Current version | Version 2 — Persistence and interface CLI |
 | Current phase | PostgreSQL persistence adapter |
-| Current activity | Activity 52 — Errors and exit codes |
+| Current activity | Activity 53 — Integrated help and terminal ergonomics |
 | Current branch | `feat/postgresql-financial-unit-of-work` |
 | Validated activities | Activities 01–07, 11–34 and 36–40, excluding remote activities 08–10 |
 | Completed activities | 01–07, 11–34 and 36–40 after this commit, excluding remote activities 08–10 |
-| Global reference progress | 47/120 after this commit; activity 35 remains blocked from publication |
+| Global reference progress | 48/120 after this commit; activity 35 remains blocked from publication |
 | Available features | Financial domain, exact minor-unit encoding, atomic command services and deterministic bounded query services |
 
 ## Completed work
@@ -233,4 +233,6 @@ Activity 50 exposed paginated history and search through the CLI, using the exis
 
 Activity 51 added inclusive amount filters and date or amount sorting before pagination.
 
-Activity 52: formalize error handling and exit codes.
+Activity 52 centralized CLI diagnostics and distinguished rejected operations, invalid input, and technical failures.
+
+Activity 53: improve integrated help and terminal ergonomics.

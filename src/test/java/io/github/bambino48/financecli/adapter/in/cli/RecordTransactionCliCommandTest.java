@@ -49,15 +49,15 @@ class RecordTransactionCliCommandTest {
         assertThat(run(cli(TransactionKind.EXPENSE, () -> fixture(TransactionKind.EXPENSE, 0)), "101", "XOF"))
                 .isEqualTo(1);
         assertThat(run(cli(TransactionKind.INCOME, QueryJdbcStub::failing), "100", "XOF"))
-                .isEqualTo(1);
+                .isEqualTo(3);
         assertThat(errors.toString())
-                .contains("Account not found", "Currency must match", "Insufficient funds", "Check local PostgreSQL")
+                .contains("Account not found", "Currency must match", "Insufficient funds", "Storage operation failed")
                 .doesNotContain("synthetic query failure");
         assertThat(output.toString()).isEmpty();
     }
 
     private CommandLine cli(TransactionKind kind, Supplier<DataSource> connection) {
-        return new CommandLine(new RecordTransactionCliCommand(kind, connection, CLOCK))
+        return CliErrors.configure(new CommandLine(new RecordTransactionCliCommand(kind, connection, CLOCK)))
                 .setOut(new PrintWriter(output))
                 .setErr(new PrintWriter(errors));
     }

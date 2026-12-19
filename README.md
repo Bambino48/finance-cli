@@ -68,6 +68,17 @@ Amount ties use the newest date and audit timestamp first. Identifier and entry 
 - Provide auditable persistence, backup and restore workflows.
 - Maintain a professional, reproducible and security-conscious build.
 
+## Exit codes
+
+| Code | Meaning |
+| --- | --- |
+| `0` | Success, help, version, or an empty result page |
+| `1` | Operation rejected, such as a missing account, duplicate name, insufficient funds, concurrent update, or unavailable command |
+| `2` | Invalid syntax, options, values, or argument combinations |
+| `3` | Configuration, database, or unexpected execution failure |
+
+Diagnostics go to stderr. Diagnostic messages do not echo raw argument values or exception details.
+
 ## Planned technology baseline
 
 - Java 25 LTS

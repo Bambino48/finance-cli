@@ -74,8 +74,7 @@ final class FinancialCommands {
                 command.usage(command.getOut());
                 return command.getCommandSpec().exitCodeOnSuccess();
             }
-            command.getErr().println("This command is not available yet.");
-            return command.getCommandSpec().exitCodeOnExecutionException();
+            return CliErrors.unavailable(command);
         }
     }
 }

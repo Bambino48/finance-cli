@@ -105,14 +105,14 @@ class TransactionHistoryCliCommandTest {
                 .isEqualTo(2);
         assertThat(cli(QueryJdbcStub.returning()).execute("--account", "Missing"))
                 .isEqualTo(1);
-        assertThat(cli(QueryJdbcStub.failing()).execute("--account", "Cash")).isEqualTo(1);
+        assertThat(cli(QueryJdbcStub.failing()).execute("--account", "Cash")).isEqualTo(3);
         assertThat(errors.toString())
-                .contains("Invalid history arguments", "Account not found", "local PostgreSQL")
+                .contains("start date", "Account not found", "Storage operation failed")
                 .doesNotContain("synthetic query failure");
     }
 
     private CommandLine cli(DataSource source) {
-        return new CommandLine(new TransactionHistoryCliCommand(() -> source))
+        return CliErrors.configure(new CommandLine(new TransactionHistoryCliCommand(() -> source)))
                 .setOut(new PrintWriter(output))
                 .setErr(new PrintWriter(errors));
     }

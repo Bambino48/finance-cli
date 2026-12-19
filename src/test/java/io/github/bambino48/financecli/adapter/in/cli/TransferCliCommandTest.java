@@ -35,7 +35,11 @@ class TransferCliCommandTest {
         assertThat(execute(fixtures(2, "XOF", 0), "101")).isEqualTo(1);
         assertThat(execute(fixtures(2, "XOF", 1), "50")).isEqualTo(1);
         assertThat(errors.toString())
-                .contains("different accounts", "match both accounts", "Insufficient funds", "changed concurrently");
+                .contains(
+                        "different accounts",
+                        "match the selected account",
+                        "Insufficient funds",
+                        "changed concurrently");
         assertThat(output.toString()).isEmpty();
     }
 
@@ -43,14 +47,14 @@ class TransferCliCommandTest {
     void reportsMissingAccountsInvalidAmountsAndRedactedStorageFailures() {
         assertThat(execute(QueryJdbcStub.returning(), "50")).isEqualTo(1);
         assertThat(execute(QueryJdbcStub.failing(), "1e2")).isEqualTo(2);
-        assertThat(execute(QueryJdbcStub.failing(), "50")).isEqualTo(1);
+        assertThat(execute(QueryJdbcStub.failing(), "50")).isEqualTo(3);
         assertThat(errors.toString())
-                .contains("account not found", "Invalid transfer arguments", "local PostgreSQL")
+                .contains("Account not found", "Invalid arguments", "Storage operation failed")
                 .doesNotContain("synthetic query failure");
     }
 
     private int execute(DataSource dataSource, String amount) {
-        return new CommandLine(new TransferCliCommand(() -> dataSource, Clock.systemUTC()))
+        return CliErrors.configure(new CommandLine(new TransferCliCommand(() -> dataSource, Clock.systemUTC())))
                 .setOut(new PrintWriter(output))
                 .setErr(new PrintWriter(errors))
                 .execute("--from", "Cash", "--to", "Wallet", "--amount", amount, "--currency", "XOF");

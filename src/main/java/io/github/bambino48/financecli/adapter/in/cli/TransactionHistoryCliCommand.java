@@ -79,40 +79,28 @@ final class TransactionHistoryCliCommand implements Callable<Integer> {
 
     @Override
     public Integer call() {
-        try {
-            var name = new AccountName(account);
-            var minimum = amountBound(minAmount);
-            var maximum = amountBound(maxAmount);
-            DataSource source = connection.get();
-            var id = new PostgreSqlAccountRepository(source)
-                    .findByName(name)
-                    .orElseThrow(AccountNotFoundException::new)
-                    .id();
-            var query = new SearchTransactionsQuery(
-                    id,
-                    Optional.ofNullable(from),
-                    Optional.ofNullable(to),
-                    Optional.ofNullable(category).map(value -> categoryId(source, new CategoryName(value))),
-                    Optional.ofNullable(kind),
-                    offset,
-                    limit,
-                    minimum,
-                    maximum,
-                    sort);
-            var service = new SearchTransactionsService(new PostgreSqlTransactionQueryRepository(source));
-            service.searchTransactions(query).forEach(this::print);
-            return 0;
-        } catch (AccountNotFoundException exception) {
-            return error("Account not found.", 1);
-        } catch (CategoryNotFoundException exception) {
-            return error("Category not found for the selected kind.", 1);
-        } catch (CategoryFilterException exception) {
-            return error(exception.getMessage(), 2);
-        } catch (IllegalArgumentException exception) {
-            return error("Invalid history arguments. Check the dates, amounts and pagination.", 2);
-        } catch (RuntimeException exception) {
-            return error("Could not read history. Check local PostgreSQL configuration and schema.", 1);
-        }
+        var name = new AccountName(account);
+        var minimum = amountBound(minAmount);
+        var maximum = amountBound(maxAmount);
+        DataSource source = connection.get();
+        var id = new PostgreSqlAccountRepository(source)
+                .findByName(name)
+                .orElseThrow(AccountNotFoundException::new)
+                .id();
+        var query = new SearchTransactionsQuery(
+                id,
+                Optional.ofNullable(from),
+                Optional.ofNullable(to),
+                Optional.ofNullable(category).map(value -> categoryId(source, new CategoryName(value))),
+                Optional.ofNullable(kind),
+                offset,
+                limit,
+                minimum,
+                maximum,
+                sort);
+        var service = new SearchTransactionsService(new PostgreSqlTransactionQueryRepository(source));
+        service.searchTransactions(query).forEach(this::print);
+        return 0;
     }
 
     private static Optional<BigDecimal> amountBound(String input) {
@@ -132,14 +120,14 @@ final class TransactionHistoryCliCommand implements Callable<Integer> {
                         .equals(type.name()))
                 .toList();
         if (types.isEmpty()) {
-            throw new CategoryFilterException("Transfer entries have no category.");
+            throw new CliErrors.InputException("Transfer entries have no category.");
         }
         var repository = new PostgreSqlCategoryRepository(source);
         var matches = types.stream()
                 .flatMap(type -> repository.findIdByNameAndType(name, type).stream())
                 .toList();
         if (matches.size() > 1) {
-            throw new CategoryFilterException("Category name is ambiguous. Specify --kind INCOME or EXPENSE.");
+            throw new CliErrors.InputException("Category name is ambiguous. Specify --kind INCOME or EXPENSE.");
         }
         return matches.stream().findFirst().orElseThrow(CategoryNotFoundException::new);
     }
@@ -156,16 +144,5 @@ final class TransactionHistoryCliCommand implements Callable<Integer> {
                         entry.amount().currency().getCurrencyCode(),
                         entry.categoryId().map(id -> id.value().toString()).orElse(""),
                         entry.description().value());
-    }
-
-    private int error(String message, int code) {
-        spec.commandLine().getErr().println(message);
-        return code;
-    }
-
-    private static final class CategoryFilterException extends IllegalArgumentException {
-        private CategoryFilterException(String message) {
-            super(message);
-        }
     }
 }

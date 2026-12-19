@@ -34,14 +34,16 @@ class CreateCategoryCliCommandTest {
             throw new IllegalStateException("synthetic sensitive detail");
         }));
         assertThat(unavailable.execute("--name", "Transport", "--type", "INCOME"))
-                .isEqualTo(1);
+                .isEqualTo(3);
         assertThat(errors.toString())
-                .contains("Invalid category name", "already exists", "Check the local PostgreSQL")
+                .contains("Invalid arguments", "already exists", "failed unexpectedly")
                 .doesNotContain("synthetic sensitive detail");
         assertThat(output.toString()).isEmpty();
     }
 
     private CommandLine cli(CreateCategoryCliCommand command) {
-        return new CommandLine(command).setOut(new PrintWriter(output)).setErr(new PrintWriter(errors));
+        return CliErrors.configure(new CommandLine(command))
+                .setOut(new PrintWriter(output))
+                .setErr(new PrintWriter(errors));
     }
 }

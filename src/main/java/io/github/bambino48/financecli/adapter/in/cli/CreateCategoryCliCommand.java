@@ -1,7 +1,6 @@
 package io.github.bambino48.financecli.adapter.in.cli;
 
 import io.github.bambino48.financecli.adapter.out.persistence.PostgreSqlCategoryRepository;
-import io.github.bambino48.financecli.application.exception.CategoryAlreadyExistsException;
 import io.github.bambino48.financecli.application.port.in.CreateCategoryCommand;
 import io.github.bambino48.financecli.application.port.in.CreateCategoryUseCase;
 import io.github.bambino48.financecli.application.service.CreateCategoryService;
@@ -47,30 +46,11 @@ final class CreateCategoryCliCommand implements Callable<Integer> {
 
     @Override
     public Integer call() {
-        CreateCategoryCommand command;
-        try {
-            command = new CreateCategoryCommand(new CategoryName(name), type);
-        } catch (IllegalArgumentException exception) {
-            return error("Invalid category name.", 2);
-        }
-
-        try {
-            var category = service.get().create(command);
-            spec.commandLine()
-                    .getOut()
-                    .printf(
-                            "%s\t%s\t%s%n",
-                            category.id().value(), category.name().value(), category.type());
-            return 0;
-        } catch (CategoryAlreadyExistsException exception) {
-            return error("A category with that name already exists for this type.", 1);
-        } catch (RuntimeException exception) {
-            return error("Could not create the category. Check the local PostgreSQL configuration and schema.", 1);
-        }
-    }
-
-    private int error(String message, int code) {
-        spec.commandLine().getErr().println(message);
-        return code;
+        var command = new CreateCategoryCommand(new CategoryName(name), type);
+        var category = service.get().create(command);
+        spec.commandLine()
+                .getOut()
+                .printf("%s\t%s\t%s%n", category.id().value(), category.name().value(), category.type());
+        return 0;
     }
 }
