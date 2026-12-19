@@ -79,7 +79,7 @@ final class RecordTransactionCliCommand implements Callable<Integer> {
         try {
             var accountName = new AccountName(account);
             var categoryName = new CategoryName(category);
-            Money money = parseMoney();
+            Money money = parseMoney(amount, currency);
             var note = new TransactionDescription(description);
             LocalDate occurredOn = Optional.ofNullable(date).orElseGet(() -> LocalDate.now(clock));
             Transaction transaction = record(accountName, categoryName, money, occurredOn, note);
@@ -102,7 +102,7 @@ final class RecordTransactionCliCommand implements Callable<Integer> {
         }
     }
 
-    private Money parseMoney() {
+    static Money parseMoney(String amount, String currency) {
         if (!amount.matches("[0-9]+(?:\\.[0-9]+)?")) {
             throw new IllegalArgumentException("Expected a plain decimal amount");
         }

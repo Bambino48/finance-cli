@@ -27,7 +27,7 @@ final class FinancialCommands {
                 "expense",
                 group("Manage expenses.")
                         .addSubcommand("add", new RecordTransactionCliCommand(TransactionKind.EXPENSE)));
-        root.addSubcommand("transfer", pending("Transfer funds between accounts."));
+        root.addSubcommand("transfer", new TransferCliCommand());
         root.addSubcommand(
                 "transaction",
                 group("Browse financial history.")

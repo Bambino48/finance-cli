@@ -23,7 +23,7 @@ class FinanceCliTest {
 
     @Test
     void pendingOperationFailsExplicitly() {
-        assertThat(cli.execute("transfer")).isEqualTo(1);
+        assertThat(cli.execute("init")).isEqualTo(1);
         assertThat(errors.toString()).contains("not available yet");
         assertThat(output.toString()).isEmpty();
     }

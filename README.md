@@ -3,7 +3,7 @@
 FinanceCLI is a secure, extensible command-line application for managing personal finances locally. It is being built as part of the Software Engineering Masterclass portfolio.
 
 > [!IMPORTANT]
-> The CLI supports account management, category creation, and recording income and expenses.
+> The CLI supports account management, category creation, income, expenses, and internal transfers.
 
 ## Run the CLI
 
@@ -37,6 +37,14 @@ java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar expense add --account Cash -
 ```
 
 Both commands print the transaction ID. Use `--date YYYY-MM-DD` to supply the financial date or omit it to use today's date in UTC. Use `--description` to add a note.
+
+With two existing accounts in the same currency, transfer funds by name:
+
+```powershell
+java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar transfer --from Cash --to Wallet --amount 500 --currency XOF
+```
+
+The command prints the transfer ID and accepts the same optional date and description.
 
 ## Product goals
 

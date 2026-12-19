@@ -6,11 +6,11 @@
 |---|---|
 | Current version | Version 2 — Persistence and interface CLI |
 | Current phase | PostgreSQL persistence adapter |
-| Current activity | Activity 49 — Transfer commands |
+| Current activity | Activity 50 — Transaction history and search |
 | Current branch | `feat/postgresql-financial-unit-of-work` |
 | Validated activities | Activities 01–07, 11–34 and 36–40, excluding remote activities 08–10 |
 | Completed activities | 01–07, 11–34 and 36–40 after this commit, excluding remote activities 08–10 |
-| Global reference progress | 44/120 after this commit; activity 35 remains blocked from publication |
+| Global reference progress | 45/120 after this commit; activity 35 remains blocked from publication |
 | Available features | Financial domain, exact minor-unit encoding, atomic command services and deterministic bounded query services |
 
 ## Completed work
@@ -227,4 +227,6 @@ Activity 47 connected category creation to the application service and PostgreSQ
 
 Activity 48 connected income and expense recording to the existing atomic application service through normalized account names and category names scoped by transaction type.
 
-Activity 49: connect the transfer command to the application service.
+Activity 49 connected the transfer command to the atomic transfer application service.
+
+Activity 50: expose transaction history and search through the CLI.
