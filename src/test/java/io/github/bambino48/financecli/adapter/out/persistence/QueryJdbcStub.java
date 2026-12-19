@@ -36,7 +36,10 @@ public final class QueryJdbcStub implements InvocationHandler {
         return switch (method.getName()) {
             case "getConnection" -> connection();
             case "prepareStatement" -> proxy(PreparedStatement.class);
-            case "executeQuery" -> proxy(ResultSet.class);
+            case "executeQuery" -> {
+                index = -1;
+                yield proxy(ResultSet.class);
+            }
             case "executeUpdate" -> 1;
             case "next" -> ++index < rows.size();
             case "getString" -> value(arguments[0]);

@@ -13,6 +13,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.UUID;
 import javax.sql.DataSource;
 
 /** PostgreSQL category persistence backed by the V001 schema. */
@@ -27,6 +28,9 @@ public final class PostgreSqlCategoryRepository implements CategoryRepository {
             WHERE id = ?
             """;
 
+    private static final String SELECT_ID_BY_NAME_AND_TYPE = """
+            SELECT id FROM categories WHERE normalized_name = ? AND category_type = ?
+            """;
     private final DataSource dataSource;
 
     public PostgreSqlCategoryRepository(DataSource dataSource) {
@@ -48,6 +52,21 @@ public final class PostgreSqlCategoryRepository implements CategoryRepository {
                         new CategoryName(result.getString("display_name")),
                         CategoryType.valueOf(result.getString("category_type")));
                 return Optional.of(category);
+            }
+        } catch (SQLException exception) {
+            throw new PersistenceAccessException(exception);
+        }
+    }
+
+    public Optional<CategoryId> findIdByNameAndType(CategoryName name, CategoryType type) {
+        try (Connection connection = dataSource.getConnection();
+                PreparedStatement statement = connection.prepareStatement(SELECT_ID_BY_NAME_AND_TYPE)) {
+            statement.setString(1, name.normalizedKey());
+            statement.setString(2, type.name());
+            try (ResultSet result = statement.executeQuery()) {
+                return result.next()
+                        ? Optional.of(new CategoryId(result.getObject("id", UUID.class)))
+                        : Optional.empty();
             }
         } catch (SQLException exception) {
             throw new PersistenceAccessException(exception);

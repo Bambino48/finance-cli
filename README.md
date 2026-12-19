@@ -3,7 +3,7 @@
 FinanceCLI is a secure, extensible command-line application for managing personal finances locally. It is being built as part of the Software Engineering Masterclass portfolio.
 
 > [!IMPORTANT]
-> The CLI supports creating accounts, listing accounts, reading a balance and creating categories.
+> The CLI supports account management, category creation, and recording income and expenses.
 
 ## Run the CLI
 
@@ -27,6 +27,16 @@ java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar category create --name Trans
 ```
 
 Category creation uses the same PostgreSQL configuration as account operations. Choose `INCOME` or `EXPENSE` explicitly. Names are unique within each type after normalization.
+
+Create the account and matching categories before recording transactions:
+
+```powershell
+java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar category create --name Salary --type INCOME
+java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar income add --account Cash --category Salary --amount 250000 --currency XOF
+java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar expense add --account Cash --category Transport --amount 2500 --currency XOF
+```
+
+Both commands print the transaction ID. Use `--date YYYY-MM-DD` to supply the financial date or omit it to use today's date in UTC. Use `--description` to add a note.
 
 ## Product goals
 

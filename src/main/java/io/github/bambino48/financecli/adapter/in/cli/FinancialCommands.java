@@ -1,5 +1,6 @@
 package io.github.bambino48.financecli.adapter.in.cli;
 
+import io.github.bambino48.financecli.domain.model.TransactionKind;
 import picocli.CommandLine;
 import picocli.CommandLine.Model.CommandSpec;
 import picocli.CommandLine.Model.OptionSpec;
@@ -19,8 +20,13 @@ final class FinancialCommands {
         root.addSubcommand(
                 "category",
                 group("Manage transaction categories.").addSubcommand("create", new CreateCategoryCliCommand()));
-        root.addSubcommand("income", group("Manage income.").addSubcommand("add", pending("Record income.")));
-        root.addSubcommand("expense", group("Manage expenses.").addSubcommand("add", pending("Record an expense.")));
+        root.addSubcommand(
+                "income",
+                group("Manage income.").addSubcommand("add", new RecordTransactionCliCommand(TransactionKind.INCOME)));
+        root.addSubcommand(
+                "expense",
+                group("Manage expenses.")
+                        .addSubcommand("add", new RecordTransactionCliCommand(TransactionKind.EXPENSE)));
         root.addSubcommand("transfer", pending("Transfer funds between accounts."));
         root.addSubcommand(
                 "transaction",
