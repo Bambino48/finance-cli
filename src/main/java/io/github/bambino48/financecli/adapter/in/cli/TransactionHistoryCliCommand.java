@@ -7,12 +7,14 @@ import io.github.bambino48.financecli.application.exception.AccountNotFoundExcep
 import io.github.bambino48.financecli.application.exception.CategoryNotFoundException;
 import io.github.bambino48.financecli.application.port.in.SearchTransactionsQuery;
 import io.github.bambino48.financecli.application.port.in.TransactionEntryKind;
+import io.github.bambino48.financecli.application.port.in.TransactionSort;
 import io.github.bambino48.financecli.application.port.in.TransactionView;
 import io.github.bambino48.financecli.application.service.SearchTransactionsService;
 import io.github.bambino48.financecli.domain.model.AccountName;
 import io.github.bambino48.financecli.domain.model.CategoryId;
 import io.github.bambino48.financecli.domain.model.CategoryName;
 import io.github.bambino48.financecli.domain.model.CategoryType;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.Optional;
@@ -58,6 +60,15 @@ final class TransactionHistoryCliCommand implements Callable<Integer> {
     @Option(names = "--limit", defaultValue = "50", description = "Page size from 1 to 200.")
     private int limit;
 
+    @Option(names = "--min-amount", description = "Inclusive minimum amount in the account currency.")
+    private String minAmount;
+
+    @Option(names = "--max-amount", description = "Inclusive maximum amount in the account currency.")
+    private String maxAmount;
+
+    @Option(names = "--sort", defaultValue = "DATE_DESC", description = "Sort order: ${COMPLETION-CANDIDATES}.")
+    private TransactionSort sort;
+
     TransactionHistoryCliCommand() {
         this(() -> AccountCommands.dataSource(System.getenv()));
     }
@@ -70,6 +81,8 @@ final class TransactionHistoryCliCommand implements Callable<Integer> {
     public Integer call() {
         try {
             var name = new AccountName(account);
+            var minimum = amountBound(minAmount);
+            var maximum = amountBound(maxAmount);
             DataSource source = connection.get();
             var id = new PostgreSqlAccountRepository(source)
                     .findByName(name)
@@ -82,7 +95,10 @@ final class TransactionHistoryCliCommand implements Callable<Integer> {
                     Optional.ofNullable(category).map(value -> categoryId(source, new CategoryName(value))),
                     Optional.ofNullable(kind),
                     offset,
-                    limit);
+                    limit,
+                    minimum,
+                    maximum,
+                    sort);
             var service = new SearchTransactionsService(new PostgreSqlTransactionQueryRepository(source));
             service.searchTransactions(query).forEach(this::print);
             return 0;
@@ -93,10 +109,19 @@ final class TransactionHistoryCliCommand implements Callable<Integer> {
         } catch (CategoryFilterException exception) {
             return error(exception.getMessage(), 2);
         } catch (IllegalArgumentException exception) {
-            return error("Invalid history arguments. Check the dates and pagination.", 2);
+            return error("Invalid history arguments. Check the dates, amounts and pagination.", 2);
         } catch (RuntimeException exception) {
             return error("Could not read history. Check local PostgreSQL configuration and schema.", 1);
         }
+    }
+
+    private static Optional<BigDecimal> amountBound(String input) {
+        return Optional.ofNullable(input).map(value -> {
+            if (!value.matches("[0-9]{1,19}(?:\\.[0-9]{1,9})?")) {
+                throw new IllegalArgumentException("Expected a nonnegative plain decimal amount");
+            }
+            return new BigDecimal(value);
+        });
     }
 
     private CategoryId categoryId(DataSource source, CategoryName name) {

@@ -1,20 +1,83 @@
 package io.github.bambino48.financecli.adapter.in.cli;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 import io.github.bambino48.financecli.adapter.out.persistence.QueryJdbcStub;
+import io.github.bambino48.financecli.application.port.in.SearchTransactionsQuery;
+import io.github.bambino48.financecli.application.port.in.TransactionEntryKind;
+import io.github.bambino48.financecli.application.port.in.TransactionSort;
+import io.github.bambino48.financecli.application.port.in.TransactionView;
+import io.github.bambino48.financecli.domain.model.AccountId;
+import io.github.bambino48.financecli.domain.model.Money;
+import io.github.bambino48.financecli.domain.model.TransactionDescription;
 import java.io.PrintWriter;
 import java.io.StringWriter;
+import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import picocli.CommandLine;
 
 class TransactionHistoryCliCommandTest {
+    @Test
+    void acceptsAllSortsAndRejectsInvalidAmountFilters() {
+        for (TransactionSort sort : TransactionSort.values()) {
+            assertThat(cli(fixture())
+                            .execute(
+                                    "--account",
+                                    "Cash",
+                                    "--sort",
+                                    sort.name(),
+                                    "--min-amount",
+                                    "100",
+                                    "--max-amount",
+                                    "100"))
+                    .isZero();
+        }
+        assertThat(cli(fixture()).execute("--account", "Cash", "--min-amount", "1e2"))
+                .isEqualTo(2);
+        assertThat(cli(fixture()).execute("--account", "Cash", "--min-amount", "101", "--max-amount", "100"))
+                .isEqualTo(2);
+    }
+
+    @Test
+    void amountBoundsAreInclusiveAndValidatedByTheQuery() {
+        var account = new AccountId(ID);
+        var entry = new TransactionView(
+                ID,
+                account,
+                Money.of("10", "XOF"),
+                TransactionEntryKind.TRANSFER_IN,
+                Optional.empty(),
+                LocalDate.parse("2026-01-31"),
+                Instant.EPOCH,
+                TransactionDescription.empty());
+        assertThat(bounds(account, "10", "10").includes(entry)).isTrue();
+        assertThat(bounds(account, "11", "20").includes(entry)).isFalse();
+        assertThat(bounds(account, "0", "9").includes(entry)).isFalse();
+        assertThatIllegalArgumentException().isThrownBy(() -> bounds(account, "-1", "10"));
+    }
+
+    private static SearchTransactionsQuery bounds(AccountId account, String min, String max) {
+        return new SearchTransactionsQuery(
+                account,
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty(),
+                0,
+                10,
+                Optional.of(new BigDecimal(min)),
+                Optional.of(new BigDecimal(max)),
+                TransactionSort.DATE_DESC);
+    }
+
     private static final UUID ID = new UUID(0, 1);
     private final StringWriter output = new StringWriter();
     private final StringWriter errors = new StringWriter();

@@ -56,6 +56,9 @@ java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar transaction search --account
 Both commands accept inclusive `--from` and `--to` dates, `--kind`, `--category`, `--limit`, and `--offset`.
 Use `--kind INCOME` or `--kind EXPENSE` to disambiguate category names shared by both types.
 Rows are tab-separated and contain the ID, financial date, entry kind, amount and currency, category ID, and description.
+Use `--min-amount` and `--max-amount` for inclusive bounds on the recorded amount in the account currency.
+Sort the filtered history before pagination with `--sort DATE_DESC` (default), `DATE_ASC`, `AMOUNT_DESC`, or `AMOUNT_ASC`.
+Amount ties use the newest date and audit timestamp first. Identifier and entry kind complete the ordering.
 
 ## Product goals
 

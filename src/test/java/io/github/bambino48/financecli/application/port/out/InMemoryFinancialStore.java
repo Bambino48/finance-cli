@@ -29,10 +29,9 @@ public final class InMemoryFinancialStore
     private static final Comparator<Account> ACCOUNT_ORDER = Comparator.comparing(
                     (Account account) -> account.name().normalizedKey())
             .thenComparing(account -> account.id().value());
-    private static final Comparator<TransactionView> TRANSACTION_ORDER = Comparator.comparing(
+    private static final Comparator<TransactionView> NEWEST_FIRST = Comparator.comparing(
                     TransactionView::occurredOn, Comparator.reverseOrder())
-            .thenComparing(TransactionView::recordedAt, Comparator.reverseOrder())
-            .thenComparing(TransactionView::id);
+            .thenComparing(TransactionView::recordedAt, Comparator.reverseOrder());
 
     private final Map<AccountId, VersionedAccount> accounts = new HashMap<>();
     private final Map<CategoryId, Category> categories = new HashMap<>();
@@ -162,10 +161,23 @@ public final class InMemoryFinancialStore
         });
         return history.stream()
                 .filter(query::includes)
-                .sorted(TRANSACTION_ORDER)
+                .sorted(transactionOrder(query))
                 .skip(query.offset())
                 .limit(query.limit())
                 .toList();
+    }
+
+    private static Comparator<TransactionView> transactionOrder(SearchTransactionsQuery query) {
+        Comparator<TransactionView> amount =
+                Comparator.comparing(entry -> entry.amount().amount());
+        Comparator<TransactionView> primary = switch (query.sort()) {
+            case DATE_DESC -> NEWEST_FIRST;
+            case DATE_ASC -> NEWEST_FIRST.reversed();
+            case AMOUNT_DESC -> amount.reversed().thenComparing(NEWEST_FIRST);
+            case AMOUNT_ASC -> amount.thenComparing(NEWEST_FIRST);
+        };
+        return primary.thenComparing(entry -> entry.id().toString())
+                .thenComparing(entry -> entry.kind().name());
     }
 
     public synchronized List<Transaction> transactions() {

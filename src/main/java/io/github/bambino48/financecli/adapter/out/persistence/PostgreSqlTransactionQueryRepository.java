@@ -26,7 +26,8 @@ public final class PostgreSqlTransactionQueryRepository implements TransactionQu
     private static final String SEARCH = """
             WITH criteria AS (
                 SELECT ?::uuid AS account_id, ?::date AS from_date, ?::date AS to_date,
-                       ?::uuid AS category_id, ?::text AS entry_kind
+                       ?::uuid AS category_id, ?::text AS entry_kind,
+                       ?::numeric AS min_amount, ?::numeric AS max_amount
             ), history AS (
                 SELECT transaction.id, transaction.account_id, transaction.amount_minor,
                        transaction.currency_code, transaction.currency_fraction_digits,
@@ -55,7 +56,13 @@ public final class PostgreSqlTransactionQueryRepository implements TransactionQu
               AND (criteria.to_date IS NULL OR history.occurred_on <= criteria.to_date)
               AND (criteria.category_id IS NULL OR history.category_id = criteria.category_id)
               AND (criteria.entry_kind IS NULL OR history.entry_kind = criteria.entry_kind)
-            ORDER BY history.occurred_on DESC, history.recorded_at DESC, history.id
+              AND (criteria.min_amount IS NULL
+                   OR history.amount_minor >=
+                       criteria.min_amount * power(10::numeric, history.currency_fraction_digits))
+              AND (criteria.max_amount IS NULL
+                   OR history.amount_minor <=
+                       criteria.max_amount * power(10::numeric, history.currency_fraction_digits))
+            ORDER BY %s, history.id, history.entry_kind
             LIMIT ? OFFSET ?
             """;
 
@@ -74,15 +81,23 @@ public final class PostgreSqlTransactionQueryRepository implements TransactionQu
     @Override
     public List<TransactionView> searchTransactions(SearchTransactionsQuery query) {
         Objects.requireNonNull(query, "query must not be null");
+        String order = switch (query.sort()) {
+            case DATE_DESC -> "history.occurred_on DESC, history.recorded_at DESC";
+            case DATE_ASC -> "history.occurred_on ASC, history.recorded_at ASC";
+            case AMOUNT_DESC -> "history.amount_minor DESC, history.occurred_on DESC, history.recorded_at DESC";
+            case AMOUNT_ASC -> "history.amount_minor ASC, history.occurred_on DESC, history.recorded_at DESC";
+        };
         try (Connection connection = dataSource.getConnection();
-                PreparedStatement statement = connection.prepareStatement(SEARCH)) {
+                PreparedStatement statement = connection.prepareStatement(SEARCH.formatted(order))) {
             statement.setObject(1, query.accountId().value());
             statement.setObject(2, query.from().orElse(null));
             statement.setObject(3, query.to().orElse(null));
             statement.setObject(4, query.categoryId().map(CategoryId::value).orElse(null));
             statement.setString(5, query.kind().map(Enum::name).orElse(null));
-            statement.setInt(6, query.limit());
-            statement.setInt(7, query.offset());
+            statement.setBigDecimal(6, query.minAmount().orElse(null));
+            statement.setBigDecimal(7, query.maxAmount().orElse(null));
+            statement.setInt(8, query.limit());
+            statement.setInt(9, query.offset());
             try (ResultSet result = statement.executeQuery()) {
                 List<TransactionView> history = new ArrayList<>();
                 while (result.next()) {

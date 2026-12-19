@@ -6,11 +6,11 @@
 |---|---|
 | Current version | Version 2 — Persistence and interface CLI |
 | Current phase | PostgreSQL persistence adapter |
-| Current activity | Activity 51 — Filters and sorting |
+| Current activity | Activity 52 — Errors and exit codes |
 | Current branch | `feat/postgresql-financial-unit-of-work` |
 | Validated activities | Activities 01–07, 11–34 and 36–40, excluding remote activities 08–10 |
 | Completed activities | 01–07, 11–34 and 36–40 after this commit, excluding remote activities 08–10 |
-| Global reference progress | 46/120 after this commit; activity 35 remains blocked from publication |
+| Global reference progress | 47/120 after this commit; activity 35 remains blocked from publication |
 | Available features | Financial domain, exact minor-unit encoding, atomic command services and deterministic bounded query services |
 
 ## Completed work
@@ -231,4 +231,6 @@ Activity 49 connected the transfer command to the atomic transfer application se
 
 Activity 50 exposed paginated history and search through the CLI, using the existing unified transaction query service.
 
-Activity 51: refine filtering and sorting.
+Activity 51 added inclusive amount filters and date or amount sorting before pagination.
+
+Activity 52: formalize error handling and exit codes.
