@@ -2,7 +2,9 @@
 
 ## Model boundary
 
-The first model deliberately contains only concepts required by Version 1. Budget, savings, recurrence, exchange rates, ledger entries and backup metadata are deferred.
+The initial model covers the core financial concepts. Version 3 adds the budget domain. Savings, recurrence, exchange rates, ledger entries and backup metadata remain deferred.
+
+A `Budget` pairs a strongly typed `BudgetId` with an immutable expense category and an exact, strictly positive `Money` spending limit. The limit determines the budget currency. Budget diagnostics expose only the budget identifier. The model handles budget periods and spending tracking in activities 57 and 58.
 
 ```mermaid
 classDiagram

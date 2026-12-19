@@ -4,13 +4,13 @@
 
 | Field | Value |
 |---|---|
-| Current version | Version 2 — Persistence and interface CLI |
-| Current phase | Milestone 02 local distribution |
-| Current activity | Activity 56 — Budget domain modeling |
+| Current version | Version 3 — Budgets, savings and reports |
+| Current phase | Budget domain |
+| Current activity | Activity 57 — Budget periods |
 | Current branch | `main` |
-| Validated activities | Activities 01–07, 11–34 and 36–55 locally |
-| Completed activities | 01–07, 11–34 and 36–55, excluding publication for activity 55 |
-| Global reference progress | 51/120 after this commit; milestone publication remains pending |
+| Validated activities | Activities 01–07, 11–34 and 36–56 locally |
+| Completed activities | 01–07, 11–34 and 36–56, excluding publication for activity 55 |
+| Global reference progress | 52/120 after this commit; milestone publication remains pending |
 | Available features | Executable CLI, PostgreSQL persistence, account and category management, income, expenses, transfers and transaction history |
 
 ## Completed work
@@ -241,4 +241,6 @@ Activity 54 added executable JAR workflows to the PostgreSQL integration profile
 
 Activity 55 prepared the milestone 02 distribution ZIP as a local snapshot. The Java 25 integration build passed 170 unit tests and 16 integration tests on PostgreSQL 17.11. The extracted JAR matched the tested artifact byte for byte, printed its version, and read the persisted 650 XOF test balance.
 
-Activity 56: model the budget domain.
+Activity 56 added the immutable budget model, typed identity and tests for expense categories and positive exact spending limits.
+
+Activity 57: model budget periods.
