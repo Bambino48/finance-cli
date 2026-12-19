@@ -6,11 +6,11 @@
 |---|---|
 | Current version | Version 3 — Budgets, savings and reports |
 | Current phase | Budget domain |
-| Current activity | Activity 58 — Spending by category |
+| Current activity | Activity 59 — Budget overspending alerts |
 | Current branch | `main` |
-| Validated activities | Activities 01–07, 11–34 and 36–57 locally |
-| Completed activities | 01–07, 11–34 and 36–57, excluding publication for activity 55 |
-| Global reference progress | 53/120 after this commit; milestone publication remains pending |
+| Validated activities | Activities 01–07, 11–34 and 36–58 locally |
+| Completed activities | 01–07, 11–34 and 36–58, excluding publication for activity 55 |
+| Global reference progress | 54/120 after this commit; milestone publication remains pending |
 | Available features | Executable CLI, PostgreSQL persistence, account and category management, income, expenses, transfers and transaction history |
 
 ## Completed work
@@ -245,4 +245,6 @@ Activity 56 added the immutable budget model, typed identity and tests for expen
 
 Activity 57 added required budget periods with inclusive bounds and a calendar-month factory.
 
-Activity 58: track spending by category within budget periods.
+Activity 58 added exact PostgreSQL expense totals by category, budget period and currency.
+
+Activity 59: detect and report budget overspending.

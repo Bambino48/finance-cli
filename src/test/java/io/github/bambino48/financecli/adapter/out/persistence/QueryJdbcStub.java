@@ -45,7 +45,7 @@ public final class QueryJdbcStub implements InvocationHandler {
             case "getString" -> value(arguments[0]);
             case "getInt" -> ((Number) value(arguments[0])).intValue();
             case "getLong" -> ((Number) value(arguments[0])).longValue();
-            case "getObject", "getTimestamp" -> value(arguments[0]);
+            case "getObject", "getTimestamp", "getBigDecimal" -> value(arguments[0]);
             case "setObject", "setString", "setInt", "close" -> null;
             case "isWrapperFor" -> false;
             case "unwrap" -> throw new SQLException("not a wrapper");

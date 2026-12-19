@@ -6,7 +6,9 @@ The initial model covers the core financial concepts. Version 3 adds the budget 
 
 A `Budget` pairs a strongly typed `BudgetId` with an immutable expense category, an exact, strictly positive `Money` spending limit, and a required `BudgetPeriod`. The limit determines the budget currency. Budget diagnostics expose only the budget identifier.
 
-`BudgetPeriod` uses inclusive financial dates. A monthly period spans the first through the last day of a `YearMonth`, including leap days when applicable. Explicit date intervals may span a single day and reject a reversed range. Spending tracking follows in activity 58.
+`BudgetPeriod` uses inclusive financial dates. A monthly period spans the first through the last day of a `YearMonth`, including leap days when applicable. Explicit date intervals may span a single day and reject a reversed range.
+
+`TrackBudgetSpendingService` totals posted expenses across accounts for the budget category, period and currency. PostgreSQL sums the exact minor units and returns zero when no expense matches. Other currencies, categories, incomes and transfers do not contribute to the total.
 
 ```mermaid
 classDiagram

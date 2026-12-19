@@ -12,6 +12,7 @@ import io.github.bambino48.financecli.application.port.out.VersionedAccount;
 import io.github.bambino48.financecli.domain.model.Account;
 import io.github.bambino48.financecli.domain.model.AccountId;
 import io.github.bambino48.financecli.domain.model.AccountName;
+import io.github.bambino48.financecli.domain.model.BudgetPeriod;
 import io.github.bambino48.financecli.domain.model.Category;
 import io.github.bambino48.financecli.domain.model.CategoryId;
 import io.github.bambino48.financecli.domain.model.CategoryName;
@@ -32,6 +33,8 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.Currency;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -55,6 +58,58 @@ class PostgreSqlIntegrationIT {
 
         assertThat(migrations.migrateAndValidate()).isEqualTo(1);
         assertThat(migrations.migrateAndValidate()).isZero();
+    }
+
+    @Test
+    void tracksExpensesAcrossAccountsWithInclusiveDatesAndCurrencyIsolation() throws SQLException {
+        var category = CategoryId.from("58000000-0000-0000-0000-000000000001");
+        try (var connection = openConnection();
+                var statement = connection.createStatement()) {
+            statement.execute("""
+                    INSERT INTO accounts (id, display_name, normalized_name, currency_code, currency_fraction_digits)
+                    VALUES ('58000000-0000-0000-0000-000000000011', 'ZZZ Budget One', 'zzz budget one', 'EUR', 2),
+                           ('58000000-0000-0000-0000-000000000012', 'ZZZ Budget Two', 'zzz budget two', 'EUR', 2),
+                           ('58000000-0000-0000-0000-000000000013', 'ZZZ Budget XOF', 'zzz budget xof', 'XOF', 0);
+                    INSERT INTO categories (id, display_name, normalized_name, category_type)
+                    VALUES ('58000000-0000-0000-0000-000000000001', 'Budget Food', 'budget food', 'EXPENSE'),
+                           ('58000000-0000-0000-0000-000000000002', 'Budget Other', 'budget other', 'EXPENSE'),
+                           ('58000000-0000-0000-0000-000000000003', 'Budget Pay', 'budget pay', 'INCOME');
+                    INSERT INTO external_transactions
+                        (id, account_id, category_id, transaction_kind, amount_minor,
+                         currency_code, currency_fraction_digits, occurred_on, recorded_at)
+                    SELECT ('58000000-0000-0000-0000-00000000002' || sample.n)::uuid,
+                           account.id, category.id, category.category_type, sample.amount,
+                           account.currency_code, account.currency_fraction_digits, sample.day::date,
+                           TIMESTAMPTZ '2026-01-31 00:00:00+00'
+                    FROM (VALUES (1, 11, 1, '2026-01-01', 25),
+                                 (2, 12, 1, '2026-01-31', 75),
+                                 (3, 11, 1, '2025-12-31', 500),
+                                 (4, 12, 1, '2026-02-01', 500),
+                                 (5, 13, 1, '2026-01-15', 999),
+                                 (6, 11, 2, '2026-01-15', 500),
+                                 (7, 11, 3, '2026-01-15', 500)) AS sample(n, acct, cat, day, amount)
+                    JOIN accounts account ON account.id =
+                        ('58000000-0000-0000-0000-0000000000' || sample.acct)::uuid
+                    JOIN categories category ON category.id =
+                        ('58000000-0000-0000-0000-00000000000' || sample.cat)::uuid;
+                    INSERT INTO transfers
+                        (id, source_account_id, destination_account_id, amount_minor,
+                         currency_code, currency_fraction_digits, occurred_on, recorded_at)
+                    VALUES ('58000000-0000-0000-0000-000000000030',
+                            '58000000-0000-0000-0000-000000000011', '58000000-0000-0000-0000-000000000012', 500,
+                            'EUR', 2, DATE '2026-01-15', TIMESTAMPTZ '2026-01-15 00:00:00+00');
+                    """);
+        }
+        var spending = new PostgreSqlBudgetSpendingRepository(dataSource());
+        var january = BudgetPeriod.monthly(YearMonth.of(2026, 1));
+
+        assertThat(spending.sumExpenses(category, january, Currency.getInstance("EUR")))
+                .isEqualTo(Money.of("1", "EUR"));
+        assertThat(spending.sumExpenses(category, january, Currency.getInstance("XOF")))
+                .isEqualTo(Money.of("999", "XOF"));
+        assertThat(spending.sumExpenses(
+                        category, BudgetPeriod.monthly(YearMonth.of(2026, 3)), Currency.getInstance("EUR")))
+                .isEqualTo(Money.of("0", "EUR"));
     }
 
     @Test
