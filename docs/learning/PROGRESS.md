@@ -6,11 +6,11 @@
 |---|---|
 | Current version | Version 2 — Persistence and interface CLI |
 | Current phase | PostgreSQL persistence adapter |
-| Current activity | Activity 54 — CLI end-to-end testing |
+| Current activity | Activity 55 — Packaging and milestone |
 | Current branch | `feat/postgresql-financial-unit-of-work` |
 | Validated activities | Activities 01–07, 11–34 and 36–40, excluding remote activities 08–10 |
 | Completed activities | 01–07, 11–34 and 36–40 after this commit, excluding remote activities 08–10 |
-| Global reference progress | 49/120 after this commit; activity 35 remains blocked from publication |
+| Global reference progress | 50/120 after this commit; activity 35 remains blocked from publication |
 | Available features | Financial domain, exact minor-unit encoding, atomic command services and deterministic bounded query services |
 
 ## Completed work
@@ -237,4 +237,6 @@ Activity 52 centralized CLI diagnostics and distinguished rejected operations, i
 
 Activity 53 added nested help topics, command examples and an explicit option to disable ANSI colors.
 
-Activity 54: verify the CLI through end-to-end workflows.
+Activity 54 added executable JAR workflows to the PostgreSQL integration profile.
+
+Activity 55: prepare the second milestone and verify the distribution package.

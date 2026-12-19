@@ -38,3 +38,5 @@ Checks will be enabled progressively. Once enabled, missing or invalid mandatory
 - Monetary algebra properties use deterministic generated inputs with a documented seed until a dedicated engine is compatible with JUnit Platform 6 and automation requirements.
 - Vulnerability, mutation and SBOM gates remain planned and must not be reported as active.
 - The opt-in Maven `integration` profile runs `*IT` tests against an isolated PostgreSQL service. It requires explicit `FINANCECLI_IT_JDBC_URL`, `FINANCECLI_IT_USERNAME` and `FINANCECLI_IT_PASSWORD` environment variables and never defaults to a developer or production database.
+- Run `./mvnw clean verify -Pintegration` (or `mvnw.cmd clean verify -Pintegration` on Windows) with a fresh disposable database on loopback. Give the restricted test role ownership of the `financecli` schema so Flyway can apply V001.
+- The integration profile builds the executable `-cli.jar` before Failsafe launches it in separate Java processes. The workflow verifies account and category creation, income, expenses, transfers, persisted balances, sorted and filtered history, rejected writes and the stdout/stderr contract.

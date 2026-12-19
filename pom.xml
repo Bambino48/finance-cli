@@ -284,6 +284,11 @@
             <groupId>org.apache.maven.plugins</groupId>
             <artifactId>maven-failsafe-plugin</artifactId>
             <version>${maven.failsafe.plugin.version}</version>
+            <configuration>
+              <systemPropertyVariables>
+                <financecli.it.jar>${project.build.directory}/${project.build.finalName}-cli.jar</financecli.it.jar>
+              </systemPropertyVariables>
+            </configuration>
             <executions>
               <execution>
                 <goals>

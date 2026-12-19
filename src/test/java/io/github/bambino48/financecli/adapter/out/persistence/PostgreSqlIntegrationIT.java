@@ -23,6 +23,7 @@ import io.github.bambino48.financecli.domain.model.TransactionId;
 import io.github.bambino48.financecli.domain.model.Transfer;
 import io.github.bambino48.financecli.domain.model.TransferId;
 import io.github.bambino48.financecli.domain.model.TransferResult;
+import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
@@ -40,6 +41,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.postgresql.ds.PGSimpleDataSource;
 
 class PostgreSqlIntegrationIT {
@@ -53,6 +55,150 @@ class PostgreSqlIntegrationIT {
 
         assertThat(migrations.migrateAndValidate()).isEqualTo(1);
         assertThat(migrations.migrateAndValidate()).isZero();
+    }
+
+    @Test
+    void packagedCliRunsFinancialWorkflowAgainstMigratedPostgreSql(@TempDir Path directory) throws Exception {
+        CliJarProcess jar = new CliJarProcess(directory);
+        Map<String, String> db = cliDatabaseConfiguration();
+        jar.run(db, "account", "create", "--name", "ZZZ E2E Cash").success();
+        jar.run(db, "account", "create", "--name", "ZZZ E2E Wallet").success();
+        jar.run(db, "category", "create", "--name", "E2E Salary", "--type", "INCOME")
+                .success();
+        jar.run(db, "category", "create", "--name", "E2E Food", "--type", "EXPENSE")
+                .success();
+        String income = jar.run(
+                        db,
+                        "income",
+                        "add",
+                        "--account",
+                        "zzz e2e cash",
+                        "--category",
+                        "E2E Salary",
+                        "--amount",
+                        "1000",
+                        "--currency",
+                        "XOF",
+                        "--date",
+                        "2026-01-01")
+                .success();
+        String expense = jar.run(
+                        db,
+                        "expense",
+                        "add",
+                        "--account",
+                        "ZZZ E2E Cash",
+                        "--category",
+                        "E2E Food",
+                        "--amount",
+                        "100",
+                        "--currency",
+                        "XOF",
+                        "--date",
+                        "2026-01-02")
+                .success();
+        String transfer = jar.run(
+                        db,
+                        "transfer",
+                        "--from",
+                        "ZZZ E2E Cash",
+                        "--to",
+                        "ZZZ E2E Wallet",
+                        "--amount",
+                        "250",
+                        "--currency",
+                        "XOF",
+                        "--date",
+                        "2026-01-03")
+                .success();
+        jar.run(
+                        db,
+                        "transfer",
+                        "--from",
+                        "ZZZ E2E Cash",
+                        "--to",
+                        "ZZZ E2E Wallet",
+                        "--amount",
+                        "651",
+                        "--currency",
+                        "XOF")
+                .rejected(1, "Insufficient funds");
+        jar.run(db, "account", "create", "--name", "zzz e2e cash").rejected(1, "already exists");
+
+        assertThat(jar.run(db, "account", "balance", "--name", "ZZZ E2E Cash").success())
+                .isEqualTo("650 XOF");
+        assertThat(jar.run(db, "account", "balance", "--name", "ZZZ E2E Wallet").success())
+                .isEqualTo("250 XOF");
+        assertThat(jar.run(db, "account", "list", "--limit", "200").success())
+                .contains("\tZZZ E2E Cash\t650 XOF", "\tZZZ E2E Wallet\t250 XOF");
+        assertThat(jar.run(db, "transaction", "list", "--account", "ZZZ E2E Cash")
+                        .success()
+                        .lines()
+                        .map(row -> row.split("\t")[0])
+                        .toList())
+                .containsExactly(transfer, expense, income);
+        assertThat(jar.run(db, "transaction", "list", "--account", "ZZZ E2E Wallet")
+                        .success())
+                .startsWith(transfer + "\t2026-01-03\tTRANSFER_IN\t250 XOF");
+        assertThat(jar.run(
+                                db,
+                                "transaction",
+                                "search",
+                                "--account",
+                                "ZZZ E2E Cash",
+                                "--category",
+                                "E2E Food",
+                                "--kind",
+                                "EXPENSE",
+                                "--min-amount",
+                                "100",
+                                "--max-amount",
+                                "100")
+                        .success())
+                .startsWith(expense + "\t2026-01-02\tEXPENSE\t100 XOF");
+        assertThat(jar.run(
+                                db,
+                                "transaction",
+                                "search",
+                                "--account",
+                                "ZZZ E2E Cash",
+                                "--sort",
+                                "AMOUNT_ASC",
+                                "--offset",
+                                "1",
+                                "--limit",
+                                "1")
+                        .success())
+                .startsWith(transfer + "\t2026-01-03\tTRANSFER_OUT\t250 XOF");
+    }
+
+    @Test
+    void packagedCliSeparatesHelpAndRedactedDiagnostics(@TempDir Path directory) throws Exception {
+        CliJarProcess jar = new CliJarProcess(directory);
+        assertThat(jar.run(Map.of(), "--no-color", "help", "transaction", "search")
+                        .success())
+                .contains("Usage: finance-cli transaction search", "--min-amount")
+                .doesNotContain("\u001b");
+        var invalid = jar.run(Map.of(), "category", "create", "--name", "fixture", "--type", "private-marker");
+        invalid.rejected(2, "Invalid arguments");
+        assertThat(invalid.stderr()).doesNotContain("private-marker");
+        jar.run(Map.of(), "account", "list").rejected(3, "Configure FINANCECLI_DB_NAME");
+    }
+
+    private static Map<String, String> cliDatabaseConfiguration() {
+        PGSimpleDataSource source = dataSource();
+        assertThat(source.getServerNames()).hasSize(1);
+        assertThat(source.getServerNames()[0]).isIn("127.0.0.1", "localhost");
+        int port = source.getPortNumbers()[0];
+        return Map.of(
+                "FINANCECLI_DB_NAME",
+                source.getDatabaseName(),
+                "FINANCECLI_DB_USER",
+                USERNAME,
+                "FINANCECLI_DB_PASSWORD",
+                PASSWORD,
+                "FINANCECLI_DB_PORT",
+                Integer.toString(port == 0 ? 5432 : port));
     }
 
     @Test
@@ -359,12 +505,17 @@ class PostgreSqlIntegrationIT {
         assertThat(accounts.findById(destination.id())).contains(new VersionedAccount(transfer.destination(), 1));
 
         try (Connection connection = openConnection();
-                PreparedStatement statement = connection.prepareStatement(
-                        "SELECT (SELECT COUNT(*) FROM external_transactions), (SELECT COUNT(*) FROM transfers)");
-                ResultSet result = statement.executeQuery()) {
-            assertThat(result.next()).isTrue();
-            assertThat(result.getLong(1)).isEqualTo(1);
-            assertThat(result.getLong(2)).isEqualTo(1);
+                PreparedStatement statement = connection.prepareStatement("""
+                        SELECT (SELECT COUNT(*) FROM external_transactions WHERE account_id = ?),
+                               (SELECT COUNT(*) FROM transfers WHERE source_account_id = ?)
+                        """)) {
+            statement.setObject(1, source.id().value());
+            statement.setObject(2, source.id().value());
+            try (ResultSet result = statement.executeQuery()) {
+                assertThat(result.next()).isTrue();
+                assertThat(result.getLong(1)).isEqualTo(1);
+                assertThat(result.getLong(2)).isEqualTo(1);
+            }
         }
     }
 
