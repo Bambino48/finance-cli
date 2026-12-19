@@ -31,8 +31,8 @@ final class FinancialCommands {
         root.addSubcommand(
                 "transaction",
                 group("Browse financial history.")
-                        .addSubcommand("list", pending("List transactions."))
-                        .addSubcommand("search", pending("Search transactions.")));
+                        .addSubcommand("list", new TransactionHistoryCliCommand())
+                        .addSubcommand("search", new TransactionHistoryCliCommand()));
     }
 
     private static CommandLine group(String description) {
