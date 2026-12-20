@@ -2,6 +2,7 @@ package io.github.bambino48.financecli.adapter.in.cli;
 
 import io.github.bambino48.financecli.adapter.out.file.PrivateExportFile;
 import io.github.bambino48.financecli.adapter.out.file.TransactionCsvWriter;
+import io.github.bambino48.financecli.adapter.out.file.TransactionJsonWriter;
 import io.github.bambino48.financecli.adapter.out.persistence.PostgreSqlAccountRepository;
 import io.github.bambino48.financecli.adapter.out.persistence.PostgreSqlTransactionQueryRepository;
 import io.github.bambino48.financecli.application.exception.AccountNotFoundException;
@@ -22,7 +23,7 @@ import picocli.CommandLine.Model.CommandSpec;
 import picocli.CommandLine.Option;
 import picocli.CommandLine.Spec;
 
-@Command(name = "export", description = "Export an account's transaction history as a private CSV file.")
+@Command(name = "export", description = "Export an account's transaction history as a private file.")
 final class ExportCliCommand implements Callable<Integer> {
     private static final int MAX_ROWS = 10_000;
     private final History history;
@@ -41,13 +42,16 @@ final class ExportCliCommand implements Callable<Integer> {
             description = "Show this help message and exit.")
     private boolean help;
 
-    @Option(names = "--format", required = true, description = "Export format (csv).")
+    @Option(names = "--format", required = true, description = "Export format (csv or json).")
     private String format;
 
     @Option(names = "--account", required = true, description = "Account name.")
     private String account;
 
-    @Option(names = "--output", required = true, description = "New CSV file in an existing directory.")
+    @Option(
+            names = "--output",
+            required = true,
+            description = "New file with the matching extension in an existing directory.")
     private Path output;
 
     @Option(names = "--from", description = "First financial date, inclusive (YYYY-MM-DD).")
@@ -66,10 +70,13 @@ final class ExportCliCommand implements Callable<Integer> {
 
     @Override
     public Integer call() {
-        if (!"csv".equalsIgnoreCase(format)
-                || output.getFileName() == null
-                || !output.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".csv")) {
-            throw new CliErrors.InputException("Use --format csv and an --output filename ending in .csv.");
+        var selected = format.toLowerCase(Locale.ROOT);
+        if (!selected.equals("csv") && !selected.equals("json")) {
+            throw new CliErrors.InputException("Use --format csv or --format json.");
+        }
+        if (output.getFileName() == null
+                || !output.getFileName().toString().toLowerCase(Locale.ROOT).endsWith("." + selected)) {
+            throw new CliErrors.InputException("The output filename must match the selected format.");
         }
         var name = new AccountName(account);
         if (from != null && to != null && from.isAfter(to)) {
@@ -80,7 +87,13 @@ final class ExportCliCommand implements Callable<Integer> {
             throw new CliErrors.InputException("The export exceeds 10000 entries. Narrow the date range.");
         }
         try {
-            PrivateExportFile.write(output, writer -> new TransactionCsvWriter().write(writer, entries));
+            PrivateExportFile.write(output, writer -> {
+                if (selected.equals("json")) {
+                    new TransactionJsonWriter().write(writer, entries);
+                } else {
+                    new TransactionCsvWriter().write(writer, entries);
+                }
+            });
         } catch (FileAlreadyExistsException exception) {
             throw new CliErrors.InputException("The export destination already exists.");
         } catch (IOException | UnsupportedOperationException | SecurityException exception) {

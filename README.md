@@ -153,6 +153,17 @@ interpreted as a spreadsheet formula is prefixed with an apostrophe, and control
 The export requires an existing directory on a filesystem with hard links and POSIX permissions or
 ACLs. It publishes the completed file with owner-only permissions and refuses to replace existing files.
 
+## JSON export
+
+```powershell
+java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar export --format json --account Cash --output exports/cash.json
+```
+
+The UTF-8 file contains an array of transaction objects with the same fields and filters as the CSV
+export. Amounts are decimal strings to preserve precision and currency scale in downstream tools.
+Transfer entries use `null` for `category_id`. Descriptions retain their original text, and an empty
+history produces `[]`. JSON exports use the same private file protections and 10,000-entry limit.
+
 ## Exit codes
 
 

@@ -3,6 +3,7 @@ package io.github.bambino48.financecli.adapter.in.cli;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.Callable;
+import java.util.stream.Stream;
 import picocli.CommandLine;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Model.CommandSpec;
@@ -28,7 +29,11 @@ final class CliHelp implements Callable<Integer> {
                         "Exit codes: 0 success, 1 operation refused, 2 invalid arguments, 3 technical failure.");
         example(root, "dashboard", "");
         example(root, "cash-flow", "--from 2026-01-01 --to 2026-01-31");
-        example(root, "export", "--format csv --account Cash --output exports/cash.csv");
+        example(
+                root,
+                "export",
+                "--format csv --account Cash --output exports/cash.csv",
+                "--format json --account Cash --output exports/cash.json");
         example(root, "report monthly", "--month 2026-01");
         example(root, "report annual", "--year 2026");
         example(
@@ -52,11 +57,13 @@ final class CliHelp implements Callable<Integer> {
         example(root, "help", "transaction search");
     }
 
-    private static void example(CommandLine root, String path, String arguments) {
+    private static void example(CommandLine root, String path, String... arguments) {
+        var examples = Stream.of(arguments).map(args -> ("  finance-cli " + path + " " + args).stripTrailing());
         find(root, List.of(path.split(" ")))
                 .getCommandSpec()
                 .usageMessage()
-                .footer("Example:", ("  finance-cli " + path + " " + arguments).stripTrailing());
+                .footer(Stream.concat(Stream.of(arguments.length == 1 ? "Example:" : "Examples:"), examples)
+                        .toArray(String[]::new));
     }
 
     @Override

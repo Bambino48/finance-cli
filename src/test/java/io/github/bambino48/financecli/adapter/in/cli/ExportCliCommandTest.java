@@ -25,11 +25,22 @@ class ExportCliCommandTest {
         var cli = cli((account, from, to) -> {
             throw new AssertionError("Invalid arguments must not read transactions");
         });
+        assertThat(run(cli, "xml", directory.resolve("history.csv"))).isEqualTo(2);
         assertThat(run(cli, "json", directory.resolve("history.csv"))).isEqualTo(2);
         assertThat(run(cli, "csv", directory.getRoot())).isEqualTo(2);
         assertThat(run(cli, "csv", directory.resolve("history.txt"))).isEqualTo(2);
         assertThat(run(cli, "csv", directory.resolve("history.csv"), "--from", "2026-02-01", "--to", "2026-01-31"))
                 .isEqualTo(2);
+    }
+
+    @Test
+    void writesEmptyJsonExportsWithoutReplacingAnExistingFile() throws IOException {
+        var cli = cli((account, from, to) -> List.of());
+        var output = directory.resolve("history.JSON");
+        assertThat(run(cli, "JSON", output)).isZero();
+        assertThat(Files.readString(output)).isEqualTo("[]");
+        assertThat(run(cli, "json", output)).isEqualTo(2);
+        assertThat(Files.readString(output)).isEqualTo("[]");
     }
 
     @Test

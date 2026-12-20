@@ -496,11 +496,41 @@ class PostgreSqlIntegrationIT {
         assertThat(content).contains("TRANSFER_OUT", "\"'=1+1, Café\"").doesNotContain("2031-12-31");
         jar.run(db, exportArgs).rejected(2, "already exists");
         assertThat(java.nio.file.Files.readString(csv)).isEqualTo(content);
+        var json = directory.resolve("history.json");
+        var jsonArgs = new String[] {
+            "export",
+            "--format",
+            "json",
+            "--account",
+            "ZZZ E2E Cash",
+            "--output",
+            json.toString(),
+            "--from",
+            "2031-01-02",
+            "--to",
+            "2031-01-03"
+        };
+        assertThat(jar.run(db, jsonArgs).success()).isEqualTo("Exported 2 entries.");
+        var document = java.nio.file.Files.readString(json);
+        assertThat(document)
+                .startsWith("[")
+                .endsWith("]")
+                .contains(
+                        "\"kind\":\"TRANSFER_OUT\"",
+                        "\"category_id\":null",
+                        "\"amount\":\"250\"",
+                        "\"kind\":\"EXPENSE\"",
+                        "\"amount\":\"100\"")
+                .doesNotContain("2031-01-01", "2031-12-31");
+        jar.run(db, jsonArgs).rejected(2, "already exists");
+        assertThat(java.nio.file.Files.readString(json)).isEqualTo(document);
     }
 
     @Test
     void packagedCliSeparatesHelpAndRedactedDiagnostics(@TempDir Path directory) throws Exception {
         CliJarProcess jar = new CliJarProcess(directory);
+        assertThat(jar.run(Map.of(), "help", "export").success())
+                .contains("export --format csv", "export --format json");
         assertThat(jar.run(Map.of(), "--no-color", "help", "transaction", "search")
                         .success())
                 .contains("Usage: finance-cli transaction search", "--min-amount")
