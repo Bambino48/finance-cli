@@ -280,10 +280,11 @@ Activity 73 added private JSON transaction exports with exact decimal amounts.
 Activity 74 added regression tests for exact PostgreSQL aggregates beyond BIGINT, overlapping periods,
 category ranking, empty periods and forecast scaling before rounding.
 
-Activity 75 prepared a local audit, distribution guide and draft release notes. The milestone
-remains open pending the documented CLI and persistence gaps or approval of a narrower release.
+Activity 75 prepared a local audit, distribution guide and draft release notes. The initial audit
+identified CLI and persistence gaps that were addressed by the follow-ups below.
 The first follow-up added PostgreSQL migration V002 and monthly budget creation, listing and status in the CLI.
 The savings follow-up added migration V003 and CLI workflows for creating goals, recording contributions,
 reading contribution history and checking progress.
 The recurrence follow-up added migration V004 and CLI workflows for creating, listing and running persisted rules.
 The initialization follow-up added `init` to apply pending PostgreSQL migrations and validate Flyway history from the CLI.
+The second audit reviewed the corrected CLI and distribution. Release version confirmation and publication authorization remain pending.
