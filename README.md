@@ -138,6 +138,21 @@ Each projected total is rounded once to the currency's minor unit using half-eve
 flow is projected income minus projected expenses. Currencies remain separate. Opening balances,
 internal transfers and unposted recurring transactions are excluded.
 
+## Secure CSV export
+
+Create an `exports` directory that you control and choose a new filename.
+
+```powershell
+java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar export --format csv --account Cash --output exports/cash.csv
+```
+
+The UTF-8 file uses RFC 4180 quoting and contains the selected account's transaction history,
+including incoming and outgoing transfers. Use `--from` and `--to` to apply inclusive financial
+dates. If more than 10,000 entries match, narrow the date range and retry. Text that could be
+interpreted as a spreadsheet formula is prefixed with an apostrophe, and control characters become spaces.
+The export requires an existing directory on a filesystem with hard links and POSIX permissions or
+ACLs. It publishes the completed file with owner-only permissions and refuses to replace existing files.
+
 ## Exit codes
 
 

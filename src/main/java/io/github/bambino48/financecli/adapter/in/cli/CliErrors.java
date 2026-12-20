@@ -61,6 +61,8 @@ final class CliErrors {
                         command,
                         "Storage operation failed. Check the local PostgreSQL connection and schema.",
                         TECHNICAL_FAILURE);
+            case ExportException ignored ->
+                report(command, "Could not create the private export file.", TECHNICAL_FAILURE);
             default -> report(command, "The command failed unexpectedly.", TECHNICAL_FAILURE);
         };
     }
@@ -71,6 +73,8 @@ final class CliErrors {
     }
 
     static final class ConfigurationException extends RuntimeException {}
+
+    static final class ExportException extends RuntimeException {}
 
     /** Only pass fixed CLI messages to this exception. */
     static final class InputException extends RuntimeException {

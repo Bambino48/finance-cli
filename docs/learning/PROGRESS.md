@@ -6,11 +6,11 @@
 |---|---|
 | Current version | Version 3 — Budgets, savings and reports |
 | Current phase | Financial reporting |
-| Current activity | Activity 72 — Secure CSV export |
+| Current activity | Activity 73 — JSON export |
 | Current branch | `main` |
-| Validated activities | Activities 01–07, 11–34 and 36–71 locally |
-| Completed activities | 01–07, 11–34 and 36–71, excluding publication for activity 55 |
-| Global reference progress | 67/120 after this commit; milestone publication remains pending |
+| Validated activities | Activities 01–07, 11–34 and 36–72 locally |
+| Completed activities | 01–07, 11–34 and 36–72, excluding publication for activity 55 |
+| Global reference progress | 68/120 after this commit; milestone publication remains pending |
 | Available features | Executable CLI, PostgreSQL persistence, account and category management, income, expenses, transfers and transaction history |
 
 ## Completed work
@@ -273,4 +273,6 @@ Activity 70 added a financial period comparison for income, expenses and net flo
 
 Activity 71 added cash flow forecasts using the historical daily rate for each currency.
 
-Activity 72: implement secure CSV export.
+Activity 72 added a private CSV transaction export with formula neutralization and no-overwrite publication.
+
+Activity 73: implement JSON export.

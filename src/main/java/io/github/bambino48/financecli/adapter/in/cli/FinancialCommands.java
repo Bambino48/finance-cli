@@ -13,6 +13,7 @@ final class FinancialCommands {
         root.addSubcommand("init", pending("Initialize financial storage (not yet available)."));
         root.addSubcommand("dashboard", new DashboardCliCommand());
         root.addSubcommand("cash-flow", new CashFlowCliCommand());
+        root.addSubcommand("export", new ExportCliCommand());
         root.addSubcommand(
                 "report",
                 group("View financial reports.")

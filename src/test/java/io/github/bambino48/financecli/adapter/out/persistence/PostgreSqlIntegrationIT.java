@@ -203,7 +203,9 @@ class PostgreSqlIntegrationIT {
                         "--currency",
                         "XOF",
                         "--date",
-                        "2031-01-01")
+                        "2031-01-01",
+                        "--description",
+                        "=1+1, Café")
                 .success();
         String expense = jar.run(
                         db,
@@ -475,6 +477,25 @@ class PostgreSqlIntegrationIT {
                                 "2031-01-04")
                         .success())
                 .contains("No external transactions in the baseline period.");
+        var csv = directory.resolve("history.csv");
+        var exportArgs = new String[] {
+            "export",
+            "--format",
+            "csv",
+            "--account",
+            "ZZZ E2E Cash",
+            "--output",
+            csv.toString(),
+            "--from",
+            "2031-01-01",
+            "--to",
+            "2031-01-03"
+        };
+        assertThat(jar.run(db, exportArgs).success()).isEqualTo("Exported 4 entries.");
+        var content = java.nio.file.Files.readString(csv);
+        assertThat(content).contains("TRANSFER_OUT", "\"'=1+1, Café\"").doesNotContain("2031-12-31");
+        jar.run(db, exportArgs).rejected(2, "already exists");
+        assertThat(java.nio.file.Files.readString(csv)).isEqualTo(content);
     }
 
     @Test

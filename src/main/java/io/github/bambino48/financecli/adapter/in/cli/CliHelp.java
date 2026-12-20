@@ -28,6 +28,7 @@ final class CliHelp implements Callable<Integer> {
                         "Exit codes: 0 success, 1 operation refused, 2 invalid arguments, 3 technical failure.");
         example(root, "dashboard", "");
         example(root, "cash-flow", "--from 2026-01-01 --to 2026-01-31");
+        example(root, "export", "--format csv --account Cash --output exports/cash.csv");
         example(root, "report monthly", "--month 2026-01");
         example(root, "report annual", "--year 2026");
         example(

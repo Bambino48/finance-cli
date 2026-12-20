@@ -81,6 +81,16 @@ public final class PostgreSqlTransactionQueryRepository implements TransactionQu
     @Override
     public List<TransactionView> searchTransactions(SearchTransactionsQuery query) {
         Objects.requireNonNull(query, "query must not be null");
+        return readTransactions(query, query.limit());
+    }
+
+    /** Reads a bounded export in one statement, including one row to detect overflow. */
+    public List<TransactionView> readForExport(SearchTransactionsQuery query, int maximumRows) {
+        Objects.requireNonNull(query, "query must not be null");
+        return readTransactions(query, Math.addExact(maximumRows, 1));
+    }
+
+    private List<TransactionView> readTransactions(SearchTransactionsQuery query, int limit) {
         String order = switch (query.sort()) {
             case DATE_DESC -> "history.occurred_on DESC, history.recorded_at DESC";
             case DATE_ASC -> "history.occurred_on ASC, history.recorded_at ASC";
@@ -96,7 +106,7 @@ public final class PostgreSqlTransactionQueryRepository implements TransactionQu
             statement.setString(5, query.kind().map(Enum::name).orElse(null));
             statement.setBigDecimal(6, query.minAmount().orElse(null));
             statement.setBigDecimal(7, query.maxAmount().orElse(null));
-            statement.setInt(8, query.limit());
+            statement.setInt(8, limit);
             statement.setInt(9, query.offset());
             try (ResultSet result = statement.executeQuery()) {
                 List<TransactionView> history = new ArrayList<>();
