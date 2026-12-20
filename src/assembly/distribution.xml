@@ -13,7 +13,7 @@
       <destName>finance-cli.jar</destName>
     </file>
     <file>
-      <source>docs/releases/milestone-02-distribution.md</source>
+      <source>docs/releases/milestone-03-distribution.md</source>
       <destName>README.md</destName>
     </file>
     <file>

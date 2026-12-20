@@ -1,0 +1,60 @@
+# FinanceCLI — Milestone 03 local distribution
+
+This snapshot includes the Java CLI and its PostgreSQL adapters. The archive contains the executable `finance-cli.jar`, this guide, and the project license. Dependency notices and licenses are retained inside the JAR.
+
+The CLI provides financial reports and transaction exports. Budget tracking, savings goals and recurring rules have domain or application implementations. Creating, storing and managing those objects across CLI invocations remains pending.
+
+## Start
+
+Extract the archive and open a terminal in the extracted directory. Use Java 25.
+
+```text
+java -jar finance-cli.jar --version
+java -jar finance-cli.jar --no-color help transaction search
+```
+
+Help and version work offline. Financial commands require a local PostgreSQL server with the `financecli` schema. Supply the database name, role and password through `FINANCECLI_DB_NAME`, `FINANCECLI_DB_USER` and `FINANCECLI_DB_PASSWORD`. Set `FINANCECLI_DB_PORT` if it differs from 5432. Use a dedicated role and keep the password out of command arguments.
+
+On a fresh local database, have the administrator create the `financecli` schema and assign it to the dedicated role for migrations. Set the environment variables above, with an explicit port for the following example, then open `jshell --class-path finance-cli.jar` and run:
+
+```java
+import io.github.bambino48.financecli.adapter.out.persistence.PostgreSqlMigrationManager;
+var env = System.getenv();
+var url = "jdbc:postgresql://127.0.0.1:" + env.get("FINANCECLI_DB_PORT") + "/" + env.get("FINANCECLI_DB_NAME");
+new PostgreSqlMigrationManager(url, env.get("FINANCECLI_DB_USER"), env.get("FINANCECLI_DB_PASSWORD")).migrateAndValidate();
+/exit
+```
+
+The migration manager verifies Flyway history. Use the migration path above while the CLI `init` command remains pending.
+
+```text
+java -jar finance-cli.jar account create --name Cash --currency XOF
+java -jar finance-cli.jar category create --name Salary --type INCOME
+java -jar finance-cli.jar income add --account Cash --category Salary --amount 1000 --currency XOF
+java -jar finance-cli.jar transaction list --account Cash
+```
+
+Exit codes are `0` for success, `1` for a rejected operation, `2` for invalid arguments and `3` for a technical failure. Diagnostics go to stderr.
+
+## Reports and exports
+
+```text
+java -jar finance-cli.jar dashboard
+java -jar finance-cli.jar cash-flow --from 2026-01-01 --to 2026-01-31
+java -jar finance-cli.jar report monthly --month 2026-01
+java -jar finance-cli.jar report annual --year 2026
+java -jar finance-cli.jar help report expenses-by-category
+java -jar finance-cli.jar help report compare
+java -jar finance-cli.jar help report forecast
+```
+
+Use an existing directory you control for exports. The filesystem must support hard links and POSIX permissions or ACLs. Export files are private to the owner, and the CLI refuses to replace an existing destination. Each export accepts up to 10,000 entries. Use inclusive `--from` and `--to` dates to narrow the result.
+
+```text
+java -jar finance-cli.jar export --format csv --account Cash --output exports/cash.csv
+java -jar finance-cli.jar export --format json --account Cash --output exports/cash.json
+```
+
+The CSV export prefixes spreadsheet formula markers in descriptions. When inspecting CSV files in a spreadsheet, import descriptions as text, particularly if you plan to save and reopen the file. [OWASP CSV Injection](https://community.owasp.org/attacks/CSV_Injection)
+
+In JSON, amounts are decimal strings and transfers have a null category.

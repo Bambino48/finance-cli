@@ -31,13 +31,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - PostgreSQL query repositories for ordered account pages and filtered unified external/transfer history.
 - Executable PostgreSQL constraint catalog, cross-entity integrity and history-index plan verification.
 - PostgreSQL balance-reconciliation and live concurrent optimistic-conflict integration evidence.
+- Budget periods, PostgreSQL spending totals by category and currency, and exact overspending alerts.
+- Savings goals and dated contributions with exact collected and remaining amounts.
+- Calendar-anchored recurrence scheduling and idempotent PostgreSQL posting of due transactions.
+- CLI dashboard, cash flow, monthly and annual reports, category spending, period comparisons and deterministic forecasts.
+- Private CSV and JSON exports for account history, with inclusive date filters and a 10,000-entry limit.
+- Regression tests for aggregates beyond BIGINT, overlapping periods and exact forecast rounding.
 
 ### Changed
 
 - Validated the complete in-memory engine quality gate on Eclipse Temurin OpenJDK 25 LTS.
 - Scoped the `out` build-directory ignore rule to the repository root so `adapter.out` source packages remain trackable.
+- Updated the distribution guide for the third milestone snapshot.
 
 ### Security
 
 - Deferred SQLite JDBC admission because the latest stable artifact bundles an engine affected by CVE-2026-152923.
 - Closed DEP-001 as not applicable after selecting PostgreSQL; the upstream SQLite vulnerability is not claimed fixed.
+- Restricted exports to the file owner, refused overwrites and neutralized spreadsheet formula prefixes in CSV descriptions.

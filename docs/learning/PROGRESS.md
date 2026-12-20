@@ -280,4 +280,5 @@ Activity 73 added private JSON transaction exports with exact decimal amounts.
 Activity 74 added regression tests for exact PostgreSQL aggregates beyond BIGINT, overlapping periods,
 category ranking, empty periods and forecast scaling before rounding.
 
-Activity 75: audit the third milestone and obtain authorization before publication.
+Activity 75 prepared a local audit, distribution guide and draft release notes. The milestone
+remains open pending the documented CLI and persistence gaps or approval of a narrower release.
