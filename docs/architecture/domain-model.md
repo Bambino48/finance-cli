@@ -10,6 +10,8 @@ A `Budget` pairs a strongly typed `BudgetId` with an immutable expense category,
 
 `TrackBudgetSpendingService` totals posted expenses across accounts for the budget category, period and currency. PostgreSQL sums the exact minor units and returns zero when no expense matches. Other currencies, categories, incomes and transfers do not contribute to the total.
 
+The service evaluates a `BudgetStatus` on demand. The status exposes an overspending alert containing the exact excess in the budget currency only when recorded expenses strictly exceed the limit. Reaching the limit does not trigger an alert.
+
 ```mermaid
 classDiagram
     class Money {

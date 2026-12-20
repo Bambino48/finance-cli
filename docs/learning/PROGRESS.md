@@ -6,11 +6,11 @@
 |---|---|
 | Current version | Version 3 — Budgets, savings and reports |
 | Current phase | Budget domain |
-| Current activity | Activity 59 — Budget overspending alerts |
+| Current activity | Activity 60 — Savings goals |
 | Current branch | `main` |
-| Validated activities | Activities 01–07, 11–34 and 36–58 locally |
-| Completed activities | 01–07, 11–34 and 36–58, excluding publication for activity 55 |
-| Global reference progress | 54/120 after this commit; milestone publication remains pending |
+| Validated activities | Activities 01–07, 11–34 and 36–59 locally |
+| Completed activities | 01–07, 11–34 and 36–59, excluding publication for activity 55 |
+| Global reference progress | 55/120 after this commit; milestone publication remains pending |
 | Available features | Executable CLI, PostgreSQL persistence, account and category management, income, expenses, transfers and transaction history |
 
 ## Completed work
@@ -247,4 +247,6 @@ Activity 57 added required budget periods with inclusive bounds and a calendar-m
 
 Activity 58 added exact PostgreSQL expense totals by category, budget period and currency.
 
-Activity 59: detect and report budget overspending.
+Activity 59 added on-demand budget status and an alert carrying the exact excess above the limit.
+
+Activity 60: model savings goals.

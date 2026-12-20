@@ -2,6 +2,7 @@ package io.github.bambino48.financecli.application.service;
 
 import io.github.bambino48.financecli.application.port.out.BudgetSpendingRepository;
 import io.github.bambino48.financecli.domain.model.Budget;
+import io.github.bambino48.financecli.domain.model.BudgetStatus;
 import io.github.bambino48.financecli.domain.model.Money;
 import java.util.Objects;
 
@@ -17,5 +18,9 @@ public final class TrackBudgetSpendingService {
         Objects.requireNonNull(budget, "budget must not be null");
         return spending.sumExpenses(
                 budget.category().id(), budget.period(), budget.spendingLimit().currency());
+    }
+
+    public BudgetStatus status(Budget budget) {
+        return new BudgetStatus(budget, totalSpent(budget));
     }
 }
