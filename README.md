@@ -74,7 +74,12 @@ Amount ties use the newest date and audit timestamp first. Identifier and entry 
 - Provide auditable persistence, backup and restore workflows.
 - Maintain a professional, reproducible and security-conscious build.
 
+## Financial dashboard
+
+Use `java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar dashboard` for a snapshot of account counts and total balances by currency. It includes all accounts and keeps currencies separate.
+
 ## Exit codes
+
 
 | Code | Meaning |
 | --- | --- |

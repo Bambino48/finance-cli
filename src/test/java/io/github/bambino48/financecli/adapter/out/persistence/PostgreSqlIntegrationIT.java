@@ -184,6 +184,8 @@ class PostgreSqlIntegrationIT {
         Map<String, String> db = cliDatabaseConfiguration();
         jar.run(db, "account", "create", "--name", "ZZZ E2E Cash").success();
         jar.run(db, "account", "create", "--name", "ZZZ E2E Wallet").success();
+        jar.run(db, "account", "create", "--name", "ZZZ E2E KWD", "--currency", "KWD")
+                .success();
         jar.run(db, "category", "create", "--name", "E2E Salary", "--type", "INCOME")
                 .success();
         jar.run(db, "category", "create", "--name", "E2E Food", "--type", "EXPENSE")
@@ -252,6 +254,27 @@ class PostgreSqlIntegrationIT {
                 .isEqualTo("250 XOF");
         assertThat(jar.run(db, "account", "list", "--limit", "200").success())
                 .contains("\tZZZ E2E Cash\t650 XOF", "\tZZZ E2E Wallet\t250 XOF");
+        jar.run(
+                        db,
+                        "income",
+                        "add",
+                        "--account",
+                        "ZZZ E2E KWD",
+                        "--category",
+                        "E2E Salary",
+                        "--amount",
+                        "5.125",
+                        "--currency",
+                        "KWD")
+                .success();
+        assertThat(jar.run(db, "dashboard")
+                        .success()
+                        .lines()
+                        .map(String::strip)
+                        .map(line -> line.replaceAll(" +", " "))
+                        .toList())
+                .contains("Financial dashboard", "Currency Accounts Total balance", "KWD 1 5.125")
+                .anyMatch(line -> line.startsWith("XOF "));
         assertThat(jar.run(db, "transaction", "list", "--account", "ZZZ E2E Cash")
                         .success()
                         .lines()

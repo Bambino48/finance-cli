@@ -26,6 +26,7 @@ final class CliHelp implements Callable<Integer> {
                         "Use finance-cli help COMMAND to see options and examples.",
                         "Account and transaction operations use a configured local PostgreSQL database.",
                         "Exit codes: 0 success, 1 operation refused, 2 invalid arguments, 3 technical failure.");
+        example(root, "dashboard", "");
         example(root, "account create", "--name Cash --currency XOF");
         example(root, "account list", "--limit 20 --offset 0");
         example(root, "account balance", "--name Cash");
@@ -42,7 +43,7 @@ final class CliHelp implements Callable<Integer> {
         find(root, List.of(path.split(" ")))
                 .getCommandSpec()
                 .usageMessage()
-                .footer("Example:", "  finance-cli " + path + " " + arguments);
+                .footer("Example:", ("  finance-cli " + path + " " + arguments).stripTrailing());
     }
 
     @Override

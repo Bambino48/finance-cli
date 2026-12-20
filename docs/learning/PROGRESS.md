@@ -6,11 +6,11 @@
 |---|---|
 | Current version | Version 3 — Budgets, savings and reports |
 | Current phase | Recurring transactions |
-| Current activity | Activity 65 — Text dashboard |
+| Current activity | Activity 66 — Cash flow |
 | Current branch | `main` |
-| Validated activities | Activities 01–07, 11–34 and 36–64 locally |
-| Completed activities | 01–07, 11–34 and 36–64, excluding publication for activity 55 |
-| Global reference progress | 60/120 after this commit; milestone publication remains pending |
+| Validated activities | Activities 01–07, 11–34 and 36–65 locally |
+| Completed activities | 01–07, 11–34 and 36–65, excluding publication for activity 55 |
+| Global reference progress | 61/120 after this commit; milestone publication remains pending |
 | Available features | Executable CLI, PostgreSQL persistence, account and category management, income, expenses, transfers and transaction history |
 
 ## Completed work
@@ -259,4 +259,6 @@ Activity 63 added immutable recurring income and expense rules with calendar-anc
 
 Activity 64 added bounded scheduling and idempotent posting for recurring transactions.
 
-Activity 65: build the text dashboard.
+Activity 65 added the text dashboard with account counts and exact balances grouped by currency.
+
+Activity 66: calculate cash flow.
