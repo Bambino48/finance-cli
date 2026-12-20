@@ -6,11 +6,11 @@
 |---|---|
 | Current version | Version 3 — Budgets, savings and reports |
 | Current phase | Savings domain |
-| Current activity | Activity 62 — Savings progress |
+| Current activity | Activity 63 — Recurring transactions |
 | Current branch | `main` |
-| Validated activities | Activities 01–07, 11–34 and 36–61 locally |
-| Completed activities | 01–07, 11–34 and 36–61, excluding publication for activity 55 |
-| Global reference progress | 57/120 after this commit; milestone publication remains pending |
+| Validated activities | Activities 01–07, 11–34 and 36–62 locally |
+| Completed activities | 01–07, 11–34 and 36–62, excluding publication for activity 55 |
+| Global reference progress | 58/120 after this commit; milestone publication remains pending |
 | Available features | Executable CLI, PostgreSQL persistence, account and category management, income, expenses, transfers and transaction history |
 
 ## Completed work
@@ -253,4 +253,6 @@ Activity 60 added immutable savings goals with a typed identity, a validated nam
 
 Activity 61 added immutable contribution history and exact totals per savings goal.
 
-Activity 62: calculate savings goal progress.
+Activity 62 added exact savings progress snapshots and a rounded display percentage.
+
+Activity 63: model recurring transactions.

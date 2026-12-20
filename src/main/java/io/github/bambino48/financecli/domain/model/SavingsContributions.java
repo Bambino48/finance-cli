@@ -46,4 +46,8 @@ public final class SavingsContributions {
     public Money total() {
         return total;
     }
+
+    public SavingsProgress progress() {
+        return new SavingsProgress(goal, total);
+    }
 }

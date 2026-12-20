@@ -8,6 +8,8 @@ A `SavingsGoal` has a typed `SavingsGoalId`, a trimmed display name of 1 to 100 
 
 `SavingsContributions` maintains an immutable history of dated, positive contributions for one goal. It rejects duplicate identifiers, entries for a different goal and currency mismatches. The exact collected amount starts at zero and may exceed the target. Recording a contribution tracks savings without changing account balances.
 
+`SavingsProgress` reports the exact collected and remaining amounts and whether the goal is reached. The remaining amount never goes below zero. The display percentage can exceed 100% and is rounded half up to two decimals. Completion is evaluated independently using exact monetary amounts.
+
 A `Budget` pairs a strongly typed `BudgetId` with an immutable expense category, an exact, strictly positive `Money` spending limit, and a required `BudgetPeriod`. The limit determines the budget currency. Budget diagnostics expose only the budget identifier.
 
 `BudgetPeriod` uses inclusive financial dates. A monthly period spans the first through the last day of a `YearMonth`, including leap days when applicable. Explicit date intervals may span a single day and reject a reversed range.
