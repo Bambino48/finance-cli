@@ -4,7 +4,7 @@ The distribution is a local snapshot suitable for reviewing the reporting and ex
 
 | Area | Verified scope | Gap |
 | --- | --- | --- |
-| Budgets (56–59) | Budget limits and periods, exact spending totals from PostgreSQL, overspending status | No CLI or repository for creating and retaining budget definitions |
+| Budgets (56–59) | Persisted monthly budget definitions, CLI creation and listing, exact spending and overspending status | Existing installations must apply V002 |
 | Savings (60–62) | Domain goals, contribution history and exact progress | No persistent goals or contributions and no CLI workflow |
 | Recurrence (63–64) | Calendar scheduling, transactional posting and replay protection | No durable rule management or scheduler entry point in the CLI |
 | Reports (65–71) | Dashboard, cash flow, monthly and annual views, category spending, period comparison and forecasting | Forecasts assume the baseline daily rate stays constant |
@@ -12,12 +12,14 @@ The distribution is a local snapshot suitable for reviewing the reporting and ex
 | Regression tests (74) | Exact arithmetic, sums beyond BIGINT, date boundaries, currency separation and forecast rounding | Hosted CI currently runs the default Maven profile, without PostgreSQL integration |
 | Distribution (75) | Executable JAR, migration instructions, license and milestone guide | CLI `init` remains pending. The guide documents the explicit migration procedure |
 
-## Local validation
+## Local validation of the initial candidate
 
 - `mvnw.cmd --batch-mode spotless:apply clean verify -Pintegration` passed on Windows with Java 25 and a temporary PostgreSQL 17.11 database. All 254 unit tests and 19 integration tests passed.
 - JaCoCo measured 97.19% instruction, 97.73% line and 92.75% branch coverage. Spotless and Checkstyle passed.
 - The local ZIP contained the executable JAR, the milestone guide and the project license. The extracted JAR matched the tested JAR by SHA-256 and passed the version, monthly report, CSV and JSON checks against synthetic data.
-- The ZIP and its SHA-256 sidecar are available under `target/` after the local validation. The build remains `0.1.0-SNAPSHOT`.
+- The initial ZIP had a local SHA-256 sidecar. Rebuilding regenerates the ZIP under `target/`. The build remains `0.1.0-SNAPSHOT`.
+
+The budget follow-up verified an isolated V001-to-V002 upgrade with a pre-existing account. The balance survived the upgrade and Flyway applied V002 once.
 
 ## Release gate
 

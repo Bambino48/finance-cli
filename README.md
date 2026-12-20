@@ -74,6 +74,20 @@ Amount ties use the newest date and audit timestamp first. Identifier and entry 
 - Provide auditable persistence, backup and restore workflows.
 - Maintain a professional, reproducible and security-conscious build.
 
+## Monthly budgets
+
+```powershell
+java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar budget create --category Transport --amount 50000 --period monthly --month 2026-01
+java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar budget list
+java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar budget status
+```
+
+Create the expense category first and apply PostgreSQL migration `V002` using the distribution guide.
+Budgets default to XOF and the current UTC month. Use `--currency` and `--month` for an explicit
+currency and month. A category, currency and month can have one budget. Both list and status accept
+`--limit` and `--offset`. Status counts posted expenses on all accounts in the budget's currency
+and month. It shows an overspending amount only when spending exceeds the limit.
+
 ## Financial dashboard
 
 Use `java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar dashboard` for a snapshot of account counts and total balances by currency. It includes all accounts and keeps currencies separate.

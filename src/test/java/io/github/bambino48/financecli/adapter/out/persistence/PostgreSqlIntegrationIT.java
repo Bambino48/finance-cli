@@ -127,7 +127,7 @@ class PostgreSqlIntegrationIT {
     static void migrateSchemaAndVerifyChecksums() {
         PostgreSqlMigrationManager migrations = new PostgreSqlMigrationManager(JDBC_URL, USERNAME, PASSWORD);
 
-        assertThat(migrations.migrateAndValidate()).isEqualTo(1);
+        assertThat(migrations.migrateAndValidate()).isEqualTo(2);
         assertThat(migrations.migrateAndValidate()).isZero();
     }
 
@@ -606,6 +606,36 @@ class PostgreSqlIntegrationIT {
                 .doesNotContain("2031-01-01", "2031-12-31");
         jar.run(db, jsonArgs).rejected(2, "already exists");
         assertThat(java.nio.file.Files.readString(json)).isEqualTo(document);
+        var budgetArgs = new String[] {
+            "budget", "create", "--category", "e2e food", "--amount", "80", "--currency", "XOF", "--month", "2031-01"
+        };
+        var budgetId = jar.run(db, budgetArgs).success();
+        assertThat(UUID.fromString(budgetId)).isNotNull();
+        jar.run(db, budgetArgs).rejected(1, "already exists");
+        var kwdBudget = jar.run(
+                        db,
+                        "budget",
+                        "create",
+                        "--category",
+                        "E2E Food",
+                        "--amount",
+                        "1.125",
+                        "--currency",
+                        "KWD",
+                        "--month",
+                        "2031-01")
+                .success();
+        jar.run(db, "budget", "create", "--category", "E2E Salary", "--amount", "100", "--month", "2031-01")
+                .rejected(1, "Category not found");
+        assertThat(jar.run(db, "budget", "list").success().lines())
+                .contains(
+                        budgetId + "\tE2E Food\t2031-01-01\t2031-01-31\tXOF\t80",
+                        kwdBudget + "\tE2E Food\t2031-01-01\t2031-01-31\tKWD\t1.125");
+        assertThat(jar.run(db, "budget", "status").success().lines())
+                .hasSize(3)
+                .contains(
+                        budgetId + "\tE2E Food\t2031-01-01\t2031-01-31\tXOF\t80\t100\t20",
+                        kwdBudget + "\tE2E Food\t2031-01-01\t2031-01-31\tKWD\t1.125\t1.125\t-");
     }
 
     @Test
@@ -658,10 +688,10 @@ class PostgreSqlIntegrationIT {
                 PreparedStatement tables = connection.prepareStatement("SELECT COUNT(*) FROM information_schema.tables "
                         + "WHERE table_schema = 'financecli' "
                         + "AND table_name IN ('accounts', 'categories', 'external_transactions', "
-                        + "'transfers', 'flyway_schema_history')");
+                        + "'transfers', 'budgets', 'flyway_schema_history')");
                 ResultSet tableResult = tables.executeQuery()) {
             assertThat(tableResult.next()).isTrue();
-            assertThat(tableResult.getInt(1)).isEqualTo(5);
+            assertThat(tableResult.getInt(1)).isEqualTo(6);
         }
 
         try (Connection connection = openConnection();
@@ -687,7 +717,7 @@ class PostgreSqlIntegrationIT {
                         WHERE namespace.nspname = 'financecli'
                           AND constraint_definition.conrelid IN (
                               'accounts'::regclass, 'categories'::regclass,
-                              'external_transactions'::regclass, 'transfers'::regclass)
+                              'external_transactions'::regclass, 'transfers'::regclass, 'budgets'::regclass)
                           AND constraint_definition.convalidated
                         GROUP BY contype
                         """);
@@ -696,7 +726,7 @@ class PostgreSqlIntegrationIT {
             while (constraintResult.next()) {
                 counts.put(constraintResult.getString(1), constraintResult.getInt(2));
             }
-            assertThat(counts).containsExactlyInAnyOrderEntriesOf(Map.of("p", 4, "u", 4, "f", 4, "c", 19));
+            assertThat(counts).containsExactlyInAnyOrderEntriesOf(Map.of("p", 5, "u", 5, "f", 5, "c", 24));
         }
 
         try (Connection connection = openConnection();

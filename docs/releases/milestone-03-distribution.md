@@ -2,7 +2,7 @@
 
 This snapshot includes the Java CLI and its PostgreSQL adapters. The archive contains the executable `finance-cli.jar`, this guide, and the project license. Dependency notices and licenses are retained inside the JAR.
 
-The CLI provides financial reports and transaction exports. Budget tracking, savings goals and recurring rules have domain or application implementations. Creating, storing and managing those objects across CLI invocations remains pending.
+The CLI provides monthly budgets, financial reports and transaction exports. Savings goals and recurring rules have domain or application implementations. Creating, storing and managing those objects across CLI invocations remains pending.
 
 ## Start
 
@@ -26,6 +26,7 @@ new PostgreSqlMigrationManager(url, env.get("FINANCECLI_DB_USER"), env.get("FINA
 ```
 
 The migration manager verifies Flyway history. Use the migration path above while the CLI `init` command remains pending.
+Run the same procedure on existing installations to apply V002 before using budget commands.
 
 ```text
 java -jar finance-cli.jar account create --name Cash --currency XOF
@@ -37,6 +38,13 @@ java -jar finance-cli.jar transaction list --account Cash
 Exit codes are `0` for success, `1` for a rejected operation, `2` for invalid arguments and `3` for a technical failure. Diagnostics go to stderr.
 
 ## Reports and exports
+
+```text
+java -jar finance-cli.jar category create --name Transport --type EXPENSE
+java -jar finance-cli.jar budget create --category Transport --amount 50000 --period monthly
+java -jar finance-cli.jar budget list
+java -jar finance-cli.jar budget status
+```
 
 ```text
 java -jar finance-cli.jar dashboard

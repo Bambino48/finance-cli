@@ -32,6 +32,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Executable PostgreSQL constraint catalog, cross-entity integrity and history-index plan verification.
 - PostgreSQL balance-reconciliation and live concurrent optimistic-conflict integration evidence.
 - Budget periods, PostgreSQL spending totals by category and currency, and exact overspending alerts.
+- Persisted monthly budget definitions and CLI commands to create, list and check budgets.
 - Savings goals and dated contributions with exact collected and remaining amounts.
 - Calendar-anchored recurrence scheduling and idempotent PostgreSQL posting of due transactions.
 - CLI dashboard, cash flow, monthly and annual reports, category spending, period comparisons and deterministic forecasts.

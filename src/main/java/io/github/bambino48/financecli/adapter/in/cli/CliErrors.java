@@ -49,6 +49,7 @@ final class CliErrors {
             case InvalidDateRangeException ignored ->
                 report(command, "The start date must not be after the end date.", INVALID_INPUT);
             case InputException input -> report(command, input.getMessage(), INVALID_INPUT);
+            case OperationRejectedException rejected -> report(command, rejected.getMessage(), REJECTED);
             case IllegalArgumentException ignored -> report(command, INVALID_ARGUMENTS, INVALID_INPUT);
             case ConfigurationException ignored ->
                 report(
@@ -75,6 +76,12 @@ final class CliErrors {
     static final class ConfigurationException extends RuntimeException {}
 
     static final class ExportException extends RuntimeException {}
+
+    static final class OperationRejectedException extends RuntimeException {
+        OperationRejectedException(String message) {
+            super(message);
+        }
+    }
 
     /** Only pass fixed CLI messages to this exception. */
     static final class InputException extends RuntimeException {
