@@ -5,12 +5,12 @@
 | Field | Value |
 |---|---|
 | Current version | Version 3 — Budgets, savings and reports |
-| Current phase | Budget domain |
-| Current activity | Activity 60 — Savings goals |
+| Current phase | Savings domain |
+| Current activity | Activity 61 — Savings contributions |
 | Current branch | `main` |
-| Validated activities | Activities 01–07, 11–34 and 36–59 locally |
-| Completed activities | 01–07, 11–34 and 36–59, excluding publication for activity 55 |
-| Global reference progress | 55/120 after this commit; milestone publication remains pending |
+| Validated activities | Activities 01–07, 11–34 and 36–60 locally |
+| Completed activities | 01–07, 11–34 and 36–60, excluding publication for activity 55 |
+| Global reference progress | 56/120 after this commit; milestone publication remains pending |
 | Available features | Executable CLI, PostgreSQL persistence, account and category management, income, expenses, transfers and transaction history |
 
 ## Completed work
@@ -249,4 +249,6 @@ Activity 58 added exact PostgreSQL expense totals by category, budget period and
 
 Activity 59 added on-demand budget status and an alert carrying the exact excess above the limit.
 
-Activity 60: model savings goals.
+Activity 60 added immutable savings goals with a typed identity, a validated name and a strictly positive monetary target.
+
+Activity 61: track savings contributions.
