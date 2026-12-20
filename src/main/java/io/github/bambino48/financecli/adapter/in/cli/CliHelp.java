@@ -27,6 +27,7 @@ final class CliHelp implements Callable<Integer> {
                         "Use finance-cli help COMMAND to see options and examples.",
                         "Account and transaction operations use a configured local PostgreSQL database.",
                         "Exit codes: 0 success, 1 operation refused, 2 invalid arguments, 3 technical failure.");
+        example(root, "init", "");
         example(root, "dashboard", "");
         example(root, "cash-flow", "--from 2026-01-01 --to 2026-01-31");
         example(root, "budget create", "--category Transport --amount 50000 --period monthly --month 2026-01");

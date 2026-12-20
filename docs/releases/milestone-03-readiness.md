@@ -10,7 +10,7 @@ The local snapshot includes the budget, savings, recurrence, reporting and expor
 | Reports (65–71) | Dashboard, cash flow, monthly and annual views, category spending, period comparison and forecasting | Forecasts assume the baseline daily rate stays constant |
 | Exports (72–73) | Bounded CSV and JSON export, owner-only file permissions and refusal to overwrite | Requires an existing directory on a filesystem that supports hard links and POSIX permissions or ACLs |
 | Regression tests (74) | Exact arithmetic, sums beyond BIGINT, date boundaries, currency separation and forecast rounding | Hosted CI currently runs the default Maven profile, without PostgreSQL integration |
-| Distribution (75) | Executable JAR, migration instructions, license and milestone guide | CLI `init` remains pending. The guide documents the explicit migration procedure |
+| Distribution (75) | Executable JAR, CLI `init` with Flyway validation, license and milestone guide | PostgreSQL database and login role are provisioned separately |
 
 ## Local validation of the initial candidate
 
@@ -23,7 +23,7 @@ The budget follow-up verified an isolated V001-to-V002 upgrade with a pre-existi
 
 ## Release gate
 
-1. Confirm the completed CLI and persistence workflows against the milestone scope and review the remaining initialization and hosted CI gaps.
+1. Confirm the completed CLI and persistence workflows against the milestone scope and review hosted PostgreSQL integration coverage.
 2. Re-run Java 25 verification with the PostgreSQL integration profile against a fresh isolated database.
 3. Verify the final distribution contents, test the extracted JAR and calculate the SHA-256 digest of the final ZIP.
 4. Agree on the SemVer release version, then rebuild and verify the versioned archive. Use the changelog's Unreleased section as draft release notes.

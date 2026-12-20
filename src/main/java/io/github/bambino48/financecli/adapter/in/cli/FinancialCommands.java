@@ -10,7 +10,7 @@ final class FinancialCommands {
     private FinancialCommands() {}
 
     static void register(CommandLine root) {
-        root.addSubcommand("init", pending("Initialize financial storage (not yet available)."));
+        root.addSubcommand("init", new InitCliCommand());
         root.addSubcommand("dashboard", new DashboardCliCommand());
         root.addSubcommand("cash-flow", new CashFlowCliCommand());
         root.addSubcommand("export", new ExportCliCommand());
@@ -66,15 +66,7 @@ final class FinancialCommands {
     }
 
     private static CommandLine group(String description) {
-        return command(description, true);
-    }
-
-    private static CommandLine pending(String description) {
-        return command(description, false);
-    }
-
-    private static CommandLine command(String description, boolean group) {
-        CommandAction action = new CommandAction(group);
+        CommandAction action = new CommandAction();
         CommandSpec spec = described(CommandSpec.wrapWithoutInspection(action), description);
         action.command = new CommandLine(spec);
         return action.command;
@@ -91,20 +83,12 @@ final class FinancialCommands {
     }
 
     private static final class CommandAction implements java.util.concurrent.Callable<Integer> {
-        private final boolean group;
         private CommandLine command;
-
-        private CommandAction(boolean group) {
-            this.group = group;
-        }
 
         @Override
         public Integer call() {
-            if (group) {
-                command.usage(command.getOut());
-                return command.getCommandSpec().exitCodeOnSuccess();
-            }
-            return CliErrors.unavailable(command);
+            command.usage(command.getOut());
+            return command.getCommandSpec().exitCodeOnSuccess();
         }
     }
 }

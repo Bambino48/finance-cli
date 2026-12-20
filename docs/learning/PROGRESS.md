@@ -286,3 +286,4 @@ The first follow-up added PostgreSQL migration V002 and monthly budget creation,
 The savings follow-up added migration V003 and CLI workflows for creating goals, recording contributions,
 reading contribution history and checking progress.
 The recurrence follow-up added migration V004 and CLI workflows for creating, listing and running persisted rules.
+The initialization follow-up added `init` to apply pending PostgreSQL migrations and validate Flyway history from the CLI.

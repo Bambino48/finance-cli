@@ -13,24 +13,16 @@ java -jar finance-cli.jar --version
 java -jar finance-cli.jar --no-color help transaction search
 ```
 
-Help and version work offline. Financial commands require a local PostgreSQL server with the `financecli` schema. Supply the database name, role and password through `FINANCECLI_DB_NAME`, `FINANCECLI_DB_USER` and `FINANCECLI_DB_PASSWORD`. Set `FINANCECLI_DB_PORT` if it differs from 5432. Use a dedicated role and keep the password out of command arguments.
+Help and version work offline. Provision a local PostgreSQL database and a dedicated login role.
+Supply the database name, role and password through `FINANCECLI_DB_NAME`, `FINANCECLI_DB_USER`
+and `FINANCECLI_DB_PASSWORD`. Set `FINANCECLI_DB_PORT` if it differs from 5432.
 
-On a fresh local database, have the administrator create the `financecli` schema and assign it to the dedicated role for migrations. Set the environment variables above, with an explicit port for the following example, then open `jshell --class-path finance-cli.jar` and run:
-
-```java
-import io.github.bambino48.financecli.adapter.out.persistence.PostgreSqlMigrationManager;
-var env = System.getenv();
-var url = "jdbc:postgresql://127.0.0.1:" + env.get("FINANCECLI_DB_PORT") + "/" + env.get("FINANCECLI_DB_NAME");
-new PostgreSqlMigrationManager(url, env.get("FINANCECLI_DB_USER"), env.get("FINANCECLI_DB_PASSWORD")).migrateAndValidate();
-/exit
-```
-
-The migration manager verifies Flyway history. Use the migration path above while the CLI `init` command remains pending.
-Run the same procedure on existing installations to apply V002 before using budget commands.
-Apply V003 before using savings commands.
-Apply V004 before using recurring commands.
+Run `init` on a fresh installation and after an upgrade. Flyway applies pending migrations and
+validates recorded checksums. The role must own the existing `financecli` schema and its migrated
+objects, or have database CREATE permission to create the schema on a fresh installation.
 
 ```text
+java -jar finance-cli.jar init
 java -jar finance-cli.jar account create --name Cash --currency XOF
 java -jar finance-cli.jar category create --name Salary --type INCOME
 java -jar finance-cli.jar income add --account Cash --category Salary --amount 1000 --currency XOF

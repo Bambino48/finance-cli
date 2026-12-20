@@ -70,10 +70,10 @@ class FinanceCliTest {
     }
 
     @Test
-    void pendingOperationFailsExplicitly() {
-        assertThat(cli.execute("init")).isEqualTo(1);
-        assertThat(errors.toString()).contains("not available yet");
-        assertThat(output.toString()).isEmpty();
+    void initHelpIsAvailableWithoutDatabaseConfiguration() {
+        assertThat(cli.execute("help", "init")).isZero();
+        assertThat(output.toString()).contains("Usage: finance-cli init", "Flyway");
+        assertThat(errors.toString()).isEmpty();
     }
 
     private final StringWriter output = new StringWriter();

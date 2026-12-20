@@ -23,9 +23,16 @@ These commands require no PostgreSQL connection or credentials.
 Use `help COMMAND SUBCOMMAND` or append `--help` to see the options and a runnable example.
 Use `--no-color` to disable ANSI styling in help.
 
-Account operations use PostgreSQL on `127.0.0.1` with the Flyway-managed `financecli` schema already provisioned. Set `FINANCECLI_DB_NAME`, `FINANCECLI_DB_USER` and `FINANCECLI_DB_PASSWORD` in the process environment. Set `FINANCECLI_DB_PORT` if PostgreSQL uses a port other than 5432.
+Account operations use PostgreSQL on `127.0.0.1`. Provision a database and a dedicated login role
+before running FinanceCLI. Set `FINANCECLI_DB_NAME`, `FINANCECLI_DB_USER` and
+`FINANCECLI_DB_PASSWORD` in the process environment. Set `FINANCECLI_DB_PORT` if PostgreSQL uses
+a port other than 5432. Run `init` to apply pending Flyway migrations and verify the schema history.
+The role can create the `financecli` schema if it has database CREATE permission. Alternatively,
+have the database administrator create the schema and assign ownership to the migration role.
+Re-run `init` when upgrading FinanceCLI.
 
 ```powershell
+java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar init
 java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar account create --name Cash --currency XOF
 java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar account list --limit 20 --offset 0
 java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar account balance --name cash

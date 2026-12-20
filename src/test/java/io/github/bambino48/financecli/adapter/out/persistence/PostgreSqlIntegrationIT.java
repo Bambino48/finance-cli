@@ -123,12 +123,15 @@ class PostgreSqlIntegrationIT {
     private static final String USERNAME = requiredEnvironment("FINANCECLI_IT_USERNAME");
     private static final String PASSWORD = requiredEnvironment("FINANCECLI_IT_PASSWORD");
 
-    @BeforeAll
-    static void migrateSchemaAndVerifyChecksums() {
-        PostgreSqlMigrationManager migrations = new PostgreSqlMigrationManager(JDBC_URL, USERNAME, PASSWORD);
+    @TempDir
+    static Path bootstrapDirectory;
 
-        assertThat(migrations.migrateAndValidate()).isEqualTo(4);
-        assertThat(migrations.migrateAndValidate()).isZero();
+    @BeforeAll
+    static void migrateSchemaAndVerifyChecksums() throws Exception {
+        var jar = new CliJarProcess(bootstrapDirectory);
+        var db = cliDatabaseConfiguration();
+        assertThat(jar.run(db, "init").success()).isEqualTo("Database schema is ready. Migrations applied: 4.");
+        assertThat(jar.run(db, "init").success()).isEqualTo("Database schema is ready. Migrations applied: 0.");
     }
 
     @Test
@@ -739,6 +742,13 @@ class PostgreSqlIntegrationIT {
         invalid.rejected(2, "Invalid arguments");
         assertThat(invalid.stderr()).doesNotContain("private-marker");
         jar.run(Map.of(), "account", "list").rejected(3, "Configure FINANCECLI_DB_NAME");
+        jar.run(Map.of(), "init").rejected(3, "Configure FINANCECLI_DB_NAME");
+        var invalidDatabase = new HashMap<>(cliDatabaseConfiguration());
+        invalidDatabase.put("FINANCECLI_DB_PASSWORD", "synthetic-invalid-password");
+        var failedInit = jar.run(invalidDatabase, "init");
+        failedInit.rejected(3, "Database initialization failed");
+        assertThat(failedInit.stderr().strip())
+                .isEqualTo("Database initialization failed. Check PostgreSQL access and migration history.");
         jar.run(
                         Map.of(),
                         "report",

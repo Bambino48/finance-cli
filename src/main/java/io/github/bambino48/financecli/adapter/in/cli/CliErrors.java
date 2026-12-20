@@ -27,10 +27,6 @@ final class CliErrors {
                 .setExecutionExceptionHandler((exception, failedCommand, result) -> handle(command, exception));
     }
 
-    static int unavailable(CommandLine command) {
-        return report(command, "This command is not available yet.", REJECTED);
-    }
-
     private static int handle(CommandLine command, Exception exception) {
         return switch (exception) {
             case AccountNotFoundException ignored -> report(command, "Account not found.", REJECTED);
@@ -64,6 +60,11 @@ final class CliErrors {
                         TECHNICAL_FAILURE);
             case ExportException ignored ->
                 report(command, "Could not create the private export file.", TECHNICAL_FAILURE);
+            case MigrationException ignored ->
+                report(
+                        command,
+                        "Database initialization failed. Check PostgreSQL access and migration history.",
+                        TECHNICAL_FAILURE);
             default -> report(command, "The command failed unexpectedly.", TECHNICAL_FAILURE);
         };
     }
@@ -76,6 +77,8 @@ final class CliErrors {
     static final class ConfigurationException extends RuntimeException {}
 
     static final class ExportException extends RuntimeException {}
+
+    static final class MigrationException extends RuntimeException {}
 
     static final class OperationRejectedException extends RuntimeException {
         OperationRejectedException(String message) {
