@@ -337,6 +337,42 @@ class PostgreSqlIntegrationIT {
                                 "1")
                         .success())
                 .startsWith(transfer + "\t2031-01-03\tTRANSFER_OUT\t250 XOF");
+        jar.run(
+                        db,
+                        "expense",
+                        "add",
+                        "--account",
+                        "ZZZ E2E Cash",
+                        "--category",
+                        "E2E Food",
+                        "--amount",
+                        "50",
+                        "--currency",
+                        "XOF",
+                        "--date",
+                        "2031-12-31")
+                .success();
+        jar.run(
+                        db,
+                        "income",
+                        "add",
+                        "--account",
+                        "ZZZ E2E Cash",
+                        "--category",
+                        "E2E Salary",
+                        "--amount",
+                        "200",
+                        "--currency",
+                        "XOF",
+                        "--date",
+                        "2032-01-01")
+                .success();
+        assertThat(jar.run(db, "report", "annual", "--year", "2031").success().lines())
+                .containsExactly(
+                        "Annual financial report: 2031 (2031-01-01 to 2031-12-31)",
+                        "Currency\tIncome\tExpenses\tNet",
+                        "KWD\t5.125\t0.000\t5.125",
+                        "XOF\t1000\t150\t850");
     }
 
     @Test

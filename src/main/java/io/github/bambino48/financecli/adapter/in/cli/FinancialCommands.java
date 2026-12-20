@@ -14,7 +14,10 @@ final class FinancialCommands {
         root.addSubcommand("dashboard", new DashboardCliCommand());
         root.addSubcommand("cash-flow", new CashFlowCliCommand());
         root.addSubcommand(
-                "report", group("View financial reports.").addSubcommand("monthly", new MonthlyReportCliCommand()));
+                "report",
+                group("View financial reports.")
+                        .addSubcommand("monthly", new MonthlyReportCliCommand())
+                        .addSubcommand("annual", new AnnualReportCliCommand()));
         root.addSubcommand(
                 "account",
                 group("Manage accounts and balances.")

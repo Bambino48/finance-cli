@@ -96,6 +96,15 @@ java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar report monthly --month 2026-
 The report covers the full calendar month, including the first and last day. It shows posted income,
 expenses and net flow separately for each currency, with the same exclusions as the cash flow report.
 
+## Annual financial report
+
+```powershell
+java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar report annual --year 2026
+```
+
+The report aggregates posted income, expenses and net flow by currency from January 1 through
+December 31, inclusive. Opening balances and internal transfers are excluded.
+
 ## Exit codes
 
 
