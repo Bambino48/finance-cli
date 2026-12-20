@@ -9,6 +9,7 @@ import io.github.bambino48.financecli.application.port.in.TransactionEntryKind;
 import io.github.bambino48.financecli.application.port.out.PersistenceCommitResult;
 import io.github.bambino48.financecli.application.port.out.RepositoryCreateResult;
 import io.github.bambino48.financecli.application.port.out.VersionedAccount;
+import io.github.bambino48.financecli.application.service.PostDueRecurringTransactionsService;
 import io.github.bambino48.financecli.domain.model.Account;
 import io.github.bambino48.financecli.domain.model.AccountId;
 import io.github.bambino48.financecli.domain.model.AccountName;
@@ -18,9 +19,12 @@ import io.github.bambino48.financecli.domain.model.CategoryId;
 import io.github.bambino48.financecli.domain.model.CategoryName;
 import io.github.bambino48.financecli.domain.model.CategoryType;
 import io.github.bambino48.financecli.domain.model.Money;
+import io.github.bambino48.financecli.domain.model.RecurrenceFrequency;
+import io.github.bambino48.financecli.domain.model.RecurringTransaction;
 import io.github.bambino48.financecli.domain.model.Transaction;
 import io.github.bambino48.financecli.domain.model.TransactionDescription;
 import io.github.bambino48.financecli.domain.model.TransactionId;
+import io.github.bambino48.financecli.domain.model.TransactionKind;
 import io.github.bambino48.financecli.domain.model.Transfer;
 import io.github.bambino48.financecli.domain.model.TransferId;
 import io.github.bambino48.financecli.domain.model.TransferResult;
@@ -31,6 +35,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -48,6 +53,67 @@ import org.junit.jupiter.api.io.TempDir;
 import org.postgresql.ds.PGSimpleDataSource;
 
 class PostgreSqlIntegrationIT {
+    @Test
+    void concurrentRecurringExpenseAndReplayChangeTheBalanceOnce() throws Exception {
+        var source = dataSource();
+        var accounts = new PostgreSqlAccountRepository(source);
+        var categories = new PostgreSqlCategoryRepository(source);
+        var id = AccountId.from("64000000-0000-0000-0000-000000000001");
+        var category = new Category(
+                CategoryId.from("64000000-0000-0000-0000-000000000002"),
+                new CategoryName("Recurring test expense"),
+                CategoryType.EXPENSE);
+        var amount = Money.of("10", "XOF");
+        var account = new Account(id, new AccountName("ZZZ Recurring"), amount.currency(), amount);
+        assertThat(accounts.addIfNameAvailable(account)).isEqualTo(RepositoryCreateResult.CREATED);
+        assertThat(categories.addIfNameAvailable(category)).isEqualTo(RepositoryCreateResult.CREATED);
+        LocalDate date = LocalDate.of(2026, 1, 31);
+        var rule = new RecurringTransaction(
+                new UUID(0, 64),
+                id,
+                category,
+                TransactionKind.EXPENSE,
+                amount,
+                date,
+                RecurrenceFrequency.MONTHLY,
+                TransactionDescription.empty());
+        var service = new PostDueRecurringTransactionsService(
+                accounts,
+                categories,
+                new PostgreSqlFinancialUnitOfWork(source),
+                new PostgreSqlPostedTransactionLookup(source),
+                Clock.systemUTC());
+        var created = new PostDueRecurringTransactionsService.Batch(1, 1, 0);
+        var skipped = new PostDueRecurringTransactionsService.Batch(1, 0, 1);
+
+        var start = new CountDownLatch(1);
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var first = executor.submit(() -> {
+                start.await();
+                return service.postDue(rule, 0, date, 1);
+            });
+            var second = executor.submit(() -> {
+                start.await();
+                return service.postDue(rule, 0, date, 1);
+            });
+            start.countDown();
+            assertThat(java.util.List.of(first.get(15, TimeUnit.SECONDS), second.get(15, TimeUnit.SECONDS)))
+                    .containsExactlyInAnyOrder(created, skipped);
+        }
+        assertThat(service.postDue(rule, 0, date, 1)).isEqualTo(skipped);
+        var persisted = accounts.findById(id).orElseThrow();
+        assertThat(persisted.version()).isEqualTo(1);
+        assertThat(persisted.account().balance()).isEqualTo(Money.of("0", "XOF"));
+        var history = new PostgreSqlTransactionQueryRepository(source)
+                .searchTransactions(new SearchTransactionsQuery(
+                        id, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), 0, 10));
+        assertThat(history).singleElement().satisfies(entry -> {
+            assertThat(entry.kind()).isEqualTo(TransactionEntryKind.EXPENSE);
+            assertThat(entry.occurredOn()).isEqualTo(date);
+            assertThat(entry.amount()).isEqualTo(amount);
+        });
+    }
+
     private static final String JDBC_URL = requiredEnvironment("FINANCECLI_IT_JDBC_URL");
     private static final String USERNAME = requiredEnvironment("FINANCECLI_IT_USERNAME");
     private static final String PASSWORD = requiredEnvironment("FINANCECLI_IT_PASSWORD");

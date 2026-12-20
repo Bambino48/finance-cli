@@ -6,11 +6,11 @@
 |---|---|
 | Current version | Version 3 — Budgets, savings and reports |
 | Current phase | Recurring transactions |
-| Current activity | Activity 64 — Scheduling and idempotency |
+| Current activity | Activity 65 — Text dashboard |
 | Current branch | `main` |
-| Validated activities | Activities 01–07, 11–34 and 36–63 locally |
-| Completed activities | 01–07, 11–34 and 36–63, excluding publication for activity 55 |
-| Global reference progress | 59/120 after this commit; milestone publication remains pending |
+| Validated activities | Activities 01–07, 11–34 and 36–64 locally |
+| Completed activities | 01–07, 11–34 and 36–64, excluding publication for activity 55 |
+| Global reference progress | 60/120 after this commit; milestone publication remains pending |
 | Available features | Executable CLI, PostgreSQL persistence, account and category management, income, expenses, transfers and transaction history |
 
 ## Completed work
@@ -257,4 +257,6 @@ Activity 62 added exact savings progress snapshots and a rounded display percent
 
 Activity 63 added immutable recurring income and expense rules with calendar-anchored occurrence dates.
 
-Activity 64: schedule and post recurring transactions idempotently.
+Activity 64 added bounded scheduling and idempotent posting for recurring transactions.
+
+Activity 65: build the text dashboard.

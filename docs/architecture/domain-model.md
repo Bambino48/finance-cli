@@ -4,7 +4,11 @@
 
 The initial model covers the core financial concepts. Version 3 adds budgets, savings goals and recurrence rules. Exchange rates, ledger entries and backup metadata remain deferred.
 
-A `RecurringTransaction` describes income or an expense with a matching category, a positive exact amount, an account, and a first financial date. Weekly, monthly and yearly dates are measured from that first date. A short month clamps its occurrence to the last valid day without moving the anchor for later occurrences. Scheduling and idempotent posting follow in activity 64.
+A `RecurringTransaction` describes income or an expense with a matching category, a positive exact amount, an account, and a first financial date. Weekly, monthly and yearly dates are measured from that first date. A short month clamps its occurrence to the last valid day without moving the anchor for later occurrences.
+
+`PostDueRecurringTransactionsService` accepts a rule, a zero-based resume index, an inclusive cutoff date and a batch size from 1 to 200. It returns the next index and the number of new and previously posted occurrences. Each occurrence has a stable transaction identifier derived from its immutable rule identity and financial date. Use a new identity when replacing a rule. PostgreSQL enforces identifier uniqueness in the same transaction as the balance update.
+
+Posting runs on demand through the application service. Callers supply and retain rules and resume indices. If a batch fails after committing earlier occurrences, replay it from the same index to skip those commits and retry the failed occurrence.
 
 A `SavingsGoal` has a typed `SavingsGoalId`, a trimmed display name of 1 to 100 Unicode code points without control characters, and a strictly positive exact `Money` target. The target defines the goal currency. Diagnostics expose only the identifier.
 
