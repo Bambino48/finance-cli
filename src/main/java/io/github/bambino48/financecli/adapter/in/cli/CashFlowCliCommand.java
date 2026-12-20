@@ -2,8 +2,11 @@ package io.github.bambino48.financecli.adapter.in.cli;
 
 import io.github.bambino48.financecli.adapter.out.persistence.PostgreSqlCashFlow;
 import io.github.bambino48.financecli.application.port.in.CashFlowQuery;
+import io.github.bambino48.financecli.application.port.in.CashFlowTotals;
 import io.github.bambino48.financecli.application.port.in.ReadCashFlowUseCase;
+import java.io.PrintWriter;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.Callable;
 import picocli.CommandLine.Command;
@@ -31,7 +34,7 @@ final class CashFlowCliCommand implements Callable<Integer> {
     private LocalDate to;
 
     CashFlowCliCommand() {
-        this(query -> new PostgreSqlCashFlow(AccountCommands.dataSource(System.getenv())).read(query));
+        this(CashFlowCliCommand::readFromConfiguredDatabase);
     }
 
     CashFlowCliCommand(ReadCashFlowUseCase cashFlow) {
@@ -43,9 +46,18 @@ final class CashFlowCliCommand implements Callable<Integer> {
         var totals = cashFlow.read(new CashFlowQuery(from, to));
         var out = spec.commandLine().getOut();
         out.printf(Locale.ROOT, "Cash flow: %s to %s%n", from, to);
+        printTotals(out, totals);
+        return 0;
+    }
+
+    static List<CashFlowTotals> readFromConfiguredDatabase(CashFlowQuery query) {
+        return new PostgreSqlCashFlow(AccountCommands.dataSource(System.getenv())).read(query);
+    }
+
+    static void printTotals(PrintWriter out, List<CashFlowTotals> totals) {
         if (totals.isEmpty()) {
             out.println("No external transactions in this period.");
-            return 0;
+            return;
         }
         out.println("Currency\tIncome\tExpenses\tNet");
         for (var total : totals) {
@@ -57,6 +69,5 @@ final class CashFlowCliCommand implements Callable<Integer> {
                     total.expenses().amount().toPlainString(),
                     total.net().amount().toPlainString());
         }
-        return 0;
     }
 }

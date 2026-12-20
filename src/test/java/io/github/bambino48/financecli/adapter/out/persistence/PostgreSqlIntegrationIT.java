@@ -288,6 +288,16 @@ class PostgreSqlIntegrationIT {
         assertThat(jar.run(db, "cash-flow", "--from", "2031-01-03", "--to", "2031-01-03")
                         .success())
                 .contains("No external transactions");
+        assertThat(jar.run(db, "report", "monthly", "--month", "2031-01")
+                        .success()
+                        .lines())
+                .containsExactly(
+                        "Monthly financial report: 2031-01 (2031-01-01 to 2031-01-31)",
+                        "Currency\tIncome\tExpenses\tNet",
+                        "KWD\t5.125\t0.000\t5.125",
+                        "XOF\t1000\t100\t900");
+        assertThat(jar.run(db, "report", "monthly", "--month", "2031-02").success())
+                .contains("No external transactions");
         assertThat(jar.run(db, "transaction", "list", "--account", "ZZZ E2E Cash")
                         .success()
                         .lines()
