@@ -32,6 +32,10 @@ final class CliHelp implements Callable<Integer> {
         example(root, "budget create", "--category Transport --amount 50000 --period monthly --month 2026-01");
         example(root, "budget list", "");
         example(root, "budget status", "");
+        example(root, "savings create", "--name Laptop --target 350000 --currency XOF");
+        example(root, "savings contribute", "--goal <goal-id> --amount 25000");
+        example(root, "savings contributions", "--goal <goal-id>");
+        example(root, "savings status", "");
         example(
                 root,
                 "export",

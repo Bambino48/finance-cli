@@ -283,3 +283,5 @@ category ranking, empty periods and forecast scaling before rounding.
 Activity 75 prepared a local audit, distribution guide and draft release notes. The milestone
 remains open pending the documented CLI and persistence gaps or approval of a narrower release.
 The first follow-up added PostgreSQL migration V002 and monthly budget creation, listing and status in the CLI.
+The savings follow-up added migration V003 and CLI workflows for creating goals, recording contributions,
+reading contribution history and checking progress.

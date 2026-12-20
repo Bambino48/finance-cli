@@ -5,7 +5,7 @@ The distribution is a local snapshot suitable for reviewing the reporting and ex
 | Area | Verified scope | Gap |
 | --- | --- | --- |
 | Budgets (56–59) | Persisted monthly budget definitions, CLI creation and listing, exact spending and overspending status | Existing installations must apply V002 |
-| Savings (60–62) | Domain goals, contribution history and exact progress | No persistent goals or contributions and no CLI workflow |
+| Savings (60–62) | Persisted goals and contributions, CLI creation, contribution history and exact progress | Existing installations must apply V003 |
 | Recurrence (63–64) | Calendar scheduling, transactional posting and replay protection | No durable rule management or scheduler entry point in the CLI |
 | Reports (65–71) | Dashboard, cash flow, monthly and annual views, category spending, period comparison and forecasting | Forecasts assume the baseline daily rate stays constant |
 | Exports (72–73) | Bounded CSV and JSON export, owner-only file permissions and refusal to overwrite | Requires an existing directory on a filesystem that supports hard links and POSIX permissions or ACLs |

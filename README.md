@@ -88,6 +88,21 @@ currency and month. A category, currency and month can have one budget. Both lis
 `--limit` and `--offset`. Status counts posted expenses on all accounts in the budget's currency
 and month. It shows an overspending amount only when spending exceeds the limit.
 
+## Savings goals
+
+```powershell
+java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar savings create --name Laptop --target 350000 --currency XOF
+java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar savings contribute --goal <goal-id> --amount 25000
+java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar savings contributions --goal <goal-id>
+java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar savings status
+```
+
+Apply PostgreSQL migration `V003` first. Use the UUID returned by `savings create` when recording
+or listing contributions. Contributions inherit the goal currency, optionally accept `--date`,
+and track progress independently of account balances. Each successful contribution command records
+a new entry. The status shows collected and remaining amounts, the percentage and whether the goal
+was reached. Both history and status accept `--offset` and `--limit`.
+
 ## Financial dashboard
 
 Use `java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar dashboard` for a snapshot of account counts and total balances by currency. It includes all accounts and keeps currencies separate.

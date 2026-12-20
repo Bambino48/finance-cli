@@ -15,6 +15,13 @@ final class FinancialCommands {
         root.addSubcommand("cash-flow", new CashFlowCliCommand());
         root.addSubcommand("export", new ExportCliCommand());
         root.addSubcommand(
+                "savings",
+                group("Manage savings goals and contributions.")
+                        .addSubcommand("create", new SavingsCommands.Create())
+                        .addSubcommand("contribute", new SavingsCommands.Contribute())
+                        .addSubcommand("contributions", new SavingsCommands.Contributions())
+                        .addSubcommand("status", new SavingsCommands.Status()));
+        root.addSubcommand(
                 "budget",
                 group("Manage monthly spending budgets.")
                         .addSubcommand("create", new BudgetCommands.Create())

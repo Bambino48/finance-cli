@@ -127,7 +127,7 @@ class PostgreSqlIntegrationIT {
     static void migrateSchemaAndVerifyChecksums() {
         PostgreSqlMigrationManager migrations = new PostgreSqlMigrationManager(JDBC_URL, USERNAME, PASSWORD);
 
-        assertThat(migrations.migrateAndValidate()).isEqualTo(2);
+        assertThat(migrations.migrateAndValidate()).isEqualTo(3);
         assertThat(migrations.migrateAndValidate()).isZero();
     }
 
@@ -639,6 +639,40 @@ class PostgreSqlIntegrationIT {
     }
 
     @Test
+    void packagedCliPersistsSavingsAndKeepsGoalCurrenciesSeparate(@TempDir Path directory) throws Exception {
+        var jar = new CliJarProcess(directory);
+        var db = cliDatabaseConfiguration();
+        var goal = jar.run(db, "savings", "create", "--name", "Laptop", "--target", "5.125", "--currency", "KWD")
+                .success();
+        var other = jar.run(db, "savings", "create", "--name", "Reserve", "--target", "100", "--currency", "XOF")
+                .success();
+        var first = jar.run(db, "savings", "contribute", "--goal", goal, "--amount", "1.125", "--date", "2028-02-29")
+                .success();
+        var second = jar.run(db, "savings", "contribute", "--goal", goal, "--amount", "4.001", "--date", "2028-03-01")
+                .success();
+        jar.run(db, "savings", "contribute", "--goal", goal, "--amount", "0.0001")
+                .rejected(2, "Invalid arguments");
+        assertThat(jar.run(db, "savings", "contributions", "--goal", goal)
+                        .success()
+                        .lines())
+                .containsExactly(
+                        "Id\tDate\tCurrency\tAmount",
+                        second + "\t2028-03-01\tKWD\t4.001",
+                        first + "\t2028-02-29\tKWD\t1.125");
+        assertThat(jar.run(db, "savings", "status").success().lines())
+                .contains(
+                        goal + "\tLaptop\tKWD\t5.125\t5.126\t0.000\t100.02\ttrue",
+                        other + "\tReserve\tXOF\t100\t0\t100\t0.00\tfalse");
+        try (var connection = openConnection()) {
+            assertSqlState(connection, """
+                    INSERT INTO savings_contributions
+                        (id, goal_id, amount_minor, currency_code, currency_fraction_digits, occurred_on)
+                    VALUES (gen_random_uuid(), '%s', 1, 'XOF', 0, DATE '2028-03-01')
+                    """.formatted(UUID.fromString(goal)), "23503");
+        }
+    }
+
+    @Test
     void packagedCliSeparatesHelpAndRedactedDiagnostics(@TempDir Path directory) throws Exception {
         CliJarProcess jar = new CliJarProcess(directory);
         assertThat(jar.run(Map.of(), "help", "export").success())
@@ -688,10 +722,11 @@ class PostgreSqlIntegrationIT {
                 PreparedStatement tables = connection.prepareStatement("SELECT COUNT(*) FROM information_schema.tables "
                         + "WHERE table_schema = 'financecli' "
                         + "AND table_name IN ('accounts', 'categories', 'external_transactions', "
-                        + "'transfers', 'budgets', 'flyway_schema_history')");
+                        + "'transfers', 'budgets', 'savings_goals', "
+                        + "'savings_contributions', 'flyway_schema_history')");
                 ResultSet tableResult = tables.executeQuery()) {
             assertThat(tableResult.next()).isTrue();
-            assertThat(tableResult.getInt(1)).isEqualTo(6);
+            assertThat(tableResult.getInt(1)).isEqualTo(8);
         }
 
         try (Connection connection = openConnection();
@@ -717,7 +752,8 @@ class PostgreSqlIntegrationIT {
                         WHERE namespace.nspname = 'financecli'
                           AND constraint_definition.conrelid IN (
                               'accounts'::regclass, 'categories'::regclass,
-                              'external_transactions'::regclass, 'transfers'::regclass, 'budgets'::regclass)
+                              'external_transactions'::regclass, 'transfers'::regclass, 'budgets'::regclass,
+                              'savings_goals'::regclass, 'savings_contributions'::regclass)
                           AND constraint_definition.convalidated
                         GROUP BY contype
                         """);
@@ -726,7 +762,7 @@ class PostgreSqlIntegrationIT {
             while (constraintResult.next()) {
                 counts.put(constraintResult.getString(1), constraintResult.getInt(2));
             }
-            assertThat(counts).containsExactlyInAnyOrderEntriesOf(Map.of("p", 5, "u", 5, "f", 5, "c", 24));
+            assertThat(counts).containsExactlyInAnyOrderEntriesOf(Map.of("p", 7, "u", 6, "f", 6, "c", 29));
         }
 
         try (Connection connection = openConnection();
