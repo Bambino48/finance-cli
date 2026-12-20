@@ -6,11 +6,11 @@
 |---|---|
 | Current version | Version 3 — Budgets, savings and reports |
 | Current phase | Financial reporting |
-| Current activity | Activity 74 — Calculation and aggregation tests |
+| Current activity | Activity 75 — Third milestone audit and publication |
 | Current branch | `main` |
-| Validated activities | Activities 01–07, 11–34 and 36–73 locally |
-| Completed activities | 01–07, 11–34 and 36–73, excluding publication for activity 55 |
-| Global reference progress | 69/120 after this commit; milestone publication remains pending |
+| Validated activities | Activities 01–07, 11–34 and 36–74 locally |
+| Completed activities | 01–07, 11–34 and 36–74, excluding publication for activity 55 |
+| Global reference progress | 70/120 after this commit; milestone publication remains pending |
 | Available features | Executable CLI, PostgreSQL persistence, account and category management, income, expenses, transfers and transaction history |
 
 ## Completed work
@@ -277,4 +277,7 @@ Activity 72 added a private CSV transaction export with formula neutralization a
 
 Activity 73 added private JSON transaction exports with exact decimal amounts.
 
-Activity 74: test financial calculations and aggregations.
+Activity 74 added regression tests for exact PostgreSQL aggregates beyond BIGINT, overlapping periods,
+category ranking, empty periods and forecast scaling before rounding.
+
+Activity 75: audit the third milestone and obtain authorization before publication.

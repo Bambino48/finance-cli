@@ -27,6 +27,15 @@ class ForecastCashFlowServiceTest {
     }
 
     @Test
+    void doesNotRoundNonTerminatingDailyRatesBeforeScalingTheForecast() {
+        var service =
+                new ForecastCashFlowService(query -> List.of(totals("1", "2", "XOF"), totals("0.001", "0.002", "KWD")));
+        var forecast = service.forecast(period("2026-01-01", "2026-01-03"), period("2026-02-01", "2026-02-06"));
+
+        assertThat(forecast).containsExactly(totals("2", "4", "XOF"), totals("0.002", "0.004", "KWD"));
+    }
+
+    @Test
     void preservesLargeExactAmountsForEqualLengthSingleDayPeriods() {
         var original = totals("18446744073709551.614", "0.001", "KWD");
         var service = new ForecastCashFlowService(query -> List.of(original));

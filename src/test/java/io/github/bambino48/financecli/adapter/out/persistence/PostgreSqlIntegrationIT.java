@@ -3,6 +3,11 @@ package io.github.bambino48.financecli.adapter.out.persistence;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
+import io.github.bambino48.financecli.application.port.in.CashFlowComparison;
+import io.github.bambino48.financecli.application.port.in.CashFlowQuery;
+import io.github.bambino48.financecli.application.port.in.CashFlowTotals;
+import io.github.bambino48.financecli.application.port.in.CategorySpending;
+import io.github.bambino48.financecli.application.port.in.FinancialDashboard.CurrencyBalance;
 import io.github.bambino48.financecli.application.port.in.ListAccountsQuery;
 import io.github.bambino48.financecli.application.port.in.SearchTransactionsQuery;
 import io.github.bambino48.financecli.application.port.in.TransactionEntryKind;
@@ -176,6 +181,83 @@ class PostgreSqlIntegrationIT {
         assertThat(spending.sumExpenses(
                         category, BudgetPeriod.monthly(YearMonth.of(2026, 3)), Currency.getInstance("EUR")))
                 .isEqualTo(Money.of("0", "EUR"));
+    }
+
+    @Test
+    void keepsExactPostgreSqlAggregatesBeyondBigintAndHandlesOverlappingPeriods() throws SQLException {
+        try (var connection = openConnection();
+                var statement = connection.createStatement()) {
+            statement.execute("""
+                    INSERT INTO accounts
+                        (id, display_name, normalized_name, currency_code, currency_fraction_digits, balance_minor)
+                    VALUES ('74000000-0000-0000-0000-000000000011', 'ZZZ Aggregate One', 'zzz aggregate one',
+                            'BHD', 3, 9223372036854775807),
+                           ('74000000-0000-0000-0000-000000000012', 'ZZZ Aggregate Two', 'zzz aggregate two',
+                            'BHD', 3, 9223372036854775807);
+                    INSERT INTO categories (id, display_name, normalized_name, category_type)
+                    VALUES ('74000000-0000-0000-0000-000000000021', 'Aggregate Pay', 'aggregate pay', 'INCOME'),
+                           ('74000000-0000-0000-0000-000000000022', 'Aggregate Z Supplies',
+                            'aggregate z supplies', 'EXPENSE'),
+                           ('74000000-0000-0000-0000-000000000023', 'Aggregate A Supplies',
+                            'aggregate a supplies', 'EXPENSE');
+                    INSERT INTO external_transactions
+                        (id, account_id, category_id, transaction_kind, amount_minor,
+                         currency_code, currency_fraction_digits, occurred_on, recorded_at)
+                    SELECT sample.id::uuid, account.id, category.id, category.category_type, sample.amount,
+                           account.currency_code, account.currency_fraction_digits, sample.day::date,
+                           TIMESTAMPTZ '2040-03-01 00:00:00+00'
+                    FROM (VALUES ('74000000-0000-0000-0000-000000000031', 11, 21,
+                                  9223372036854775807, '2040-02-28'),
+                                 ('74000000-0000-0000-0000-000000000032', 12, 21,
+                                  9223372036854775807, '2040-02-29'),
+                                 ('74000000-0000-0000-0000-000000000033', 11, 22,
+                                  9223372036854775807, '2040-02-28'),
+                                 ('74000000-0000-0000-0000-000000000034', 12, 22,
+                                  9223372036854775807, '2040-02-29'),
+                                 ('74000000-0000-0000-0000-000000000035', 11, 23, 1, '2040-03-01'))
+                        AS sample(id, acct, cat, amount, day)
+                    JOIN accounts account ON account.id =
+                        ('74000000-0000-0000-0000-0000000000' || sample.acct)::uuid
+                    JOIN categories category ON category.id =
+                        ('74000000-0000-0000-0000-0000000000' || sample.cat)::uuid;
+                    """);
+        }
+        var source = dataSource();
+        var cashFlow = new PostgreSqlCashFlow(source);
+        var first = LocalDate.of(2040, 2, 28);
+        var leapDay = first.plusDays(1);
+        var last = leapDay.plusDays(1);
+        var baseline = new CashFlowQuery(first, leapDay);
+        var comparison = new CashFlowQuery(leapDay, last);
+        var empty = new CashFlowQuery(last.plusDays(1), last.plusDays(1));
+        var large = Money.of("18446744073709551.614", "BHD");
+        var baselineTotals = new CashFlowTotals(large, large);
+        var comparisonTotals =
+                new CashFlowTotals(Money.of("9223372036854775.807", "BHD"), Money.of("9223372036854775.808", "BHD"));
+        var zero = Money.of("0", "BHD");
+        var zeroTotals = new CashFlowTotals(zero, zero);
+
+        assertThat(cashFlow.read(baseline)).containsExactly(baselineTotals);
+        assertThat(cashFlow.compare(baseline, comparison)).singleElement().satisfies(result -> {
+            assertThat(result).isEqualTo(new CashFlowComparison(baselineTotals, comparisonTotals));
+            assertThat(result.change().net()).isEqualTo(Money.of("-0.001", "BHD"));
+        });
+        assertThat(cashFlow.compare(baseline, empty))
+                .containsExactly(new CashFlowComparison(baselineTotals, zeroTotals));
+        assertThat(cashFlow.compare(empty, baseline))
+                .containsExactly(new CashFlowComparison(zeroTotals, baselineTotals));
+        assertThat(cashFlow.compare(empty, empty)).isEmpty();
+        assertThat(new PostgreSqlCategorySpending(source).read(new CashFlowQuery(first, last)))
+                .containsExactly(
+                        new CategorySpending("Aggregate Z Supplies", large),
+                        new CategorySpending("Aggregate A Supplies", Money.of("0.001", "BHD")));
+        assertThat(new PostgreSqlFinancialDashboard(source).read().balances()).contains(new CurrencyBalance(large, 2));
+        assertThat(new PostgreSqlBudgetSpendingRepository(source)
+                        .sumExpenses(
+                                CategoryId.from("74000000-0000-0000-0000-000000000022"),
+                                new BudgetPeriod(first, last),
+                                Currency.getInstance("BHD")))
+                .isEqualTo(large);
     }
 
     @Test
