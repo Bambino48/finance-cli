@@ -287,4 +287,5 @@ The savings follow-up added migration V003 and CLI workflows for creating goals,
 reading contribution history and checking progress.
 The recurrence follow-up added migration V004 and CLI workflows for creating, listing and running persisted rules.
 The initialization follow-up added `init` to apply pending PostgreSQL migrations and validate Flyway history from the CLI.
-The second audit reviewed the corrected CLI and distribution. Release version confirmation and publication authorization remain pending.
+The second audit reviewed the corrected CLI and distribution. Version 0.1.0 was approved for a
+local build. Publication authorization remains pending.

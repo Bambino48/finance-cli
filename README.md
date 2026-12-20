@@ -8,15 +8,15 @@ FinanceCLI is a secure, extensible command-line application for managing persona
 ## Run the CLI
 
 To build the local distribution, run the Maven Wrapper with `clean verify`. Extract the resulting
-`target/finance-cli-0.1.0-SNAPSHOT-distribution.zip` and follow the included README.
+`target/finance-cli-0.1.0-distribution.zip` and follow the included README.
 
 With Java 25, build and run the executable JAR from PowerShell:
 
 ```powershell
 .\mvnw.cmd --batch-mode clean verify
-java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar --help
-java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar --version
-java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar --no-color help transaction search
+java -jar target/finance-cli-0.1.0-cli.jar --help
+java -jar target/finance-cli-0.1.0-cli.jar --version
+java -jar target/finance-cli-0.1.0-cli.jar --no-color help transaction search
 ```
 
 These commands require no PostgreSQL connection or credentials.
@@ -32,11 +32,11 @@ have the database administrator create the schema and assign ownership to the mi
 Re-run `init` when upgrading FinanceCLI.
 
 ```powershell
-java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar init
-java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar account create --name Cash --currency XOF
-java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar account list --limit 20 --offset 0
-java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar account balance --name cash
-java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar category create --name Transport --type EXPENSE
+java -jar target/finance-cli-0.1.0-cli.jar init
+java -jar target/finance-cli-0.1.0-cli.jar account create --name Cash --currency XOF
+java -jar target/finance-cli-0.1.0-cli.jar account list --limit 20 --offset 0
+java -jar target/finance-cli-0.1.0-cli.jar account balance --name cash
+java -jar target/finance-cli-0.1.0-cli.jar category create --name Transport --type EXPENSE
 ```
 
 Category creation uses the same PostgreSQL configuration as account operations. Choose `INCOME` or `EXPENSE` explicitly. Names are unique within each type after normalization.
@@ -44,9 +44,9 @@ Category creation uses the same PostgreSQL configuration as account operations. 
 Create the account and matching categories before recording transactions:
 
 ```powershell
-java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar category create --name Salary --type INCOME
-java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar income add --account Cash --category Salary --amount 250000 --currency XOF
-java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar expense add --account Cash --category Transport --amount 2500 --currency XOF
+java -jar target/finance-cli-0.1.0-cli.jar category create --name Salary --type INCOME
+java -jar target/finance-cli-0.1.0-cli.jar income add --account Cash --category Salary --amount 250000 --currency XOF
+java -jar target/finance-cli-0.1.0-cli.jar expense add --account Cash --category Transport --amount 2500 --currency XOF
 ```
 
 Both commands print the transaction ID. Use `--date YYYY-MM-DD` to supply the financial date or omit it to use today's date in UTC. Use `--description` to add a note.
@@ -54,7 +54,7 @@ Both commands print the transaction ID. Use `--date YYYY-MM-DD` to supply the fi
 With two existing accounts in the same currency, transfer funds by name:
 
 ```powershell
-java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar transfer --from Cash --to Wallet --amount 500 --currency XOF
+java -jar target/finance-cli-0.1.0-cli.jar transfer --from Cash --to Wallet --amount 500 --currency XOF
 ```
 
 The command prints the transfer ID and accepts the same optional date and description.
@@ -62,8 +62,8 @@ The command prints the transfer ID and accepts the same optional date and descri
 Read the latest transactions for an account or filter the history:
 
 ```powershell
-java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar transaction list --account Cash
-java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar transaction search --account Cash --category Transport --kind EXPENSE
+java -jar target/finance-cli-0.1.0-cli.jar transaction list --account Cash
+java -jar target/finance-cli-0.1.0-cli.jar transaction search --account Cash --category Transport --kind EXPENSE
 ```
 
 Both commands accept inclusive `--from` and `--to` dates, `--kind`, `--category`, `--limit`, and `--offset`.
@@ -84,9 +84,9 @@ Amount ties use the newest date and audit timestamp first. Identifier and entry 
 ## Monthly budgets
 
 ```powershell
-java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar budget create --category Transport --amount 50000 --period monthly --month 2026-01
-java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar budget list
-java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar budget status
+java -jar target/finance-cli-0.1.0-cli.jar budget create --category Transport --amount 50000 --period monthly --month 2026-01
+java -jar target/finance-cli-0.1.0-cli.jar budget list
+java -jar target/finance-cli-0.1.0-cli.jar budget status
 ```
 
 Create the expense category first and apply PostgreSQL migration `V002` using the distribution guide.
@@ -98,10 +98,10 @@ and month. It shows an overspending amount only when spending exceeds the limit.
 ## Savings goals
 
 ```powershell
-java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar savings create --name Laptop --target 350000 --currency XOF
-java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar savings contribute --goal <goal-id> --amount 25000
-java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar savings contributions --goal <goal-id>
-java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar savings status
+java -jar target/finance-cli-0.1.0-cli.jar savings create --name Laptop --target 350000 --currency XOF
+java -jar target/finance-cli-0.1.0-cli.jar savings contribute --goal <goal-id> --amount 25000
+java -jar target/finance-cli-0.1.0-cli.jar savings contributions --goal <goal-id>
+java -jar target/finance-cli-0.1.0-cli.jar savings status
 ```
 
 Apply PostgreSQL migration `V003` first. Use the UUID returned by `savings create` when recording
@@ -113,9 +113,9 @@ was reached. Both history and status accept `--offset` and `--limit`.
 ## Recurring transactions
 
 ```powershell
-java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar recurring create --account Cash --category Salary --kind INCOME --amount 1000 --start 2026-01-31 --frequency MONTHLY
-java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar recurring list
-java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar recurring run --rule <rule-id> --through 2026-03-31
+java -jar target/finance-cli-0.1.0-cli.jar recurring create --account Cash --category Salary --kind INCOME --amount 1000 --start 2026-01-31 --frequency MONTHLY
+java -jar target/finance-cli-0.1.0-cli.jar recurring list
+java -jar target/finance-cli-0.1.0-cli.jar recurring run --rule <rule-id> --through 2026-03-31
 ```
 
 Apply PostgreSQL migration `V004` first. Rules inherit the account currency, use a category matching
@@ -127,12 +127,12 @@ stops partway, earlier committed occurrences survive and can be safely replayed.
 
 ## Financial dashboard
 
-Use `java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar dashboard` for a snapshot of account counts and total balances by currency. It includes all accounts and keeps currencies separate.
+Use `java -jar target/finance-cli-0.1.0-cli.jar dashboard` for a snapshot of account counts and total balances by currency. It includes all accounts and keeps currencies separate.
 
 ## Cash flow
 
 ```powershell
-java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar cash-flow --from 2026-01-01 --to 2026-01-31
+java -jar target/finance-cli-0.1.0-cli.jar cash-flow --from 2026-01-01 --to 2026-01-31
 ```
 
 The report groups posted income, expenses and net flow by currency. Both financial dates are inclusive.
@@ -141,7 +141,7 @@ Opening balances and internal transfers are excluded.
 ## Monthly financial report
 
 ```powershell
-java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar report monthly --month 2026-01
+java -jar target/finance-cli-0.1.0-cli.jar report monthly --month 2026-01
 ```
 
 The report covers the full calendar month, including the first and last day. It shows posted income,
@@ -150,7 +150,7 @@ expenses and net flow separately for each currency, with the same exclusions as 
 ## Annual financial report
 
 ```powershell
-java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar report annual --year 2026
+java -jar target/finance-cli-0.1.0-cli.jar report annual --year 2026
 ```
 
 The report aggregates posted income, expenses and net flow by currency from January 1 through
@@ -159,7 +159,7 @@ December 31, inclusive. Opening balances and internal transfers are excluded.
 ## Expenses by category
 
 ```powershell
-java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar report expenses-by-category --from 2026-01-01 --to 2026-01-31
+java -jar target/finance-cli-0.1.0-cli.jar report expenses-by-category --from 2026-01-01 --to 2026-01-31
 ```
 
 Both financial dates are inclusive. For each currency, the report lists categories with posted expenses
@@ -168,7 +168,7 @@ across accounts, ordered by highest expense total first. It excludes income and 
 ## Compare financial periods
 
 ```powershell
-java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar report compare --baseline-from 2026-01-01 --baseline-to 2026-01-31 --from 2026-02-01 --to 2026-02-28
+java -jar target/finance-cli-0.1.0-cli.jar report compare --baseline-from 2026-01-01 --baseline-to 2026-01-31 --from 2026-02-01 --to 2026-02-28
 ```
 
 The report shows posted income, expenses and net flow for each period, plus the comparison amount
@@ -179,7 +179,7 @@ internal transfers are excluded.
 ## Cash flow forecast
 
 ```powershell
-java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar report forecast --baseline-from 2026-01-01 --baseline-to 2026-01-31 --from 2026-02-01 --to 2026-02-28
+java -jar target/finance-cli-0.1.0-cli.jar report forecast --baseline-from 2026-01-01 --baseline-to 2026-01-31 --from 2026-02-01 --to 2026-02-28
 ```
 
 The forecast uses posted income and expenses from the baseline only. It multiplies each baseline
@@ -194,7 +194,7 @@ internal transfers and unposted recurring transactions are excluded.
 Create an `exports` directory that you control and choose a new filename.
 
 ```powershell
-java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar export --format csv --account Cash --output exports/cash.csv
+java -jar target/finance-cli-0.1.0-cli.jar export --format csv --account Cash --output exports/cash.csv
 ```
 
 The UTF-8 file uses RFC 4180 quoting and contains the selected account's transaction history,
@@ -207,7 +207,7 @@ ACLs. It publishes the completed file with owner-only permissions and refuses to
 ## JSON export
 
 ```powershell
-java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar export --format json --account Cash --output exports/cash.json
+java -jar target/finance-cli-0.1.0-cli.jar export --format json --account Cash --output exports/cash.json
 ```
 
 The UTF-8 file contains an array of transaction objects with the same fields and filters as the CSV

@@ -1,6 +1,6 @@
 # FinanceCLI 0.1.0 — draft release notes
 
-Proposed version: `0.1.0`. The verified local candidate retains `0.1.0-SNAPSHOT` until the release version and publication are authorized.
+The approved release version is `0.1.0`. These notes are prepared for publication once authorized.
 
 FinanceCLI is a Java 25 command-line application for managing personal finances in a local PostgreSQL database.
 
@@ -21,4 +21,4 @@ Recurring batches run on demand. Exports require a directory on a filesystem tha
 
 ## Publication attachments
 
-Attach the versioned distribution ZIP and its matching SHA-256 sidecar after rebuilding and verifying the approved release version. Use [the milestone audit](milestone-03-readiness.md) as the release checklist.
+Attach `finance-cli-0.1.0-distribution.zip` and `finance-cli-0.1.0-distribution.zip.sha256`. Use [the milestone audit](milestone-03-readiness.md) as the release checklist.

@@ -6,7 +6,7 @@
 
   <groupId>io.github.bambino48</groupId>
   <artifactId>finance-cli</artifactId>
-  <version>0.1.0-SNAPSHOT</version>
+  <version>0.1.0</version>
   <name>FinanceCLI</name>
   <description>A secure, extensible command-line personal finance management application built with Java.</description>
   <url>https://github.com/Bambino48/finance-cli</url>

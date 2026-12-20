@@ -1,8 +1,8 @@
 # Milestone 03 release readiness
 
-The second audit covers the corrected local candidate. The previously identified budget, savings,
-recurrence and initialization gaps are closed for the milestone workflows. The local candidate
-remains a snapshot pending release version confirmation and publication authorization.
+The second audit covers the corrected milestone workflows. The previously identified budget, savings,
+recurrence and initialization gaps are closed. Version `0.1.0` was approved for a local build.
+Authorization to create the tag, push and publish remains pending.
 
 | Area | Verified scope | Gap |
 | --- | --- | --- |
@@ -14,7 +14,7 @@ remains a snapshot pending release version confirmation and publication authoriz
 | Regression tests (74) | Exact arithmetic, sums beyond BIGINT, date boundaries, currency separation and forecast rounding | Hosted CI currently runs the default Maven profile, without PostgreSQL integration |
 | Distribution (75) | Executable JAR, CLI `init` with Flyway validation, license and milestone guide | PostgreSQL database and login role are provisioned separately |
 
-## Candidate validation
+## Prior snapshot validation
 
 - Rebuilt the candidate from `dfb5733` using `mvnw.cmd --batch-mode clean verify -Pintegration`
   on Windows, Java 25 and PostgreSQL 17.11. All 266 unit tests and 21 PostgreSQL integration tests
@@ -29,11 +29,22 @@ remains a snapshot pending release version confirmation and publication authoriz
 - The local snapshot archive and SHA-256 sidecar are in `target/`. The verified snapshot digest is
   `2a48c8621bedddc8be4e7653a7cbb16364783511aafc2cac6943335574efee22`.
 
-## Release gate
+## Version 0.1.0 local validation
 
-1. Confirm the proposed `0.1.0` release version and accept the scope of local validation. Hosted CI currently runs the default Maven profile.
-2. Build and verify the approved version on Java 25 with the PostgreSQL integration profile.
-3. Test the extracted versioned JAR and generate a fresh SHA-256 sidecar for the final ZIP.
-4. Use the [draft release notes](milestone-03-release-draft.md) and obtain explicit authorization before creating the release tag, pushing or publishing the ZIP and checksum.
+- `mvnw.cmd --batch-mode clean verify -Pintegration` passed with Java 25 and PostgreSQL 17.11.
+  All 266 unit tests and 21 PostgreSQL integration tests passed, along with the coverage,
+  formatting and style checks.
+- The versioned ZIP contains the executable JAR, guide and license. The extracted JAR matches
+  the tested JAR by SHA-256 and reports `FinanceCLI 0.1.0`. On a second empty PostgreSQL database
+  it passed initialization and replay, budget and savings checks, idempotent recurrence,
+  reporting, balance verification and CSV/JSON exports.
+- `finance-cli-0.1.0-distribution.zip` and its SHA-256 sidecar are under `target/`.
+  SHA-256: `42da28c4aa8d1c28ee2a313f83660ba9e59fe0e69756c7d192adccbe50ecf348`.
+
+## Version 0.1.0 publication checklist
+
+Use the [draft release notes](milestone-03-release-draft.md) and obtain explicit authorization before
+creating the release tag, pushing or publishing the ZIP and checksum. Hosted CI currently runs
+the default Maven profile. PostgreSQL validation was performed locally.
 
 The local validation covers Windows and PostgreSQL. It does not certify spreadsheet behavior across applications, hardened endpoint configurations or the full dependency supply chain.
