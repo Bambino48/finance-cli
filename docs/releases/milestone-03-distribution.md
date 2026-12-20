@@ -2,7 +2,7 @@
 
 This snapshot includes the Java CLI and its PostgreSQL adapters. The archive contains the executable `finance-cli.jar`, this guide, and the project license. Dependency notices and licenses are retained inside the JAR.
 
-The CLI provides monthly budgets, savings goals, financial reports and transaction exports. Recurring rules have domain and application implementations. Managing recurring rules across CLI invocations remains pending.
+The CLI provides monthly budgets, savings goals, recurring transaction rules, financial reports and transaction exports.
 
 ## Start
 
@@ -28,6 +28,7 @@ new PostgreSqlMigrationManager(url, env.get("FINANCECLI_DB_USER"), env.get("FINA
 The migration manager verifies Flyway history. Use the migration path above while the CLI `init` command remains pending.
 Run the same procedure on existing installations to apply V002 before using budget commands.
 Apply V003 before using savings commands.
+Apply V004 before using recurring commands.
 
 ```text
 java -jar finance-cli.jar account create --name Cash --currency XOF
@@ -55,6 +56,15 @@ java -jar finance-cli.jar savings status
 ```
 
 Replace `<goal-id>` with the identifier returned by `savings create`. Contributions track progress independently of account balances.
+
+```text
+java -jar finance-cli.jar recurring create --account Cash --category Salary --kind INCOME --amount 1000 --start 2026-01-31 --frequency MONTHLY
+java -jar finance-cli.jar recurring list
+java -jar finance-cli.jar recurring run --rule <rule-id> --through 2026-03-31
+```
+
+Replace `<rule-id>` with the identifier returned by `recurring create`. Run a rule explicitly to post
+scheduled occurrences. Continue a bounded batch with the reported `--from-index`, or replay it safely.
 
 ```text
 java -jar finance-cli.jar dashboard

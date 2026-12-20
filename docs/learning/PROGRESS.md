@@ -285,3 +285,4 @@ remains open pending the documented CLI and persistence gaps or approval of a na
 The first follow-up added PostgreSQL migration V002 and monthly budget creation, listing and status in the CLI.
 The savings follow-up added migration V003 and CLI workflows for creating goals, recording contributions,
 reading contribution history and checking progress.
+The recurrence follow-up added migration V004 and CLI workflows for creating, listing and running persisted rules.

@@ -127,7 +127,7 @@ class PostgreSqlIntegrationIT {
     static void migrateSchemaAndVerifyChecksums() {
         PostgreSqlMigrationManager migrations = new PostgreSqlMigrationManager(JDBC_URL, USERNAME, PASSWORD);
 
-        assertThat(migrations.migrateAndValidate()).isEqualTo(3);
+        assertThat(migrations.migrateAndValidate()).isEqualTo(4);
         assertThat(migrations.migrateAndValidate()).isZero();
     }
 
@@ -673,6 +673,60 @@ class PostgreSqlIntegrationIT {
     }
 
     @Test
+    void packagedCliPersistsRecurringRulesAndResumesWithoutDoublePosting(@TempDir Path directory) throws Exception {
+        var jar = new CliJarProcess(directory);
+        var db = cliDatabaseConfiguration();
+        jar.run(db, "account", "create", "--name", "ZZZ Schedule Cash", "--currency", "JOD")
+                .success();
+        jar.run(db, "category", "create", "--name", "Schedule Pay", "--type", "INCOME")
+                .success();
+        var id = jar.run(
+                        db,
+                        "recurring",
+                        "create",
+                        "--account",
+                        "ZZZ Schedule Cash",
+                        "--category",
+                        "Schedule Pay",
+                        "--kind",
+                        "INCOME",
+                        "--amount",
+                        "1.125",
+                        "--start",
+                        "2044-01-31",
+                        "--frequency",
+                        "MONTHLY",
+                        "--description",
+                        "Scheduled salary")
+                .success();
+        assertThat(jar.run(db, "account", "balance", "--name", "ZZZ Schedule Cash")
+                        .success())
+                .isEqualTo("0.000 JOD");
+        assertThat(jar.run(db, "recurring", "list").success()).contains(id, "Schedule Pay", "JOD\t1.125\t2044-01-31");
+        assertThat(jar.run(db, "recurring", "run", "--rule", id, "--through", "2044-03-31", "--limit", "2")
+                        .success()
+                        .lines())
+                .containsExactly("Recorded: 2", "Already posted: 0", "Next index: 2");
+        assertThat(jar.run(db, "recurring", "run", "--rule", id, "--through", "2044-03-31", "--from-index", "2")
+                        .success()
+                        .lines())
+                .containsExactly("Recorded: 1", "Already posted: 0", "Next index: 3");
+        assertThat(jar.run(db, "recurring", "run", "--rule", id, "--through", "2044-03-31")
+                        .success()
+                        .lines())
+                .containsExactly("Recorded: 0", "Already posted: 3", "Next index: 3");
+        assertThat(jar.run(db, "account", "balance", "--name", "ZZZ Schedule Cash")
+                        .success())
+                .isEqualTo("3.375 JOD");
+        assertThat(jar.run(db, "transaction", "list", "--account", "ZZZ Schedule Cash")
+                        .success()
+                        .lines())
+                .hasSize(3)
+                .allMatch(row -> row.endsWith("Scheduled salary"))
+                .anyMatch(row -> row.contains("\t2044-02-29\tINCOME\t1.125 JOD"));
+    }
+
+    @Test
     void packagedCliSeparatesHelpAndRedactedDiagnostics(@TempDir Path directory) throws Exception {
         CliJarProcess jar = new CliJarProcess(directory);
         assertThat(jar.run(Map.of(), "help", "export").success())
@@ -723,10 +777,10 @@ class PostgreSqlIntegrationIT {
                         + "WHERE table_schema = 'financecli' "
                         + "AND table_name IN ('accounts', 'categories', 'external_transactions', "
                         + "'transfers', 'budgets', 'savings_goals', "
-                        + "'savings_contributions', 'flyway_schema_history')");
+                        + "'savings_contributions', 'recurring_rules', 'flyway_schema_history')");
                 ResultSet tableResult = tables.executeQuery()) {
             assertThat(tableResult.next()).isTrue();
-            assertThat(tableResult.getInt(1)).isEqualTo(8);
+            assertThat(tableResult.getInt(1)).isEqualTo(9);
         }
 
         try (Connection connection = openConnection();
@@ -753,7 +807,8 @@ class PostgreSqlIntegrationIT {
                           AND constraint_definition.conrelid IN (
                               'accounts'::regclass, 'categories'::regclass,
                               'external_transactions'::regclass, 'transfers'::regclass, 'budgets'::regclass,
-                              'savings_goals'::regclass, 'savings_contributions'::regclass)
+                              'savings_goals'::regclass, 'savings_contributions'::regclass,
+                              'recurring_rules'::regclass)
                           AND constraint_definition.convalidated
                         GROUP BY contype
                         """);
@@ -762,7 +817,7 @@ class PostgreSqlIntegrationIT {
             while (constraintResult.next()) {
                 counts.put(constraintResult.getString(1), constraintResult.getInt(2));
             }
-            assertThat(counts).containsExactlyInAnyOrderEntriesOf(Map.of("p", 7, "u", 6, "f", 6, "c", 29));
+            assertThat(counts).containsExactlyInAnyOrderEntriesOf(Map.of("p", 8, "u", 6, "f", 8, "c", 32));
         }
 
         try (Connection connection = openConnection();

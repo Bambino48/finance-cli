@@ -36,6 +36,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Savings goals and dated contributions with exact collected and remaining amounts.
 - PostgreSQL persistence and CLI commands for savings goals, dated contributions and progress.
 - Calendar-anchored recurrence scheduling and idempotent PostgreSQL posting of due transactions.
+- PostgreSQL rule persistence and CLI commands to create, list and run bounded batches for recurring transactions.
 - CLI dashboard, cash flow, monthly and annual reports, category spending, period comparisons and deterministic forecasts.
 - Private CSV and JSON exports for account history, with inclusive date filters and a 10,000-entry limit.
 - Regression tests for aggregates beyond BIGINT, overlapping periods and exact forecast rounding.

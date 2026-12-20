@@ -103,6 +103,21 @@ and track progress independently of account balances. Each successful contributi
 a new entry. The status shows collected and remaining amounts, the percentage and whether the goal
 was reached. Both history and status accept `--offset` and `--limit`.
 
+## Recurring transactions
+
+```powershell
+java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar recurring create --account Cash --category Salary --kind INCOME --amount 1000 --start 2026-01-31 --frequency MONTHLY
+java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar recurring list
+java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar recurring run --rule <rule-id> --through 2026-03-31
+```
+
+Apply PostgreSQL migration `V004` first. Rules inherit the account currency, use a category matching
+their kind, and support `WEEKLY`, `MONTHLY` and `YEARLY` frequencies. Creating a rule only stores
+its definition. Run it explicitly to post occurrences through the given date, inclusive. Each run
+processes at most `--limit` occurrences (50 by default, up to 200). Pass the reported next index
+as `--from-index` for later batches. Replaying a batch skips occurrences already posted. If posting
+stops partway, earlier committed occurrences survive and can be safely replayed.
+
 ## Financial dashboard
 
 Use `java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar dashboard` for a snapshot of account counts and total balances by currency. It includes all accounts and keeps currencies separate.
