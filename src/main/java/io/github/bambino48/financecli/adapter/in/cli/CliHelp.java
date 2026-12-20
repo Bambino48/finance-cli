@@ -31,6 +31,10 @@ final class CliHelp implements Callable<Integer> {
         example(root, "report monthly", "--month 2026-01");
         example(root, "report annual", "--year 2026");
         example(root, "report expenses-by-category", "--from 2026-01-01 --to 2026-01-31");
+        example(
+                root,
+                "report compare",
+                "--baseline-from 2026-01-01 --baseline-to 2026-01-31 --from 2026-02-01 --to 2026-02-28");
         example(root, "account create", "--name Cash --currency XOF");
         example(root, "account list", "--limit 20 --offset 0");
         example(root, "account balance", "--name Cash");

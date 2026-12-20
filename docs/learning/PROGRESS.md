@@ -6,11 +6,11 @@
 |---|---|
 | Current version | Version 3 — Budgets, savings and reports |
 | Current phase | Financial reporting |
-| Current activity | Activity 70 — Period comparison |
+| Current activity | Activity 71 — Deterministic financial forecasting |
 | Current branch | `main` |
-| Validated activities | Activities 01–07, 11–34 and 36–69 locally |
-| Completed activities | 01–07, 11–34 and 36–69, excluding publication for activity 55 |
-| Global reference progress | 65/120 after this commit; milestone publication remains pending |
+| Validated activities | Activities 01–07, 11–34 and 36–70 locally |
+| Completed activities | 01–07, 11–34 and 36–70, excluding publication for activity 55 |
+| Global reference progress | 66/120 after this commit; milestone publication remains pending |
 | Available features | Executable CLI, PostgreSQL persistence, account and category management, income, expenses, transfers and transaction history |
 
 ## Completed work
@@ -269,4 +269,6 @@ Activity 68 added annual financial reporting with exact cash flow totals by curr
 
 Activity 69 added an expense report that ranks category totals within each currency for an inclusive date range.
 
-Activity 70: compare financial periods.
+Activity 70 added a financial period comparison for income, expenses and net flow by currency.
+
+Activity 71: implement deterministic financial forecasts.

@@ -114,6 +114,17 @@ java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar report expenses-by-category 
 Both financial dates are inclusive. For each currency, the report lists categories with posted expenses
 across accounts, ordered by highest expense total first. It excludes income and internal transfers.
 
+## Compare financial periods
+
+```powershell
+java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar report compare --baseline-from 2026-01-01 --baseline-to 2026-01-31 --from 2026-02-01 --to 2026-02-28
+```
+
+The report shows posted income, expenses and net flow for each period, plus the comparison amount
+minus the baseline amount. All dates are inclusive. Periods can differ in length or overlap. A
+currency that occurs in only one period has zero totals in the other. Opening balances and
+internal transfers are excluded.
+
 ## Exit codes
 
 

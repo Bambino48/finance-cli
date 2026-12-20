@@ -417,6 +417,30 @@ class PostgreSqlIntegrationIT {
         assertThat(jar.run(db, "report", "expenses-by-category", "--from", "2031-01-03", "--to", "2031-01-03")
                         .success())
                 .contains("No expenses in this period.");
+        assertThat(jar.run(
+                                db,
+                                "report",
+                                "compare",
+                                "--baseline-from",
+                                "2031-12-31",
+                                "--baseline-to",
+                                "2031-12-31",
+                                "--from",
+                                "2031-01-01",
+                                "--to",
+                                "2031-01-31")
+                        .success()
+                        .lines())
+                .containsExactly(
+                        "Baseline: 2031-12-31 to 2031-12-31",
+                        "Comparison: 2031-01-01 to 2031-01-31",
+                        "Currency\tMetric\tBaseline\tComparison\tChange",
+                        "KWD\tIncome\t0.000\t5.125\t5.125",
+                        "KWD\tExpenses\t0.000\t1.125\t1.125",
+                        "KWD\tNet\t0.000\t4.000\t4.000",
+                        "XOF\tIncome\t0\t1000\t1000",
+                        "XOF\tExpenses\t50\t125\t75",
+                        "XOF\tNet\t-50\t875\t925");
     }
 
     @Test
