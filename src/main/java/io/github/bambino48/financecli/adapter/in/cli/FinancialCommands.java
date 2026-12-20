@@ -12,6 +12,7 @@ final class FinancialCommands {
     static void register(CommandLine root) {
         root.addSubcommand("init", pending("Initialize financial storage (not yet available)."));
         root.addSubcommand("dashboard", new DashboardCliCommand());
+        root.addSubcommand("cash-flow", new CashFlowCliCommand());
         root.addSubcommand(
                 "account",
                 group("Manage accounts and balances.")

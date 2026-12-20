@@ -27,6 +27,7 @@ final class CliHelp implements Callable<Integer> {
                         "Account and transaction operations use a configured local PostgreSQL database.",
                         "Exit codes: 0 success, 1 operation refused, 2 invalid arguments, 3 technical failure.");
         example(root, "dashboard", "");
+        example(root, "cash-flow", "--from 2026-01-01 --to 2026-01-31");
         example(root, "account create", "--name Cash --currency XOF");
         example(root, "account list", "--limit 20 --offset 0");
         example(root, "account balance", "--name Cash");

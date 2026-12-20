@@ -25,6 +25,11 @@ public final class MinorUnitMoneyCodec {
 
     /** Reconstructs canonical money after verifying the stored currency metadata. */
     public Money decode(long minorUnits, Currency currency, int storedFractionDigits) {
+        return decodeAggregate(BigDecimal.valueOf(minorUnits), currency, storedFractionDigits);
+    }
+
+    /** Decodes a sum of stored minor units that can exceed the range of one stored amount. */
+    public Money decodeAggregate(BigDecimal minorUnits, Currency currency, int storedFractionDigits) {
         Objects.requireNonNull(currency, "currency must not be null");
         int expectedFractionDigits = currency.getDefaultFractionDigits();
         if (storedFractionDigits < 0
@@ -32,6 +37,6 @@ public final class MinorUnitMoneyCodec {
                 || storedFractionDigits != expectedFractionDigits) {
             throw new StoredCurrencyMetadataException(currency, storedFractionDigits, expectedFractionDigits);
         }
-        return new Money(BigDecimal.valueOf(minorUnits, storedFractionDigits), currency);
+        return new Money(minorUnits.movePointLeft(storedFractionDigits), currency);
     }
 }

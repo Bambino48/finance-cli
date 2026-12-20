@@ -78,6 +78,15 @@ Amount ties use the newest date and audit timestamp first. Identifier and entry 
 
 Use `java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar dashboard` for a snapshot of account counts and total balances by currency. It includes all accounts and keeps currencies separate.
 
+## Cash flow
+
+```powershell
+java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar cash-flow --from 2026-01-01 --to 2026-01-31
+```
+
+The report groups posted income, expenses and net flow by currency. Both financial dates are inclusive.
+Opening balances and internal transfers are excluded.
+
 ## Exit codes
 
 

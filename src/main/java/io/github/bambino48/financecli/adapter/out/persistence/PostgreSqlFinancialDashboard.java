@@ -1,7 +1,6 @@
 package io.github.bambino48.financecli.adapter.out.persistence;
 
 import io.github.bambino48.financecli.adapter.out.persistence.exception.PersistenceAccessException;
-import io.github.bambino48.financecli.adapter.out.persistence.exception.StoredCurrencyMetadataException;
 import io.github.bambino48.financecli.application.port.in.FinancialDashboard;
 import io.github.bambino48.financecli.application.port.in.FinancialDashboard.CurrencyBalance;
 import io.github.bambino48.financecli.application.port.in.ReadFinancialDashboardUseCase;
@@ -22,6 +21,7 @@ public final class PostgreSqlFinancialDashboard implements ReadFinancialDashboar
             ORDER BY currency_code, currency_fraction_digits
             """;
     private final DataSource source;
+    private final MinorUnitMoneyCodec codec = new MinorUnitMoneyCodec();
 
     public PostgreSqlFinancialDashboard(DataSource source) {
         this.source = Objects.requireNonNull(source, "source must not be null");
@@ -37,11 +37,7 @@ public final class PostgreSqlFinancialDashboard implements ReadFinancialDashboar
                 Currency currency =
                         Currency.getInstance(rows.getString("currency_code").strip());
                 int scale = rows.getInt("currency_fraction_digits");
-                int expected = currency.getDefaultFractionDigits();
-                if (scale != expected) {
-                    throw new StoredCurrencyMetadataException(currency, scale, expected);
-                }
-                Money total = new Money(rows.getBigDecimal("total_minor").movePointLeft(scale), currency);
+                Money total = codec.decodeAggregate(rows.getBigDecimal("total_minor"), currency, scale);
                 balances.add(new CurrencyBalance(total, rows.getLong("account_count")));
             }
             return new FinancialDashboard(balances);

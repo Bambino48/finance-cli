@@ -203,7 +203,7 @@ class PostgreSqlIntegrationIT {
                         "--currency",
                         "XOF",
                         "--date",
-                        "2026-01-01")
+                        "2031-01-01")
                 .success();
         String expense = jar.run(
                         db,
@@ -218,7 +218,7 @@ class PostgreSqlIntegrationIT {
                         "--currency",
                         "XOF",
                         "--date",
-                        "2026-01-02")
+                        "2031-01-02")
                 .success();
         String transfer = jar.run(
                         db,
@@ -232,7 +232,7 @@ class PostgreSqlIntegrationIT {
                         "--currency",
                         "XOF",
                         "--date",
-                        "2026-01-03")
+                        "2031-01-03")
                 .success();
         jar.run(
                         db,
@@ -265,7 +265,9 @@ class PostgreSqlIntegrationIT {
                         "--amount",
                         "5.125",
                         "--currency",
-                        "KWD")
+                        "KWD",
+                        "--date",
+                        "2031-01-02")
                 .success();
         assertThat(jar.run(db, "dashboard")
                         .success()
@@ -275,6 +277,17 @@ class PostgreSqlIntegrationIT {
                         .toList())
                 .contains("Financial dashboard", "Currency Accounts Total balance", "KWD 1 5.125")
                 .anyMatch(line -> line.startsWith("XOF "));
+        assertThat(jar.run(db, "cash-flow", "--from", "2031-01-01", "--to", "2031-01-03")
+                        .success()
+                        .lines())
+                .containsExactly(
+                        "Cash flow: 2031-01-01 to 2031-01-03",
+                        "Currency\tIncome\tExpenses\tNet",
+                        "KWD\t5.125\t0.000\t5.125",
+                        "XOF\t1000\t100\t900");
+        assertThat(jar.run(db, "cash-flow", "--from", "2031-01-03", "--to", "2031-01-03")
+                        .success())
+                .contains("No external transactions");
         assertThat(jar.run(db, "transaction", "list", "--account", "ZZZ E2E Cash")
                         .success()
                         .lines()
@@ -283,7 +296,7 @@ class PostgreSqlIntegrationIT {
                 .containsExactly(transfer, expense, income);
         assertThat(jar.run(db, "transaction", "list", "--account", "ZZZ E2E Wallet")
                         .success())
-                .startsWith(transfer + "\t2026-01-03\tTRANSFER_IN\t250 XOF");
+                .startsWith(transfer + "\t2031-01-03\tTRANSFER_IN\t250 XOF");
         assertThat(jar.run(
                                 db,
                                 "transaction",
@@ -299,7 +312,7 @@ class PostgreSqlIntegrationIT {
                                 "--max-amount",
                                 "100")
                         .success())
-                .startsWith(expense + "\t2026-01-02\tEXPENSE\t100 XOF");
+                .startsWith(expense + "\t2031-01-02\tEXPENSE\t100 XOF");
         assertThat(jar.run(
                                 db,
                                 "transaction",
@@ -313,7 +326,7 @@ class PostgreSqlIntegrationIT {
                                 "--limit",
                                 "1")
                         .success())
-                .startsWith(transfer + "\t2026-01-03\tTRANSFER_OUT\t250 XOF");
+                .startsWith(transfer + "\t2031-01-03\tTRANSFER_OUT\t250 XOF");
     }
 
     @Test
