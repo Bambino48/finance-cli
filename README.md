@@ -105,6 +105,15 @@ java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar report annual --year 2026
 The report aggregates posted income, expenses and net flow by currency from January 1 through
 December 31, inclusive. Opening balances and internal transfers are excluded.
 
+## Expenses by category
+
+```powershell
+java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar report expenses-by-category --from 2026-01-01 --to 2026-01-31
+```
+
+Both financial dates are inclusive. For each currency, the report lists categories with posted expenses
+across accounts, ordered by highest expense total first. It excludes income and internal transfers.
+
 ## Exit codes
 
 

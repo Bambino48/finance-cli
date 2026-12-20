@@ -17,7 +17,8 @@ final class FinancialCommands {
                 "report",
                 group("View financial reports.")
                         .addSubcommand("monthly", new MonthlyReportCliCommand())
-                        .addSubcommand("annual", new AnnualReportCliCommand()));
+                        .addSubcommand("annual", new AnnualReportCliCommand())
+                        .addSubcommand("expenses-by-category", new CategorySpendingCliCommand()));
         root.addSubcommand(
                 "account",
                 group("Manage accounts and balances.")

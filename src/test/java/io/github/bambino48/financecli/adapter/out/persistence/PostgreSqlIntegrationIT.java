@@ -373,6 +373,50 @@ class PostgreSqlIntegrationIT {
                         "Currency\tIncome\tExpenses\tNet",
                         "KWD\t5.125\t0.000\t5.125",
                         "XOF\t1000\t150\t850");
+        jar.run(db, "category", "create", "--name", "E2E Transit", "--type", "EXPENSE")
+                .success();
+        jar.run(
+                        db,
+                        "expense",
+                        "add",
+                        "--account",
+                        "ZZZ E2E Cash",
+                        "--category",
+                        "E2E Transit",
+                        "--amount",
+                        "25",
+                        "--currency",
+                        "XOF",
+                        "--date",
+                        "2031-01-01")
+                .success();
+        jar.run(
+                        db,
+                        "expense",
+                        "add",
+                        "--account",
+                        "ZZZ E2E KWD",
+                        "--category",
+                        "E2E Food",
+                        "--amount",
+                        "1.125",
+                        "--currency",
+                        "KWD",
+                        "--date",
+                        "2031-01-02")
+                .success();
+        assertThat(jar.run(db, "report", "expenses-by-category", "--from", "2031-01-01", "--to", "2031-12-31")
+                        .success()
+                        .lines())
+                .containsExactly(
+                        "Expenses by category: 2031-01-01 to 2031-12-31",
+                        "Currency\tCategory\tExpenses",
+                        "KWD\tE2E Food\t1.125",
+                        "XOF\tE2E Food\t150",
+                        "XOF\tE2E Transit\t25");
+        assertThat(jar.run(db, "report", "expenses-by-category", "--from", "2031-01-03", "--to", "2031-01-03")
+                        .success())
+                .contains("No expenses in this period.");
     }
 
     @Test

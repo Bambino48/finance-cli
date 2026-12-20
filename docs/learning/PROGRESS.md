@@ -6,11 +6,11 @@
 |---|---|
 | Current version | Version 3 — Budgets, savings and reports |
 | Current phase | Financial reporting |
-| Current activity | Activity 69 — Expense analysis by category |
+| Current activity | Activity 70 — Period comparison |
 | Current branch | `main` |
-| Validated activities | Activities 01–07, 11–34 and 36–68 locally |
-| Completed activities | 01–07, 11–34 and 36–68, excluding publication for activity 55 |
-| Global reference progress | 64/120 after this commit; milestone publication remains pending |
+| Validated activities | Activities 01–07, 11–34 and 36–69 locally |
+| Completed activities | 01–07, 11–34 and 36–69, excluding publication for activity 55 |
+| Global reference progress | 65/120 after this commit; milestone publication remains pending |
 | Available features | Executable CLI, PostgreSQL persistence, account and category management, income, expenses, transfers and transaction history |
 
 ## Completed work
@@ -267,4 +267,6 @@ Activity 67 added the monthly financial report with exact cash flow totals by cu
 
 Activity 68 added annual financial reporting with exact cash flow totals by currency for a full calendar year.
 
-Activity 69: analyze expenses by category.
+Activity 69 added an expense report that ranks category totals within each currency for an inclusive date range.
+
+Activity 70: compare financial periods.
