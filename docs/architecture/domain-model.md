@@ -2,7 +2,9 @@
 
 ## Model boundary
 
-The initial model covers the core financial concepts. Version 3 adds budgets and savings goals. Recurrence, exchange rates, ledger entries and backup metadata remain deferred.
+The initial model covers the core financial concepts. Version 3 adds budgets, savings goals and recurrence rules. Exchange rates, ledger entries and backup metadata remain deferred.
+
+A `RecurringTransaction` describes income or an expense with a matching category, a positive exact amount, an account, and a first financial date. Weekly, monthly and yearly dates are measured from that first date. A short month clamps its occurrence to the last valid day without moving the anchor for later occurrences. Scheduling and idempotent posting follow in activity 64.
 
 A `SavingsGoal` has a typed `SavingsGoalId`, a trimmed display name of 1 to 100 Unicode code points without control characters, and a strictly positive exact `Money` target. The target defines the goal currency. Diagnostics expose only the identifier.
 
