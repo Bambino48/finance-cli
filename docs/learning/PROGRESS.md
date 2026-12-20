@@ -6,11 +6,11 @@
 |---|---|
 | Current version | Version 3 — Budgets, savings and reports |
 | Current phase | Financial reporting |
-| Current activity | Activity 71 — Deterministic financial forecasting |
+| Current activity | Activity 72 — Secure CSV export |
 | Current branch | `main` |
-| Validated activities | Activities 01–07, 11–34 and 36–70 locally |
-| Completed activities | 01–07, 11–34 and 36–70, excluding publication for activity 55 |
-| Global reference progress | 66/120 after this commit; milestone publication remains pending |
+| Validated activities | Activities 01–07, 11–34 and 36–71 locally |
+| Completed activities | 01–07, 11–34 and 36–71, excluding publication for activity 55 |
+| Global reference progress | 67/120 after this commit; milestone publication remains pending |
 | Available features | Executable CLI, PostgreSQL persistence, account and category management, income, expenses, transfers and transaction history |
 
 ## Completed work
@@ -271,4 +271,6 @@ Activity 69 added an expense report that ranks category totals within each curre
 
 Activity 70 added a financial period comparison for income, expenses and net flow by currency.
 
-Activity 71: implement deterministic financial forecasts.
+Activity 71 added cash flow forecasts using the historical daily rate for each currency.
+
+Activity 72: implement secure CSV export.

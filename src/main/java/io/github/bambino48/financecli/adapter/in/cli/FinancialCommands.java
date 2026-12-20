@@ -19,7 +19,8 @@ final class FinancialCommands {
                         .addSubcommand("monthly", new MonthlyReportCliCommand())
                         .addSubcommand("annual", new AnnualReportCliCommand())
                         .addSubcommand("expenses-by-category", new CategorySpendingCliCommand())
-                        .addSubcommand("compare", new ComparePeriodsCliCommand()));
+                        .addSubcommand("compare", new ComparePeriodsCliCommand())
+                        .addSubcommand("forecast", new ForecastCliCommand()));
         root.addSubcommand(
                 "account",
                 group("Manage accounts and balances.")

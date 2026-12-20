@@ -125,6 +125,19 @@ minus the baseline amount. All dates are inclusive. Periods can differ in length
 currency that occurs in only one period has zero totals in the other. Opening balances and
 internal transfers are excluded.
 
+## Cash flow forecast
+
+```powershell
+java -jar target/finance-cli-0.1.0-SNAPSHOT-cli.jar report forecast --baseline-from 2026-01-01 --baseline-to 2026-01-31 --from 2026-02-01 --to 2026-02-28
+```
+
+The forecast uses posted income and expenses from the baseline only. It multiplies each baseline
+total by the forecast day count and divides by the baseline day count. Dates are inclusive, and
+the forecast must start after the baseline ends. The calculation assumes a constant daily rate.
+Each projected total is rounded once to the currency's minor unit using half-even rounding. Net
+flow is projected income minus projected expenses. Currencies remain separate. Opening balances,
+internal transfers and unposted recurring transactions are excluded.
+
 ## Exit codes
 
 

@@ -441,6 +441,40 @@ class PostgreSqlIntegrationIT {
                         "XOF\tIncome\t0\t1000\t1000",
                         "XOF\tExpenses\t50\t125\t75",
                         "XOF\tNet\t-50\t875\t925");
+        assertThat(jar.run(
+                                db,
+                                "report",
+                                "forecast",
+                                "--baseline-from",
+                                "2031-01-01",
+                                "--baseline-to",
+                                "2031-01-02",
+                                "--from",
+                                "2031-12-29",
+                                "--to",
+                                "2031-12-31")
+                        .success()
+                        .lines())
+                .containsExactly(
+                        "Baseline: 2031-01-01 to 2031-01-02",
+                        "Forecast: 2031-12-29 to 2031-12-31",
+                        "Currency\tIncome\tExpenses\tNet",
+                        "KWD\t7.688\t1.688\t6.000",
+                        "XOF\t1500\t188\t1312");
+        assertThat(jar.run(
+                                db,
+                                "report",
+                                "forecast",
+                                "--baseline-from",
+                                "2031-01-03",
+                                "--baseline-to",
+                                "2031-01-03",
+                                "--from",
+                                "2031-01-04",
+                                "--to",
+                                "2031-01-04")
+                        .success())
+                .contains("No external transactions in the baseline period.");
     }
 
     @Test
@@ -454,6 +488,19 @@ class PostgreSqlIntegrationIT {
         invalid.rejected(2, "Invalid arguments");
         assertThat(invalid.stderr()).doesNotContain("private-marker");
         jar.run(Map.of(), "account", "list").rejected(3, "Configure FINANCECLI_DB_NAME");
+        jar.run(
+                        Map.of(),
+                        "report",
+                        "forecast",
+                        "--baseline-from",
+                        "2026-01-01",
+                        "--baseline-to",
+                        "2026-01-31",
+                        "--from",
+                        "2026-01-31",
+                        "--to",
+                        "2026-02-28")
+                .rejected(2, "Invalid arguments");
     }
 
     private static Map<String, String> cliDatabaseConfiguration() {
