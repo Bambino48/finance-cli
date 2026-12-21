@@ -8,6 +8,8 @@ import java.util.Currency;
 import java.util.Random;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class TransactionBalancePropertiesTest {
 
@@ -50,6 +52,33 @@ class TransactionBalancePropertiesTest {
 
             assertThat(initial.apply(income).apply(expense)).isEqualTo(initial);
         }
+    }
+
+    @ParameterizedTest
+    @CsvSource({"XOF, 100, 20, 30, 50", "KWD, 1.125, 0.020, 0.300, 0.805"})
+    void preservesAssetEffectsForTheLedgerMigration(
+            String currency, String incomeValue, String expenseValue, String transferValue, String sourceValue) {
+        var source = Account.open(ACCOUNT_ID, new AccountName("Cash"), Currency.getInstance(currency));
+        var destination =
+                Account.open(new AccountId(new UUID(1, 2)), new AccountName("Reserve"), Currency.getInstance(currency));
+        var income = Money.of(incomeValue, currency);
+        var expense = Money.of(expenseValue, currency);
+        var moved = Money.of(transferValue, currency);
+        var note = TransactionDescription.empty();
+
+        var funded = source.apply(
+                Transaction.income(transactionId(0, 0), ACCOUNT_ID, income, INCOME_CATEGORY, DATE, RECORDED_AT, note));
+        assertThat(funded.balance()).isEqualTo(income);
+        var afterExpense = funded.apply(Transaction.expense(
+                transactionId(0, 1), ACCOUNT_ID, expense, EXPENSE_CATEGORY, DATE, RECORDED_AT, note));
+        assertThat(afterExpense.balance()).isEqualTo(income.subtract(expense));
+
+        var result = Transfer.execute(
+                new TransferId(new UUID(1, 3)), afterExpense, destination, moved, DATE, RECORDED_AT, note);
+        assertThat(result.source().balance()).isEqualTo(Money.of(sourceValue, currency));
+        assertThat(result.destination().balance()).isEqualTo(moved);
+        assertThat(result.source().balance().add(result.destination().balance()))
+                .isEqualTo(income.subtract(expense));
     }
 
     private static TransactionId transactionId(int sample, int kind) {

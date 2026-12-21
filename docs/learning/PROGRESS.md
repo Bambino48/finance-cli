@@ -4,13 +4,13 @@
 
 | Field | Value |
 |---|---|
-| Current version | Version 3 — Budgets, savings and reports |
-| Current phase | Financial reporting |
-| Current activity | Activity 75 — Third milestone audit and publication |
+| Current version | Version 4 — Advanced financial engine |
+| Current phase | Accounting model |
+| Current activity | Activity 77 — Double-entry accounting |
 | Current branch | `main` |
-| Validated activities | Activities 01–07, 11–34 and 36–74 locally |
-| Completed activities | 01–07, 11–34 and 36–74, excluding publication for activity 55 |
-| Global reference progress | 70/120 after this commit; milestone publication remains pending |
+| Validated activities | Activities 01–07, 11–34 and 36–76 |
+| Completed activities | 01–07, 11–34 and 36–76, excluding publication for activity 55 |
+| Global reference progress | 72/120 |
 | Available features | Executable CLI, PostgreSQL persistence, account and category management, income, expenses, transfers and transaction history |
 
 ## Completed work
@@ -288,4 +288,7 @@ reading contribution history and checking progress.
 The recurrence follow-up added migration V004 and CLI workflows for creating, listing and running persisted rules.
 The initialization follow-up added `init` to apply pending PostgreSQL migrations and validate Flyway history from the CLI.
 The second audit reviewed the corrected CLI and distribution. Version 0.1.0 was approved for a
-local build. Publication authorization remains pending.
+local build. FinanceCLI 0.1.0 was subsequently published on GitHub.
+
+Activity 76 proposed the double-entry ledger model in ADR-0009 and verified legacy asset
+balance effects for income, expenses and transfers in XOF and KWD.
