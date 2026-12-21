@@ -28,6 +28,8 @@ final class CliHelp implements Callable<Integer> {
                         "Account and transaction operations use a configured local PostgreSQL database.",
                         "Exit codes: 0 success, 1 operation refused, 2 invalid arguments, 3 technical failure.");
         example(root, "init", "");
+        example(root, "currency list", "");
+        example(root, "currency convert", "--amount 100 --from USD --to XOF --rate 600.25 --rounding HALF_EVEN");
         example(root, "import", "--account Cash --file imports/transactions.csv");
         example(root, "transaction match", "--account Cash --file imports/transactions.csv");
         example(root, "journal list", "--limit 20");

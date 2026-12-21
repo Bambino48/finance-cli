@@ -881,6 +881,35 @@ class PostgreSqlIntegrationIT {
     }
 
     @Test
+    void packagedCliUsesConfiguredCurrencyAndExplicitOverrides(@TempDir Path directory) throws Exception {
+        var jar = new CliJarProcess(directory);
+        var db = new HashMap<>(cliDatabaseConfiguration());
+        db.put("FINANCECLI_DEFAULT_CURRENCY", "GBP");
+        assertThat(jar.run(db, "account", "create", "--name", "ZZZ Configured Currency")
+                        .success())
+                .endsWith("\t0.00 GBP");
+        assertThat(jar.run(db, "account", "create", "--name", "ZZZ Currency Override", "--currency", "JPY")
+                        .success())
+                .endsWith("\t0 JPY");
+        assertThat(jar.run(
+                                Map.of(),
+                                "currency",
+                                "convert",
+                                "--amount",
+                                "1",
+                                "--from",
+                                "USD",
+                                "--to",
+                                "KWD",
+                                "--rate",
+                                "0.12345",
+                                "--rounding",
+                                "HALF_UP")
+                        .success())
+                .isEqualTo("0.123 KWD");
+    }
+
+    @Test
     void packagedCliSeparatesHelpAndRedactedDiagnostics(@TempDir Path directory) throws Exception {
         CliJarProcess jar = new CliJarProcess(directory);
         assertThat(jar.run(Map.of(), "help", "export").success())

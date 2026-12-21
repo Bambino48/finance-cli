@@ -12,7 +12,6 @@ import io.github.bambino48.financecli.domain.model.Account;
 import io.github.bambino48.financecli.domain.model.AccountId;
 import io.github.bambino48.financecli.domain.model.AccountName;
 import io.github.bambino48.financecli.domain.model.Money;
-import java.util.Currency;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import org.postgresql.ds.PGSimpleDataSource;
@@ -57,13 +56,13 @@ final class AccountCommands {
 
         @Option(
                 names = "--currency",
-                defaultValue = "XOF",
-                description = "ISO currency code (default: ${DEFAULT-VALUE}).")
+                description = "ISO currency code (defaults to FINANCECLI_DEFAULT_CURRENCY or XOF).")
         String currency;
 
         @Override
         int execute() {
-            var command = new CreateAccountCommand(new AccountName(name), Currency.getInstance(currency));
+            var command = new CreateAccountCommand(
+                    new AccountName(name), CurrencySettings.resolve(currency, System.getenv()));
             var service = new CreateAccountService(
                     new PostgreSqlAccountRepository(connection.get()), () -> new AccountId(UUID.randomUUID()));
             printAccount(service.create(command));

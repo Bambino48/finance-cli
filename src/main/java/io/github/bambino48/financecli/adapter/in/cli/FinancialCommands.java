@@ -12,6 +12,11 @@ final class FinancialCommands {
     static void register(CommandLine root) {
         root.addSubcommand("init", new InitCliCommand());
         root.addSubcommand(
+                "currency",
+                group("Inspect currencies and preview explicit conversions.")
+                        .addSubcommand("list", new CurrencyCommands.ListCurrencies())
+                        .addSubcommand("convert", new CurrencyCommands.Convert()));
+        root.addSubcommand(
                 "journal",
                 group("Browse and verify the accounting journal.")
                         .addSubcommand("list", new JournalListCliCommand())

@@ -48,7 +48,7 @@ final class BudgetCommands {
         @Option(names = "--amount", required = true, description = "Positive decimal spending limit.")
         String amount;
 
-        @Option(names = "--currency", defaultValue = "XOF", description = "Budget currency (default: XOF).")
+        @Option(names = "--currency", description = "Budget currency (defaults to FINANCECLI_DEFAULT_CURRENCY or XOF).")
         String currency;
 
         @Option(names = "--period", defaultValue = "monthly", description = "Budget period (monthly).")
@@ -63,7 +63,8 @@ final class BudgetCommands {
                 throw new CliErrors.InputException("Use --period monthly.");
             }
             var name = new CategoryName(category);
-            var money = RecordTransactionCliCommand.parseMoney(amount, currency);
+            var code = CurrencySettings.resolve(currency, System.getenv()).getCurrencyCode();
+            var money = RecordTransactionCliCommand.parseMoney(amount, code);
             var selectedMonth = Optional.ofNullable(month).orElseGet(() -> YearMonth.now(Clock.systemUTC()));
             if (selectedMonth.getYear() < 1 || selectedMonth.getYear() > 9999) {
                 throw new CliErrors.InputException("The budget year must be between 1 and 9999.");

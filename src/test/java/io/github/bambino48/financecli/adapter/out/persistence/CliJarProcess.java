@@ -11,8 +11,12 @@ import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 final class CliJarProcess {
-    private static final List<String> DB_VARIABLES =
-            List.of("FINANCECLI_DB_NAME", "FINANCECLI_DB_USER", "FINANCECLI_DB_PASSWORD", "FINANCECLI_DB_PORT");
+    private static final List<String> CONFIGURATION_VARIABLES = List.of(
+            "FINANCECLI_DB_NAME",
+            "FINANCECLI_DB_USER",
+            "FINANCECLI_DB_PASSWORD",
+            "FINANCECLI_DB_PORT",
+            "FINANCECLI_DEFAULT_CURRENCY");
 
     private final Path directory;
 
@@ -36,7 +40,7 @@ final class CliJarProcess {
                 .directory(directory.toFile())
                 .redirectOutput(stdout.toFile())
                 .redirectError(stderr.toFile());
-        DB_VARIABLES.forEach(builder.environment()::remove);
+        CONFIGURATION_VARIABLES.forEach(builder.environment()::remove);
         builder.environment().putAll(configuration);
         Process process = builder.start();
         try {

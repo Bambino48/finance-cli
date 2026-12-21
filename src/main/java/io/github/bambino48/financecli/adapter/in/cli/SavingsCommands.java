@@ -56,7 +56,7 @@ final class SavingsCommands {
         @Option(names = "--target", required = true, description = "Positive decimal target amount.")
         String target;
 
-        @Option(names = "--currency", defaultValue = "XOF", description = "Goal currency (default: XOF).")
+        @Option(names = "--currency", description = "Goal currency (defaults to FINANCECLI_DEFAULT_CURRENCY or XOF).")
         String currency;
 
         @Override
@@ -64,7 +64,9 @@ final class SavingsCommands {
             var goal = new SavingsGoal(
                     new SavingsGoalId(UUID.randomUUID()),
                     name,
-                    RecordTransactionCliCommand.parseMoney(target, currency));
+                    RecordTransactionCliCommand.parseMoney(
+                            target,
+                            CurrencySettings.resolve(currency, System.getenv()).getCurrencyCode()));
             repository().addGoal(goal);
             spec.commandLine().getOut().println(goal.id());
             return 0;

@@ -6,11 +6,11 @@
 |---|---|
 | Current version | Version 4 — Advanced financial engine |
 | Current phase | Accounting model |
-| Current activity | Activity 86 — Advanced currency management |
+| Current activity | Activity 87 — Cross-currency transfers |
 | Current branch | `main` |
-| Validated activities | Activities 01–07, 11–34 and 36–85 |
-| Completed activities | 01–07, 11–34 and 36–85, excluding publication for activity 55 |
-| Global reference progress | 81/120 |
+| Validated activities | Activities 01–07, 11–34 and 36–86 |
+| Completed activities | 01–07, 11–34 and 36–86, excluding publication for activity 55 |
+| Global reference progress | 82/120 |
 | Available features | Executable CLI, PostgreSQL persistence, account and category management, income, expenses, transfers and transaction history |
 
 ## Completed work
@@ -313,3 +313,5 @@ Activity 83 added bounded UTF-8 CSV import with validation and atomic account an
 Activity 84 rejects exact duplicates in CSV batches and active history under the account lock.
 
 Activity 85 added read-only CSV matching with unique, missing and ambiguous results against active account history.
+
+Activity 86 added configurable currency defaults, an ISO precision catalog and explicit rounded conversion previews.

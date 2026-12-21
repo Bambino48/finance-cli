@@ -81,6 +81,20 @@ Amount ties use the newest date and audit timestamp first. Identifier and entry 
 - Provide auditable persistence, backup and restore workflows.
 - Maintain a professional, reproducible and security-conscious build.
 
+## Currencies
+
+Set `FINANCECLI_DEFAULT_CURRENCY` to choose the default for new accounts, budgets and savings
+goals. An explicit `--currency` overrides it. The fallback is XOF.
+
+```powershell
+java -jar target/finance-cli-0.1.0-cli.jar currency list
+java -jar target/finance-cli-0.1.0-cli.jar currency convert --amount 100 --from USD --to XOF --rate 600.25 --rounding HALF_EVEN
+```
+
+The catalog lists ISO codes with a defined monetary precision. Conversion is a preview using
+your quoted target units per source unit. It rounds once at target precision using the required
+rounding mode. XOF uses zero decimal places. Existing money operations retain currency checks.
+
 ## Monthly budgets
 
 ```powershell
@@ -90,7 +104,7 @@ java -jar target/finance-cli-0.1.0-cli.jar budget status
 ```
 
 Create the expense category first and apply PostgreSQL migration `V002` using the distribution guide.
-Budgets default to XOF and the current UTC month. Use `--currency` and `--month` for an explicit
+Budgets use the configured default currency and current UTC month. Use `--currency` and `--month` for an explicit
 currency and month. A category, currency and month can have one budget. Both list and status accept
 `--limit` and `--offset`. Status counts posted expenses on all accounts in the budget's currency
 and month. It shows an overspending amount only when spending exceeds the limit.
