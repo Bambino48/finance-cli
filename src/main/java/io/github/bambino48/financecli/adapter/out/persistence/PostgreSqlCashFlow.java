@@ -21,7 +21,7 @@ public final class PostgreSqlCashFlow implements ReadCashFlowUseCase, CompareCas
             SELECT currency_code, currency_fraction_digits,
                    COALESCE(SUM(amount_minor) FILTER (WHERE transaction_kind = 'INCOME'), 0) AS income_minor,
                    COALESCE(SUM(amount_minor) FILTER (WHERE transaction_kind = 'EXPENSE'), 0) AS expense_minor
-            FROM external_transactions
+            FROM effective_external_transactions
             WHERE occurred_on BETWEEN ? AND ?
             GROUP BY currency_code, currency_fraction_digits
             """;

@@ -41,7 +41,7 @@ final class JournalListCliCommand implements Callable<Integer> {
     public Integer call() {
         var operations = new PostgreSqlOperationsJournal(connection.get()).list(offset, limit);
         var out = spec.commandLine().getOut();
-        out.println("Origin\tId\tDate\tSide\tAccount type\tAccount id\tCurrency\tAmount");
+        out.println("Origin\tId\tDate\tSide\tAccount type\tAccount id\tCurrency\tAmount\tReverses");
         for (var operation : operations) {
             var entry = operation.entry();
             for (var line : entry.entries()) {
@@ -54,14 +54,15 @@ final class JournalListCliCommand implements Callable<Integer> {
                 };
                 var amount = line.posting().amount();
                 out.printf(
-                        "%s\t%s\t%s\t%s\t%s\t%s\t%s%n",
+                        "%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s%n",
                         operation.origin(),
                         entry.id(),
                         entry.occurredOn(),
                         line.posting().side(),
                         account,
                         amount.currency().getCurrencyCode(),
-                        amount.amount().toPlainString());
+                        amount.amount().toPlainString(),
+                        java.util.Objects.toString(operation.reversesId(), "-"));
             }
         }
         return 0;

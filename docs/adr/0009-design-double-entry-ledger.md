@@ -31,6 +31,17 @@ The projection reads committed operations in one statement and constructs balanc
 without a second write or backfill. An opening balance requires independent evidence and is
 outside this projection.
 
+Activity 81 records reversals with a unique link to the original operation. Use
+`journal reverse --origin EXTERNAL --id <operation-id> --reason "Duplicate expense"`
+or use `TRANSFER` for a transfer. Journal lines retain the original financial date, show the
+new recording instant in the domain model and expose the original ID in the audit listing.
+External spending and cash-flow reports net out the reversed operation in its original period.
+The transaction history retains the original event. Use `journal list` to see its counterpart.
+
+A reversal and its balance changes commit together. A second reversal of the same origin is
+refused. An account that cannot fund the reversal causes the whole operation to roll back.
+To correct an operation, record its reversal and enter the replacement as a separate operation.
+
 Use the legacy source table and row ID as a unique origin for each journal entry so an import
 can be retried. Preserve dates, descriptions and identity. A transfer remains one operation
 with zero external cash flow. Record independently verified opening balances separately.

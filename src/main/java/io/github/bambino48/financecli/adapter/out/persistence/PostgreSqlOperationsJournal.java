@@ -9,6 +9,7 @@ import io.github.bambino48.financecli.domain.model.LedgerEntry;
 import io.github.bambino48.financecli.domain.model.PostingAmount;
 import io.github.bambino48.financecli.domain.model.TransactionDescription;
 import io.github.bambino48.financecli.domain.model.TransactionKind;
+import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -16,13 +17,13 @@ import java.util.ArrayList;
 import java.util.Currency;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 import javax.sql.DataSource;
 
 /** Projects the immutable operation history into balanced entries in one PostgreSQL snapshot. */
 public final class PostgreSqlOperationsJournal {
-    private static final String PAGE = """
-            SELECT * FROM (
+    private static final String ORIGINALS = """
                 SELECT id, 'EXTERNAL' AS origin, account_id, category_id AS counterpart_id,
                     transaction_kind, amount_minor, currency_code, currency_fraction_digits,
                     occurred_on, recorded_at, description
@@ -31,15 +32,41 @@ public final class PostgreSqlOperationsJournal {
                 SELECT id, 'TRANSFER', source_account_id, destination_account_id, NULL,
                     amount_minor, currency_code, currency_fraction_digits, occurred_on, recorded_at, description
                 FROM transfers
+            """;
+    private static final String PAGE = """
+            WITH originals AS (%s)
+            SELECT * FROM (
+                SELECT originals.*, NULL::uuid AS reverses_id FROM originals
+                UNION ALL
+                SELECT r.id, o.origin, o.account_id, o.counterpart_id, o.transaction_kind,
+                    o.amount_minor, o.currency_code, o.currency_fraction_digits,
+                    o.occurred_on, r.recorded_at, r.reason, o.id
+                FROM operation_reversals r JOIN originals o ON
+                    (o.origin = 'EXTERNAL' AND o.id = r.external_id)
+                    OR (o.origin = 'TRANSFER' AND o.id = r.transfer_id)
             ) operations
             ORDER BY occurred_on DESC, recorded_at DESC, origin, id
             LIMIT ? OFFSET ?
-            """;
+            """.formatted(ORIGINALS);
+    private static final String FIND_ORIGINAL = """
+            SELECT originals.*, NULL::uuid AS reverses_id
+            FROM (%s) originals WHERE origin = ? AND id = ?
+            """.formatted(ORIGINALS);
     private final DataSource source;
     private final MinorUnitMoneyCodec codec = new MinorUnitMoneyCodec();
 
     public PostgreSqlOperationsJournal(DataSource source) {
         this.source = Objects.requireNonNull(source, "source must not be null");
+    }
+
+    Optional<Operation> findOriginal(Connection connection, Origin origin, UUID id) throws SQLException {
+        try (var statement = connection.prepareStatement(FIND_ORIGINAL)) {
+            statement.setString(1, origin.name());
+            statement.setObject(2, id);
+            try (var rows = statement.executeQuery()) {
+                return rows.next() ? Optional.of(readOperation(rows)) : Optional.empty();
+            }
+        }
     }
 
     public List<Operation> list(int offset, int limit) {
@@ -81,6 +108,10 @@ public final class PostgreSqlOperationsJournal {
         }
         var amount = codec.decode(row.getLong("amount_minor"), currency, row.getInt("currency_fraction_digits"));
         var description = Objects.toString(row.getString("description"), "");
+        var reversesId = row.getObject("reverses_id", UUID.class);
+        var lines = List.of(
+                new LedgerEntry(debit, new PostingAmount(PostingAmount.Side.DEBIT, amount)),
+                new LedgerEntry(credit, new PostingAmount(PostingAmount.Side.CREDIT, amount)));
         return new Operation(
                 origin,
                 new JournalEntry(
@@ -88,9 +119,20 @@ public final class PostgreSqlOperationsJournal {
                         row.getObject("occurred_on", LocalDate.class),
                         row.getTimestamp("recorded_at").toInstant(),
                         new TransactionDescription(description),
-                        List.of(
-                                new LedgerEntry(debit, new PostingAmount(PostingAmount.Side.DEBIT, amount)),
-                                new LedgerEntry(credit, new PostingAmount(PostingAmount.Side.CREDIT, amount)))));
+                        reversesId == null ? lines : reverseLines(lines)),
+                reversesId);
+    }
+
+    static List<LedgerEntry> reverseLines(List<LedgerEntry> lines) {
+        return lines.stream()
+                .map(line -> new LedgerEntry(
+                        line.account(),
+                        new PostingAmount(
+                                line.posting().side() == PostingAmount.Side.DEBIT
+                                        ? PostingAmount.Side.CREDIT
+                                        : PostingAmount.Side.DEBIT,
+                                line.posting().amount())))
+                .toList();
     }
 
     public enum Origin {
@@ -99,5 +141,5 @@ public final class PostgreSqlOperationsJournal {
     }
 
     /** The origin and entry ID together identify the operation across the two history tables. */
-    public record Operation(Origin origin, JournalEntry entry) {}
+    public record Operation(Origin origin, JournalEntry entry, UUID reversesId) {}
 }

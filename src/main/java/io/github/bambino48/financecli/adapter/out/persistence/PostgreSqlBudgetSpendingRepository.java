@@ -14,7 +14,7 @@ import javax.sql.DataSource;
 public final class PostgreSqlBudgetSpendingRepository implements BudgetSpendingRepository {
     private static final String SUM_EXPENSES = """
             SELECT COALESCE(SUM(amount_minor), 0) AS total_minor
-            FROM external_transactions
+            FROM effective_external_transactions
             WHERE category_id = ? AND transaction_kind = 'EXPENSE'
               AND occurred_on BETWEEN ? AND ?
               AND currency_code = ? AND currency_fraction_digits = ?

@@ -15,7 +15,7 @@ public final class PostgreSqlCategorySpending implements ReadCategorySpendingUse
     private static final String SUMMARY = """
             SELECT c.display_name, t.currency_code, t.currency_fraction_digits,
                    SUM(t.amount_minor) AS total_minor
-            FROM external_transactions t
+            FROM effective_external_transactions t
             JOIN categories c ON c.id = t.category_id
             WHERE t.transaction_kind = 'EXPENSE' AND t.occurred_on BETWEEN ? AND ?
             GROUP BY c.id, c.display_name, t.currency_code, t.currency_fraction_digits

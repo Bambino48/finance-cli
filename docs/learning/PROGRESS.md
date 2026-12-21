@@ -6,11 +6,11 @@
 |---|---|
 | Current version | Version 4 — Advanced financial engine |
 | Current phase | Accounting model |
-| Current activity | Activity 81 — Accounting corrections and reversals |
+| Current activity | Activity 82 — Account reconciliation |
 | Current branch | `main` |
-| Validated activities | Activities 01–07, 11–34 and 36–80 |
-| Completed activities | 01–07, 11–34 and 36–80, excluding publication for activity 55 |
-| Global reference progress | 76/120 |
+| Validated activities | Activities 01–07, 11–34 and 36–81 |
+| Completed activities | 01–07, 11–34 and 36–81, excluding publication for activity 55 |
+| Global reference progress | 77/120 |
 | Available features | Executable CLI, PostgreSQL persistence, account and category management, income, expenses, transfers and transaction history |
 
 ## Completed work
@@ -303,3 +303,5 @@ Activity 79 added a read-only, paginated accounting journal over committed Postg
 
 Activity 80 centralized exact debit and credit totals by currency. The CLI verifies each operation
 in a journal page before displaying its totals.
+
+Activity 81 added atomic compensating entries for external operations and transfers. To correct an operation, reverse it and record the replacement separately.

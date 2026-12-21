@@ -130,7 +130,7 @@ class PostgreSqlIntegrationIT {
     static void migrateSchemaAndVerifyChecksums() throws Exception {
         var jar = new CliJarProcess(bootstrapDirectory);
         var db = cliDatabaseConfiguration();
-        assertThat(jar.run(db, "init").success()).isEqualTo("Database schema is ready. Migrations applied: 4.");
+        assertThat(jar.run(db, "init").success()).isEqualTo("Database schema is ready. Migrations applied: 5.");
         assertThat(jar.run(db, "init").success()).isEqualTo("Database schema is ready. Migrations applied: 0.");
     }
 
@@ -616,13 +616,13 @@ class PostgreSqlIntegrationIT {
         assertThat(journal)
                 .filteredOn(line -> line.startsWith("TRANSFER\t" + transfer + "\t"))
                 .hasSize(2)
-                .anyMatch(line -> line.contains("\tDEBIT\tASSET\t") && line.endsWith("\tXOF\t250"))
-                .anyMatch(line -> line.contains("\tCREDIT\tASSET\t") && line.endsWith("\tXOF\t250"));
+                .anyMatch(line -> line.contains("\tDEBIT\tASSET\t") && line.endsWith("\tXOF\t250\t-"))
+                .anyMatch(line -> line.contains("\tCREDIT\tASSET\t") && line.endsWith("\tXOF\t250\t-"));
         assertThat(journal)
                 .filteredOn(line -> line.startsWith("EXTERNAL\t" + expense + "\t"))
                 .hasSize(2)
-                .anyMatch(line -> line.contains("\tDEBIT\tEXPENSE\t") && line.endsWith("\tXOF\t100"))
-                .anyMatch(line -> line.contains("\tCREDIT\tASSET\t") && line.endsWith("\tXOF\t100"));
+                .anyMatch(line -> line.contains("\tDEBIT\tEXPENSE\t") && line.endsWith("\tXOF\t100\t-"))
+                .anyMatch(line -> line.contains("\tCREDIT\tASSET\t") && line.endsWith("\tXOF\t100\t-"));
         assertThat(jar.run(db, "journal", "verify", "--limit", "200").success().lines())
                 .contains("Currency\tDebits\tCredits\tDifference")
                 .anyMatch(line -> line.startsWith("XOF\t") && line.endsWith("\t0"))
@@ -657,6 +657,38 @@ class PostgreSqlIntegrationIT {
                 .contains(
                         budgetId + "\tE2E Food\t2031-01-01\t2031-01-31\tXOF\t80\t100\t20",
                         kwdBudget + "\tE2E Food\t2031-01-01\t2031-01-31\tKWD\t1.125\t1.125\t-");
+        jar.run(db, "journal", "reverse", "--origin", "EXTERNAL", "--id", income, "--reason", "Duplicate")
+                .rejected(1, "Insufficient funds");
+        assertThat(jar.run(db, "account", "balance", "--name", "ZZZ E2E Cash").success())
+                .isEqualTo("775 XOF");
+        var reversal = jar.run(
+                        db,
+                        "journal",
+                        "reverse",
+                        "--origin",
+                        "EXTERNAL",
+                        "--id",
+                        expense,
+                        "--reason",
+                        "Duplicate expense")
+                .success();
+        jar.run(db, "journal", "reverse", "--origin", "EXTERNAL", "--id", expense, "--reason", "Retry")
+                .rejected(1, "already reversed");
+        assertThat(jar.run(db, "account", "balance", "--name", "ZZZ E2E Cash").success())
+                .isEqualTo("875 XOF");
+        assertThat(jar.run(db, "report", "monthly", "--month", "2031-01")
+                        .success()
+                        .lines())
+                .contains("XOF\t1000\t25\t975");
+        assertThat(jar.run(db, "journal", "list", "--limit", "200").success().lines())
+                .anyMatch(line -> line.startsWith("EXTERNAL\t" + reversal + "\t2031-01-02\tCREDIT\tEXPENSE\t")
+                        && line.endsWith("\tXOF\t100\t" + expense));
+        jar.run(db, "journal", "reverse", "--origin", "TRANSFER", "--id", transfer, "--reason", "Wrong account")
+                .success();
+        assertThat(jar.run(db, "account", "balance", "--name", "ZZZ E2E Cash").success())
+                .isEqualTo("1125 XOF");
+        assertThat(jar.run(db, "account", "balance", "--name", "ZZZ E2E Wallet").success())
+                .isEqualTo("0 XOF");
     }
 
     @Test
