@@ -11,6 +11,8 @@ final class FinancialCommands {
 
     static void register(CommandLine root) {
         root.addSubcommand("init", new InitCliCommand());
+        root.addSubcommand(
+                "journal", group("Browse the accounting journal.").addSubcommand("list", new JournalListCliCommand()));
         root.addSubcommand("dashboard", new DashboardCliCommand());
         root.addSubcommand("cash-flow", new CashFlowCliCommand());
         root.addSubcommand("export", new ExportCliCommand());

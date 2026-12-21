@@ -609,6 +609,20 @@ class PostgreSqlIntegrationIT {
                 .doesNotContain("2031-01-01", "2031-12-31");
         jar.run(db, jsonArgs).rejected(2, "already exists");
         assertThat(java.nio.file.Files.readString(json)).isEqualTo(document);
+        var journal = jar.run(db, "journal", "list", "--limit", "200")
+                .success()
+                .lines()
+                .toList();
+        assertThat(journal)
+                .filteredOn(line -> line.startsWith("TRANSFER\t" + transfer + "\t"))
+                .hasSize(2)
+                .anyMatch(line -> line.contains("\tDEBIT\tASSET\t") && line.endsWith("\tXOF\t250"))
+                .anyMatch(line -> line.contains("\tCREDIT\tASSET\t") && line.endsWith("\tXOF\t250"));
+        assertThat(journal)
+                .filteredOn(line -> line.startsWith("EXTERNAL\t" + expense + "\t"))
+                .hasSize(2)
+                .anyMatch(line -> line.contains("\tDEBIT\tEXPENSE\t") && line.endsWith("\tXOF\t100"))
+                .anyMatch(line -> line.contains("\tCREDIT\tASSET\t") && line.endsWith("\tXOF\t100"));
         var budgetArgs = new String[] {
             "budget", "create", "--category", "e2e food", "--amount", "80", "--currency", "XOF", "--month", "2031-01"
         };

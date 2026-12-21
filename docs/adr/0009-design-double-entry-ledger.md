@@ -26,6 +26,11 @@ require a separate design.
 
 ## Migration and verification
 
+Activity 79 provides a read-only journal projection from both immutable history tables.
+The projection reads committed operations in one statement and constructs balanced lines
+without a second write or backfill. An opening balance requires independent evidence and is
+outside this projection.
+
 Use the legacy source table and row ID as a unique origin for each journal entry so an import
 can be retried. Preserve dates, descriptions and identity. A transfer remains one operation
 with zero external cash flow. Record independently verified opening balances separately.
