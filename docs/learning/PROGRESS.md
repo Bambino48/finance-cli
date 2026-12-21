@@ -6,11 +6,11 @@
 |---|---|
 | Current version | Version 4 — Advanced financial engine |
 | Current phase | Accounting model |
-| Current activity | Activity 83 — Secure CSV import |
+| Current activity | Activity 84 — Duplicate transaction detection |
 | Current branch | `main` |
-| Validated activities | Activities 01–07, 11–34 and 36–82 |
-| Completed activities | 01–07, 11–34 and 36–82, excluding publication for activity 55 |
-| Global reference progress | 78/120 |
+| Validated activities | Activities 01–07, 11–34 and 36–83 |
+| Completed activities | 01–07, 11–34 and 36–83, excluding publication for activity 55 |
+| Global reference progress | 79/120 |
 | Available features | Executable CLI, PostgreSQL persistence, account and category management, income, expenses, transfers and transaction history |
 
 ## Completed work
@@ -307,3 +307,5 @@ in a journal page before displaying its totals.
 Activity 81 added atomic compensating entries for external operations and transfers. To correct an operation, reverse it and record the replacement separately.
 
 Activity 82 added read-only reconciliation of stored account balances with all journal asset movements, including reversals.
+
+Activity 83 added bounded UTF-8 CSV import with validation and atomic account and journal updates.

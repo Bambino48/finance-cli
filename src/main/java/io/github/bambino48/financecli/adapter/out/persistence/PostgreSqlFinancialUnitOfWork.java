@@ -17,6 +17,7 @@ import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.sql.Types;
 import java.util.Comparator;
+import java.util.List;
 import java.util.Objects;
 import javax.sql.DataSource;
 
@@ -135,6 +136,48 @@ public final class PostgreSqlFinancialUnitOfWork implements FinancialUnitOfWork 
         }
     }
 
+    /** Records a validated, ordered batch under a single account lock. */
+    public PersistenceCommitResult recordExternalBatch(VersionedAccount expected, List<Transaction> transactions) {
+        var batch = List.copyOf(transactions);
+        if (batch.isEmpty()) {
+            throw new IllegalArgumentException("An import batch must contain at least one transaction");
+        }
+        var account = expected.account();
+        for (var transaction : batch) {
+            account = account.apply(transaction);
+        }
+        try (var connection = dataSource.getConnection()) {
+            connection.setAutoCommit(false);
+            try {
+                Long version = lockVersion(connection, account.id());
+                if (version == null || version != expected.version()) {
+                    connection.rollback();
+                    return PersistenceCommitResult.CONFLICT;
+                }
+                for (var transaction : batch) {
+                    insertTransaction(connection, transaction);
+                }
+                if (!updateAccount(connection, account, expected.version())) {
+                    connection.rollback();
+                    return PersistenceCommitResult.CONFLICT;
+                }
+                connection.commit();
+                return PersistenceCommitResult.COMMITTED;
+            } catch (SQLException exception) {
+                rollback(connection, exception);
+                if (PostgreSqlExceptionTranslator.isUniqueConstraint(exception, "external_transactions_pkey")) {
+                    return PersistenceCommitResult.CONFLICT;
+                }
+                throw new PersistenceAccessException(exception);
+            } catch (RuntimeException exception) {
+                rollback(connection, exception);
+                throw exception;
+            }
+        } catch (SQLException exception) {
+            throw new PersistenceAccessException(exception);
+        }
+    }
+
     private Long lockVersion(Connection connection, AccountId id) throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement(LOCK_ACCOUNT)) {
             statement.setObject(1, id.value());
@@ -229,7 +272,7 @@ public final class PostgreSqlFinancialUnitOfWork implements FinancialUnitOfWork 
         }
     }
 
-    private static void rollback(Connection connection, SQLException original) {
+    private static void rollback(Connection connection, Exception original) {
         try {
             connection.rollback();
         } catch (SQLException rollbackFailure) {

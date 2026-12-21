@@ -59,6 +59,43 @@ class PostgreSqlFinancialUnitOfWorkTest {
     }
 
     @Test
+    void recordsABatchAndRejectsAStaleAccountVersion() {
+        var account = account("00000000-0000-0000-0000-000000000001", "Cash", "0");
+        var batch = java.util.List.of(transaction(account, "100"));
+        var expected = new VersionedAccount(account, 0);
+        assertThat(new PostgreSqlFinancialUnitOfWork(FinancialJdbcStub.withVersions(0L))
+                        .recordExternalBatch(expected, batch))
+                .isEqualTo(PersistenceCommitResult.COMMITTED);
+        assertThat(new PostgreSqlFinancialUnitOfWork(FinancialJdbcStub.withVersions(1L))
+                        .recordExternalBatch(expected, batch))
+                .isEqualTo(PersistenceCommitResult.CONFLICT);
+    }
+
+    @Test
+    void distinguishesBatchConflictsAndRollsBackFailures() {
+        var account = account("00000000-0000-0000-0000-000000000001", "Cash", "0");
+        var batch = java.util.List.of(transaction(account, "100"));
+        var expected = new VersionedAccount(account, 0);
+        assertThatExceptionOfType(IllegalArgumentException.class)
+                .isThrownBy(() -> new PostgreSqlFinancialUnitOfWork(FinancialJdbcStub.failing())
+                        .recordExternalBatch(expected, java.util.List.of()));
+        for (var source : java.util.List.of(
+                FinancialJdbcStub.withVersions((Long) null),
+                FinancialJdbcStub.withUpdateCount(0, 0L),
+                FinancialJdbcStub.withDuplicate("external_transactions_pkey", 0L))) {
+            assertThat(new PostgreSqlFinancialUnitOfWork(source).recordExternalBatch(expected, batch))
+                    .isEqualTo(PersistenceCommitResult.CONFLICT);
+        }
+        assertThatExceptionOfType(PersistenceAccessException.class)
+                .isThrownBy(() -> new PostgreSqlFinancialUnitOfWork(FinancialJdbcStub.failing())
+                        .recordExternalBatch(expected, batch));
+        var oversized = java.util.List.of(transaction(account, "9223372036854775808"));
+        assertThatExceptionOfType(IllegalArgumentException.class)
+                .isThrownBy(() -> new PostgreSqlFinancialUnitOfWork(FinancialJdbcStub.withVersions(0L))
+                        .recordExternalBatch(expected, oversized));
+    }
+
+    @Test
     void returnsConflictForMissingOrStaleAccountsAndFailedVersionUpdate() {
         Account account = account("00000000-0000-0000-0000-000000000001", "Cash", "0");
         Transaction transaction = transaction(account, "500");

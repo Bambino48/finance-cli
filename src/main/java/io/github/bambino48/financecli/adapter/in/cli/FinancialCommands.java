@@ -21,6 +21,7 @@ final class FinancialCommands {
         root.addSubcommand("dashboard", new DashboardCliCommand());
         root.addSubcommand("cash-flow", new CashFlowCliCommand());
         root.addSubcommand("export", new ExportCliCommand());
+        root.addSubcommand("import", new ImportCsvCliCommand());
         root.addSubcommand(
                 "recurring",
                 group("Manage recurring income and expense rules.")

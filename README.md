@@ -189,6 +189,26 @@ Each projected total is rounded once to the currency's minor unit using half-eve
 flow is projected income minus projected expenses. Currencies remain separate. Opening balances,
 internal transfers and unposted recurring transactions are excluded.
 
+## CSV import
+
+```powershell
+java -jar target/finance-cli-0.1.0-cli.jar import --account Cash --file imports/transactions.csv
+```
+
+Use a regular UTF-8 file with the exact header and column order below. Quote fields containing
+commas or quotes. The account and matching categories must already exist.
+
+```csv
+kind,category,amount,currency,date,description
+INCOME,Salary,1000,XOF,2028-02-28,Salary
+EXPENSE,Transport,250,XOF,2028-02-29,"Taxi, airport"
+```
+
+Each batch accepts up to 1,000 income and expense rows and 1 MiB per file. Dates use
+`YYYY-MM-DD` and amounts are positive exact decimals in the account currency. Rows are applied
+in file order. The entire batch rolls back on a validation or storage failure. A successful
+import creates new transactions on each invocation.
+
 ## Secure CSV export
 
 Create an `exports` directory that you control and choose a new filename.

@@ -804,6 +804,44 @@ class PostgreSqlIntegrationIT {
     }
 
     @Test
+    void packagedCsvImportCommitsTheWholeBatchOrNothing(@TempDir Path directory) throws Exception {
+        var jar = new CliJarProcess(directory);
+        var db = cliDatabaseConfiguration();
+        jar.run(db, "account", "create", "--name", "ZZZ Import Cash", "--currency", "XOF")
+                .success();
+        jar.run(db, "category", "create", "--name", "Import Pay", "--type", "INCOME")
+                .success();
+        jar.run(db, "category", "create", "--name", "Import Food", "--type", "EXPENSE")
+                .success();
+        var file = directory.resolve("statement.csv");
+        var header = "kind,category,amount,currency,date,description\n";
+        java.nio.file.Files.writeString(
+                file,
+                header
+                        + "INCOME,Import Pay,100,XOF,2060-02-28,Salary\n"
+                        + "EXPENSE,Import Food,25,XOF,2060-02-29,\"Lunch, café\"\n");
+        var args = new String[] {"import", "--account", "ZZZ Import Cash", "--file", file.toString()};
+        assertThat(jar.run(db, args).success()).isEqualTo("Imported transactions: 2");
+        assertThat(jar.run(db, "journal", "reconcile", "--account", "ZZZ Import Cash")
+                        .success())
+                .contains("\tXOF\t75\t75\t0");
+        java.nio.file.Files.writeString(
+                file,
+                header
+                        + "INCOME,Import Pay,1,XOF,2060-03-01,Staged\n"
+                        + "INCOME,Import Pay,9223372036854775808,XOF,2060-03-02,Unstorable\n");
+        jar.run(db, args).rejected(2, "Invalid arguments");
+        assertThat(jar.run(db, "transaction", "list", "--account", "ZZZ Import Cash")
+                        .success()
+                        .lines())
+                .hasSize(2)
+                .anyMatch(line -> line.endsWith("Lunch, café"));
+        assertThat(jar.run(db, "account", "balance", "--name", "ZZZ Import Cash")
+                        .success())
+                .isEqualTo("75 XOF");
+    }
+
+    @Test
     void packagedCliSeparatesHelpAndRedactedDiagnostics(@TempDir Path directory) throws Exception {
         CliJarProcess jar = new CliJarProcess(directory);
         assertThat(jar.run(Map.of(), "help", "export").success())
