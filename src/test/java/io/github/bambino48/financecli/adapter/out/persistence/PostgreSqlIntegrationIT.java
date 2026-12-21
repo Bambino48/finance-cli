@@ -623,6 +623,10 @@ class PostgreSqlIntegrationIT {
                 .hasSize(2)
                 .anyMatch(line -> line.contains("\tDEBIT\tEXPENSE\t") && line.endsWith("\tXOF\t100"))
                 .anyMatch(line -> line.contains("\tCREDIT\tASSET\t") && line.endsWith("\tXOF\t100"));
+        assertThat(jar.run(db, "journal", "verify", "--limit", "200").success().lines())
+                .contains("Currency\tDebits\tCredits\tDifference")
+                .anyMatch(line -> line.startsWith("XOF\t") && line.endsWith("\t0"))
+                .anyMatch(line -> line.startsWith("KWD\t") && line.endsWith("\t0.000"));
         var budgetArgs = new String[] {
             "budget", "create", "--category", "e2e food", "--amount", "80", "--currency", "XOF", "--month", "2031-01"
         };
