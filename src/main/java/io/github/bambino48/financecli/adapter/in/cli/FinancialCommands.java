@@ -70,7 +70,8 @@ final class FinancialCommands {
                 "transaction",
                 group("Browse financial history.")
                         .addSubcommand("list", new TransactionHistoryCliCommand())
-                        .addSubcommand("search", new TransactionHistoryCliCommand()));
+                        .addSubcommand("search", new TransactionHistoryCliCommand())
+                        .addSubcommand("match", new TransactionMatchCliCommand()));
     }
 
     private static CommandLine group(String description) {

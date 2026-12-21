@@ -211,6 +211,18 @@ rejects exact duplicates within the file or in the account's active history. The
 uses the account, kind, category, financial date, exact amount, currency and description. Reversed
 operations are excluded so that a replacement can be entered. A duplicate rejects the entire batch.
 
+## Transaction matching
+
+```powershell
+java -jar target/finance-cli-0.1.0-cli.jar transaction match --account Cash --file imports/transactions.csv
+```
+
+Use the CSV import format to compare an external statement with active account history. The match
+requires the same kind, category, financial date, exact amount, currency and description. The
+command reports a transaction ID only for a unique match. Repeated input records with a possible
+match and records with multiple candidates are marked ambiguous. The command returns 1 if any
+record is unmatched or ambiguous. It performs a read-only comparison.
+
 ## Secure CSV export
 
 Create an `exports` directory that you control and choose a new filename.

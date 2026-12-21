@@ -862,6 +862,22 @@ class PostgreSqlIntegrationIT {
         jar.run(db, "journal", "reverse", "--origin", "EXTERNAL", "--id", original, "--reason", "Rebook")
                 .success();
         assertThat(jar.run(db, args).success()).isEqualTo("Imported transactions: 1");
+        var matchArgs =
+                new String[] {"transaction", "match", "--account", "ZZZ Import Cash", "--file", file.toString()};
+        assertThat(jar.run(db, matchArgs).success()).contains("2\tMATCHED\t").doesNotContain(original);
+        java.nio.file.Files.writeString(
+                file,
+                header
+                        + "INCOME,Import Pay,100,XOF,2060-02-28,Salary\n"
+                        + "INCOME,Import Pay,5,XOF,2060-03-03,Missing\n"
+                        + "EXPENSE,Import Food,25,XOF,2060-02-29,\"Lunch, café\"\n"
+                        + "EXPENSE,Import Food,25,XOF,2060-02-29,\"Lunch, café\"\n");
+        var matching = jar.run(db, matchArgs);
+        assertThat(matching.code()).isEqualTo(1);
+        assertThat(matching.stdout()).contains("2\tMATCHED\t", "3\tUNMATCHED\t-", "4\tAMBIGUOUS\t-", "5\tAMBIGUOUS\t-");
+        assertThat(jar.run(db, "account", "balance", "--name", "ZZZ Import Cash")
+                        .success())
+                .isEqualTo("175 XOF");
     }
 
     @Test
