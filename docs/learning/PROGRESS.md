@@ -6,11 +6,11 @@
 |---|---|
 | Current version | Version 4 — Advanced financial engine |
 | Current phase | Accounting model |
-| Current activity | Activity 78 — Accounting entries |
+| Current activity | Activity 79 — Operations journal |
 | Current branch | `main` |
-| Validated activities | Activities 01–07, 11–34 and 36–77 |
-| Completed activities | 01–07, 11–34 and 36–77, excluding publication for activity 55 |
-| Global reference progress | 73/120 |
+| Validated activities | Activities 01–07, 11–34 and 36–78 |
+| Completed activities | 01–07, 11–34 and 36–78, excluding publication for activity 55 |
+| Global reference progress | 74/120 |
 | Available features | Executable CLI, PostgreSQL persistence, account and category management, income, expenses, transfers and transaction history |
 
 ## Completed work
@@ -295,3 +295,6 @@ balance effects for income, expenses and transfers in XOF and KWD.
 
 Activity 77 introduced positive debit and credit amounts and immutable groups that balance
 independently in each currency. Activity 78 will attach account identities to accounting entries.
+
+Activity 78 modeled asset, nominal and opening equity accounts and linked them to immutable
+journal entries with account currency and balance validation.
