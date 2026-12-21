@@ -689,6 +689,30 @@ class PostgreSqlIntegrationIT {
                 .isEqualTo("1125 XOF");
         assertThat(jar.run(db, "account", "balance", "--name", "ZZZ E2E Wallet").success())
                 .isEqualTo("0 XOF");
+        assertThat(jar.run(db, "journal", "reconcile", "--account", "zzz e2e cash")
+                        .success())
+                .contains("\tXOF\t1125\t1125\t0", "Accounts checked: 1. Discrepancies: 0.");
+        assertThat(jar.run(db, "journal", "reconcile", "--account", "ZZZ E2E Wallet")
+                        .success())
+                .contains("\tXOF\t0\t0\t0");
+        try (var connection = openConnection();
+                var statement = connection.createStatement()) {
+            statement.executeUpdate("""
+                    UPDATE accounts SET balance_minor = balance_minor + 1 WHERE normalized_name = 'zzz e2e cash'
+                    """);
+            try {
+                var drift = jar.run(db, "journal", "reconcile", "--account", "ZZZ E2E Cash");
+                assertThat(drift.code()).isEqualTo(1);
+                assertThat(drift.stdout()).contains("\tXOF\t1126\t1125\t1", "Discrepancies: 1.");
+                assertThat(jar.run(db, "account", "balance", "--name", "ZZZ E2E Cash")
+                                .success())
+                        .isEqualTo("1126 XOF");
+            } finally {
+                statement.executeUpdate("""
+                        UPDATE accounts SET balance_minor = balance_minor - 1 WHERE normalized_name = 'zzz e2e cash'
+                        """);
+            }
+        }
     }
 
     @Test

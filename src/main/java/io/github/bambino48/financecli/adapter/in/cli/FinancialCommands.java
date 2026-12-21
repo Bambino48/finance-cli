@@ -16,7 +16,8 @@ final class FinancialCommands {
                 group("Browse and verify the accounting journal.")
                         .addSubcommand("list", new JournalListCliCommand())
                         .addSubcommand("verify", new JournalVerifyCliCommand())
-                        .addSubcommand("reverse", new JournalReverseCliCommand()));
+                        .addSubcommand("reverse", new JournalReverseCliCommand())
+                        .addSubcommand("reconcile", new JournalReconcileCliCommand()));
         root.addSubcommand("dashboard", new DashboardCliCommand());
         root.addSubcommand("cash-flow", new CashFlowCliCommand());
         root.addSubcommand("export", new ExportCliCommand());

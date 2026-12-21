@@ -30,6 +30,7 @@ final class CliHelp implements Callable<Integer> {
         example(root, "init", "");
         example(root, "journal list", "--limit 20");
         example(root, "journal verify", "--limit 20");
+        example(root, "journal reconcile", "--account Cash");
         example(root, "journal reverse", "--origin EXTERNAL --id <operation-id> --reason Duplicate");
         example(root, "dashboard", "");
         example(root, "cash-flow", "--from 2026-01-01 --to 2026-01-31");

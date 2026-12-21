@@ -33,7 +33,7 @@ public final class PostgreSqlOperationsJournal {
                     amount_minor, currency_code, currency_fraction_digits, occurred_on, recorded_at, description
                 FROM transfers
             """;
-    private static final String PAGE = """
+    static final String OPERATIONS = """
             WITH originals AS (%s)
             SELECT * FROM (
                 SELECT originals.*, NULL::uuid AS reverses_id FROM originals
@@ -45,9 +45,11 @@ public final class PostgreSqlOperationsJournal {
                     (o.origin = 'EXTERNAL' AND o.id = r.external_id)
                     OR (o.origin = 'TRANSFER' AND o.id = r.transfer_id)
             ) operations
+            """.formatted(ORIGINALS);
+    private static final String PAGE = OPERATIONS + """
             ORDER BY occurred_on DESC, recorded_at DESC, origin, id
             LIMIT ? OFFSET ?
-            """.formatted(ORIGINALS);
+            """;
     private static final String FIND_ORIGINAL = """
             SELECT originals.*, NULL::uuid AS reverses_id
             FROM (%s) originals WHERE origin = ? AND id = ?

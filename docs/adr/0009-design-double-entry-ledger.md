@@ -47,6 +47,12 @@ can be retried. Preserve dates, descriptions and identity. A transfer remains on
 with zero external cash flow. Record independently verified opening balances separately.
 Treat unexplained balance differences as reconciliation failures.
 
+Activity 82 compares materialized balances with all asset movements, including reversing
+entries. Run `journal reconcile` for all accounts or add `--account Cash` for one account.
+The comparison uses one database snapshot. The difference is the stored balance minus the
+journal balance. Accounts with no movements start at zero for this calculation. Any unexplained
+opening amount therefore appears as a discrepancy. The command returns 1 for discrepancies.
+
 Compare reconstructed asset balances, external cash-flow totals by currency and mapped
 history counts before switching reads. Where both representations coexist, write both in the
 same database transaction. The characterization tests pin legacy asset effects in XOF and KWD.
