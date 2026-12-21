@@ -6,11 +6,11 @@
 |---|---|
 | Current version | Version 4 — Advanced financial engine |
 | Current phase | Accounting model |
-| Current activity | Activity 77 — Double-entry accounting |
+| Current activity | Activity 78 — Accounting entries |
 | Current branch | `main` |
-| Validated activities | Activities 01–07, 11–34 and 36–76 |
-| Completed activities | 01–07, 11–34 and 36–76, excluding publication for activity 55 |
-| Global reference progress | 72/120 |
+| Validated activities | Activities 01–07, 11–34 and 36–77 |
+| Completed activities | 01–07, 11–34 and 36–77, excluding publication for activity 55 |
+| Global reference progress | 73/120 |
 | Available features | Executable CLI, PostgreSQL persistence, account and category management, income, expenses, transfers and transaction history |
 
 ## Completed work
@@ -292,3 +292,6 @@ local build. FinanceCLI 0.1.0 was subsequently published on GitHub.
 
 Activity 76 proposed the double-entry ledger model in ADR-0009 and verified legacy asset
 balance effects for income, expenses and transfers in XOF and KWD.
+
+Activity 77 introduced positive debit and credit amounts and immutable groups that balance
+independently in each currency. Activity 78 will attach account identities to accounting entries.
