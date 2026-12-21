@@ -15,6 +15,7 @@ public final class QueryJdbcStub implements InvocationHandler {
     private final List<Map<String, Object>> rows;
     private final SQLException failure;
     private int index = -1;
+    private boolean duplicateQuery;
 
     private QueryJdbcStub(List<Map<String, Object>> rows, SQLException failure) {
         this.rows = rows;
@@ -35,9 +36,12 @@ public final class QueryJdbcStub implements InvocationHandler {
     public Object invoke(Object proxy, Method method, Object[] arguments) throws Throwable {
         return switch (method.getName()) {
             case "getConnection" -> connection();
-            case "prepareStatement" -> proxy(PreparedStatement.class);
+            case "prepareStatement" -> {
+                duplicateQuery = ((String) arguments[0]).startsWith("SELECT 1 FROM effective_external_transactions");
+                yield proxy(PreparedStatement.class);
+            }
             case "executeQuery" -> {
-                index = -1;
+                index = duplicateQuery ? rows.size() : -1;
                 yield proxy(ResultSet.class);
             }
             case "executeUpdate" -> 1;

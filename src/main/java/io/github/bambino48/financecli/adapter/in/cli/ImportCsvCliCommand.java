@@ -4,6 +4,7 @@ import io.github.bambino48.financecli.adapter.out.persistence.PostgreSqlAccountR
 import io.github.bambino48.financecli.adapter.out.persistence.PostgreSqlCategoryRepository;
 import io.github.bambino48.financecli.adapter.out.persistence.PostgreSqlFinancialUnitOfWork;
 import io.github.bambino48.financecli.application.exception.AccountNotFoundException;
+import io.github.bambino48.financecli.application.exception.DuplicateTransactionException;
 import io.github.bambino48.financecli.application.exception.FinancialCommitConflictException;
 import io.github.bambino48.financecli.application.port.out.PersistenceCommitResult;
 import io.github.bambino48.financecli.domain.model.AccountName;
@@ -93,9 +94,13 @@ final class ImportCsvCliCommand implements Callable<Integer> {
                                     recordedAt,
                                     row.description()));
         }
-        if (new PostgreSqlFinancialUnitOfWork(source).recordExternalBatch(expected, transactions)
-                != PersistenceCommitResult.COMMITTED) {
-            throw new FinancialCommitConflictException();
+        try {
+            if (new PostgreSqlFinancialUnitOfWork(source).recordExternalBatch(expected, transactions)
+                    != PersistenceCommitResult.COMMITTED) {
+                throw new FinancialCommitConflictException();
+            }
+        } catch (DuplicateTransactionException exception) {
+            throw new CliErrors.OperationRejectedException("Duplicate transaction. No CSV rows were imported.");
         }
         spec.commandLine().getOut().printf("Imported transactions: %d%n", transactions.size());
         return 0;

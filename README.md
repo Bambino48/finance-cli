@@ -206,8 +206,10 @@ EXPENSE,Transport,250,XOF,2028-02-29,"Taxi, airport"
 
 Each batch accepts up to 1,000 income and expense rows and 1 MiB per file. Dates use
 `YYYY-MM-DD` and amounts are positive exact decimals in the account currency. Rows are applied
-in file order. The entire batch rolls back on a validation or storage failure. A successful
-import creates new transactions on each invocation.
+in file order. The entire batch rolls back on a validation or storage failure. The import
+rejects exact duplicates within the file or in the account's active history. The comparison
+uses the account, kind, category, financial date, exact amount, currency and description. Reversed
+operations are excluded so that a replacement can be entered. A duplicate rejects the entire batch.
 
 ## Secure CSV export
 

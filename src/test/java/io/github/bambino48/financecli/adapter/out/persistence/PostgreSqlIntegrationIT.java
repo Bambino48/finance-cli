@@ -821,7 +821,18 @@ class PostgreSqlIntegrationIT {
                         + "INCOME,Import Pay,100,XOF,2060-02-28,Salary\n"
                         + "EXPENSE,Import Food,25,XOF,2060-02-29,\"Lunch, café\"\n");
         var args = new String[] {"import", "--account", "ZZZ Import Cash", "--file", file.toString()};
-        assertThat(jar.run(db, args).success()).isEqualTo("Imported transactions: 2");
+        try (var imports = Executors.newFixedThreadPool(2)) {
+            var first = imports.submit(() -> jar.run(db, args));
+            var second = imports.submit(() -> jar.run(db, args));
+            assertThat(java.util.List.of(
+                            first.get(30, TimeUnit.SECONDS).code(),
+                            second.get(30, TimeUnit.SECONDS).code()))
+                    .containsExactlyInAnyOrder(0, 1);
+        }
+        jar.run(db, args).rejected(1, "Duplicate transaction. No CSV rows were imported.");
+        java.nio.file.Files.writeString(
+                file, header + "INCOME,Import Pay,5,XOF,2060-03-03,New\n" + "INCOME,Import Pay,5,XOF,2060-03-03,New\n");
+        jar.run(db, args).rejected(1, "Duplicate transaction. No CSV rows were imported.");
         assertThat(jar.run(db, "journal", "reconcile", "--account", "ZZZ Import Cash")
                         .success())
                 .contains("\tXOF\t75\t75\t0");
@@ -839,6 +850,18 @@ class PostgreSqlIntegrationIT {
         assertThat(jar.run(db, "account", "balance", "--name", "ZZZ Import Cash")
                         .success())
                 .isEqualTo("75 XOF");
+        java.nio.file.Files.writeString(file, header + "INCOME,Import Pay,100,XOF,2060-02-28,Other pay\n");
+        assertThat(jar.run(db, args).success()).isEqualTo("Imported transactions: 1");
+        var original = jar.run(db, "transaction", "list", "--account", "ZZZ Import Cash")
+                .success()
+                .lines()
+                .filter(line -> line.endsWith("Other pay"))
+                .findFirst()
+                .orElseThrow()
+                .split("\t")[0];
+        jar.run(db, "journal", "reverse", "--origin", "EXTERNAL", "--id", original, "--reason", "Rebook")
+                .success();
+        assertThat(jar.run(db, args).success()).isEqualTo("Imported transactions: 1");
     }
 
     @Test

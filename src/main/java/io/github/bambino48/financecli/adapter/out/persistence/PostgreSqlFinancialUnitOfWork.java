@@ -1,6 +1,7 @@
 package io.github.bambino48.financecli.adapter.out.persistence;
 
 import io.github.bambino48.financecli.adapter.out.persistence.exception.PersistenceAccessException;
+import io.github.bambino48.financecli.application.exception.DuplicateTransactionException;
 import io.github.bambino48.financecli.application.port.out.FinancialUnitOfWork;
 import io.github.bambino48.financecli.application.port.out.PersistenceCommitResult;
 import io.github.bambino48.financecli.application.port.out.VersionedAccount;
@@ -24,6 +25,13 @@ import javax.sql.DataSource;
 /** PostgreSQL transaction coordinator for immutable financial history and versioned balances. */
 public final class PostgreSqlFinancialUnitOfWork implements FinancialUnitOfWork {
     private static final String LOCK_ACCOUNT = "SELECT version FROM accounts WHERE id = ? FOR UPDATE";
+    private static final String FIND_DUPLICATE = """
+            SELECT 1 FROM effective_external_transactions
+            WHERE account_id = ? AND occurred_on = ? AND category_id = ? AND transaction_kind = ?
+                AND amount_minor = ? AND currency_code = ? AND currency_fraction_digits = ?
+                AND COALESCE(description, '') = ?
+            LIMIT 1
+            """;
     private static final String UPDATE_ACCOUNT = """
             UPDATE accounts
             SET balance_minor = ?, version = version + 1
@@ -154,8 +162,11 @@ public final class PostgreSqlFinancialUnitOfWork implements FinancialUnitOfWork 
                     connection.rollback();
                     return PersistenceCommitResult.CONFLICT;
                 }
-                for (var transaction : batch) {
-                    insertTransaction(connection, transaction);
+                try (var duplicate = connection.prepareStatement(FIND_DUPLICATE)) {
+                    for (var transaction : batch) {
+                        rejectDuplicate(duplicate, transaction);
+                        insertTransaction(connection, transaction);
+                    }
                 }
                 if (!updateAccount(connection, account, expected.version())) {
                     connection.rollback();
@@ -183,6 +194,23 @@ public final class PostgreSqlFinancialUnitOfWork implements FinancialUnitOfWork 
             statement.setObject(1, id.value());
             try (ResultSet result = statement.executeQuery()) {
                 return result.next() ? result.getLong("version") : null;
+            }
+        }
+    }
+
+    private void rejectDuplicate(PreparedStatement statement, Transaction transaction) throws SQLException {
+        var currency = transaction.amount().currency();
+        statement.setObject(1, transaction.accountId().value());
+        statement.setObject(2, transaction.occurredOn());
+        statement.setObject(3, transaction.categoryId().value());
+        statement.setString(4, transaction.kind().name());
+        statement.setLong(5, moneyCodec.encode(transaction.amount()));
+        statement.setString(6, currency.getCurrencyCode());
+        statement.setInt(7, currency.getDefaultFractionDigits());
+        statement.setString(8, transaction.description().value());
+        try (var rows = statement.executeQuery()) {
+            if (rows.next()) {
+                throw new DuplicateTransactionException();
             }
         }
     }

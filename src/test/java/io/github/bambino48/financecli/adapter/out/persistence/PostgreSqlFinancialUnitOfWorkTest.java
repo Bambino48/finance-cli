@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 
 import io.github.bambino48.financecli.adapter.out.persistence.exception.PersistenceAccessException;
+import io.github.bambino48.financecli.application.exception.DuplicateTransactionException;
 import io.github.bambino48.financecli.application.port.out.PersistenceCommitResult;
 import io.github.bambino48.financecli.application.port.out.VersionedAccount;
 import io.github.bambino48.financecli.domain.model.Account;
@@ -69,6 +70,9 @@ class PostgreSqlFinancialUnitOfWorkTest {
         assertThat(new PostgreSqlFinancialUnitOfWork(FinancialJdbcStub.withVersions(1L))
                         .recordExternalBatch(expected, batch))
                 .isEqualTo(PersistenceCommitResult.CONFLICT);
+        assertThatExceptionOfType(DuplicateTransactionException.class)
+                .isThrownBy(() -> new PostgreSqlFinancialUnitOfWork(FinancialJdbcStub.withVersions(0L, 0L))
+                        .recordExternalBatch(expected, batch));
     }
 
     @Test

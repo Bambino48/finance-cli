@@ -6,11 +6,11 @@
 |---|---|
 | Current version | Version 4 — Advanced financial engine |
 | Current phase | Accounting model |
-| Current activity | Activity 84 — Duplicate transaction detection |
+| Current activity | Activity 85 — Transaction matching |
 | Current branch | `main` |
-| Validated activities | Activities 01–07, 11–34 and 36–83 |
-| Completed activities | 01–07, 11–34 and 36–83, excluding publication for activity 55 |
-| Global reference progress | 79/120 |
+| Validated activities | Activities 01–07, 11–34 and 36–84 |
+| Completed activities | 01–07, 11–34 and 36–84, excluding publication for activity 55 |
+| Global reference progress | 80/120 |
 | Available features | Executable CLI, PostgreSQL persistence, account and category management, income, expenses, transfers and transaction history |
 
 ## Completed work
@@ -309,3 +309,5 @@ Activity 81 added atomic compensating entries for external operations and transf
 Activity 82 added read-only reconciliation of stored account balances with all journal asset movements, including reversals.
 
 Activity 83 added bounded UTF-8 CSV import with validation and atomic account and journal updates.
+
+Activity 84 rejects exact duplicates in CSV batches and active history under the account lock.
