@@ -21,8 +21,30 @@ Existing accounts map to asset accounts. Nominal accounts are keyed by category 
 
 Require at least two lines per entry and equal debit and credit totals independently per currency.
 An asset balance is debits minus credits. Preserve the overdraft policy for asset movements.
-Corrections append compensating entries linked to the original. Cross-currency operations
-require a separate design.
+Corrections append compensating entries linked to the original.
+
+## Cross-currency transfers
+
+Activity 87 extends the immutable transfer record in migration V006. The operation stores
+the source amount, rounded destination amount, positive explicit rate in destination units
+per source unit, and explicit rounding mode. Both account updates and the transfer record
+commit in the same PostgreSQL transaction. Existing transfers keep their single stored amount,
+which continues to apply to both accounts.
+
+For each cross-currency transfer, project four lines. Debit the clearing account in the source
+currency and credit the source asset. Debit the destination asset and credit the clearing
+account in the destination currency. The clearing accounts are ledger identities keyed by
+currency. Reconciliation uses the two asset movements, and reports keep internal transfers
+outside external cash flows. Reversals invert the original lines and apply the original
+amounts to the assets without recalculating the exchange.
+
+## Exchange-rate history
+
+Migration V007 indexes and projects the exchange evidence stored with posted transfers.
+The transfer record remains the source of the quoted rate, rounding mode and financial date.
+The history preserves original evidence after compensation and displays the linked reversal
+identifier. The projection includes exchange evidence already available on V006 without
+backfilling or recalculating the rate.
 
 ## Migration and verification
 

@@ -20,7 +20,7 @@ public final class PostgreSqlAccountReconciliation {
                     (journal.account_id, CASE WHEN journal.transaction_kind = 'INCOME'
                         THEN journal.amount_minor::numeric ELSE -journal.amount_minor::numeric END),
                     (CASE WHEN journal.origin = 'TRANSFER' THEN journal.counterpart_id END,
-                        journal.amount_minor::numeric)
+                        journal.credited_amount_minor::numeric)
                 ) AS line(account_id, amount)
                 WHERE line.account_id IS NOT NULL
                 GROUP BY line.account_id

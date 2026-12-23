@@ -11,7 +11,7 @@ A transfer changes two accounts. Treating the debit and credit as independent co
 
 Model a transfer as one application use case. Validate both account states and both effects before writing, then persist them through one unit-of-work transaction. The source debit and destination credit share one transfer identifier and are excluded from external cash-flow totals.
 
-Version 1 supports same-currency transfers only. Multi-currency transfers require stored exchange-rate evidence and a separate decision.
+Version 1 introduced same-currency transfers. [ADR-0009](0009-design-double-entry-ledger.md) documents the cross-currency extension and its stored exchange-rate evidence.
 
 ## Consequences
 

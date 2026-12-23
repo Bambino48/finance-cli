@@ -62,22 +62,22 @@ final class CurrencyCommands {
         public Integer call() {
             var source = CurrencySettings.parse(from);
             var target = CurrencySettings.parse(to);
-            var quote = new ExchangeRate(source, target, decimal(rate));
+            var quote = new ExchangeRate(source, target, parseDecimal(rate));
             Money converted;
             try {
-                converted = quote.convert(new Money(decimal(amount), source), rounding);
+                converted = quote.convert(new Money(parseDecimal(amount), source), rounding);
             } catch (ArithmeticException exception) {
                 throw new CliErrors.InputException("Conversion requires rounding in the target currency.");
             }
             spec.commandLine().getOut().printf("%s %s%n", converted.amount().toPlainString(), target.getCurrencyCode());
             return 0;
         }
+    }
 
-        private static BigDecimal decimal(String value) {
-            if (value.length() > 64 || !value.matches("-?[0-9]+(?:\\.[0-9]+)?")) {
-                throw new CliErrors.InputException("Use a plain decimal of at most 64 characters.");
-            }
-            return new BigDecimal(value);
+    static BigDecimal parseDecimal(String value) {
+        if (value.length() > 64 || !value.matches("-?[0-9]+(?:\\.[0-9]+)?")) {
+            throw new CliErrors.InputException("Use a plain decimal of at most 64 characters.");
         }
+        return new BigDecimal(value);
     }
 }

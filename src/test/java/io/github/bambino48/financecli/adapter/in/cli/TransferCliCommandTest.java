@@ -53,11 +53,33 @@ class TransferCliCommandTest {
                 .doesNotContain("synthetic query failure");
     }
 
-    private int execute(DataSource dataSource, String amount) {
+    @Test
+    void recordsAnExplicitCrossCurrencyTransfer() {
+        assertThat(execute(fixtures(2, "EUR", 0), "50", "--rate", "0.0123", "--rounding", "HALF_UP"))
+                .isZero();
+        assertThat(UUID.fromString(output.toString().strip())).isNotNull();
+        assertThat(errors.toString()).isEmpty();
+    }
+
+    @Test
+    void rejectsIncompleteQuotesAndProhibitedRounding() {
+        assertThat(execute(QueryJdbcStub.failing(), "50", "--rounding", "HALF_EVEN"))
+                .isEqualTo(2);
+        assertThat(execute(QueryJdbcStub.failing(), "50", "--rate", "0.0123")).isEqualTo(2);
+        assertThat(execute(fixtures(2, "EUR", 0), "50", "--rate", "0.0123", "--rounding", "UNNECESSARY"))
+                .isEqualTo(2);
+        assertThat(errors.toString()).contains("together", "requires rounding");
+        assertThat(output.toString()).isEmpty();
+    }
+
+    private int execute(DataSource dataSource, String amount, String... conversion) {
+        var arguments = new java.util.ArrayList<>(
+                List.of("--from", "Cash", "--to", "Wallet", "--amount", amount, "--currency", "XOF"));
+        arguments.addAll(List.of(conversion));
         return CliErrors.configure(new CommandLine(new TransferCliCommand(() -> dataSource, Clock.systemUTC())))
                 .setOut(new PrintWriter(output))
                 .setErr(new PrintWriter(errors))
-                .execute("--from", "Cash", "--to", "Wallet", "--amount", amount, "--currency", "XOF");
+                .execute(arguments.toArray(String[]::new));
     }
 
     private static DataSource fixtures(long destinationId, String destinationCurrency, long lockedVersion) {

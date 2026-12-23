@@ -6,7 +6,9 @@ import io.github.bambino48.financecli.domain.model.CategoryId;
 import io.github.bambino48.financecli.domain.model.JournalEntry;
 import io.github.bambino48.financecli.domain.model.LedgerAccount;
 import io.github.bambino48.financecli.domain.model.LedgerEntry;
+import io.github.bambino48.financecli.domain.model.Money;
 import io.github.bambino48.financecli.domain.model.PostingAmount;
+import io.github.bambino48.financecli.domain.model.PostingAmount.Side;
 import io.github.bambino48.financecli.domain.model.TransactionDescription;
 import io.github.bambino48.financecli.domain.model.TransactionKind;
 import java.sql.Connection;
@@ -26,11 +28,13 @@ public final class PostgreSqlOperationsJournal {
     private static final String ORIGINALS = """
                 SELECT id, 'EXTERNAL' AS origin, account_id, category_id AS counterpart_id,
                     transaction_kind, amount_minor, currency_code, currency_fraction_digits,
-                    occurred_on, recorded_at, description
+                    occurred_on, recorded_at, description, NULL::bigint AS credited_amount_minor,
+                    NULL::char(3) AS credited_currency_code, NULL::smallint AS credited_fraction_digits
                 FROM external_transactions
                 UNION ALL
                 SELECT id, 'TRANSFER', source_account_id, destination_account_id, NULL,
-                    amount_minor, currency_code, currency_fraction_digits, occurred_on, recorded_at, description
+                    amount_minor, currency_code, currency_fraction_digits, occurred_on, recorded_at, description,
+                    credited_amount_minor, credited_currency_code, credited_fraction_digits
                 FROM transfers
             """;
     static final String OPERATIONS = """
@@ -40,7 +44,8 @@ public final class PostgreSqlOperationsJournal {
                 UNION ALL
                 SELECT r.id, o.origin, o.account_id, o.counterpart_id, o.transaction_kind,
                     o.amount_minor, o.currency_code, o.currency_fraction_digits,
-                    o.occurred_on, r.recorded_at, r.reason, o.id
+                    o.occurred_on, r.recorded_at, r.reason,
+                    o.credited_amount_minor, o.credited_currency_code, o.credited_fraction_digits, o.id
                 FROM operation_reversals r JOIN originals o ON
                     (o.origin = 'EXTERNAL' AND o.id = r.external_id)
                     OR (o.origin = 'TRANSFER' AND o.id = r.transfer_id)
@@ -96,24 +101,12 @@ public final class PostgreSqlOperationsJournal {
         var currency = Currency.getInstance(row.getString("currency_code").strip());
         var asset = new LedgerAccount.Asset(new AccountId(row.getObject("account_id", UUID.class)), currency);
         var counterpartId = row.getObject("counterpart_id", UUID.class);
-        LedgerAccount debit;
-        LedgerAccount credit;
-        if (origin == Origin.TRANSFER) {
-            debit = new LedgerAccount.Asset(new AccountId(counterpartId), currency);
-            credit = asset;
-        } else {
-            var kind = TransactionKind.valueOf(row.getString("transaction_kind"));
-            var nominal =
-                    new LedgerAccount.Nominal(new CategoryId(counterpartId), kind.requiredCategoryType(), currency);
-            debit = kind == TransactionKind.INCOME ? asset : nominal;
-            credit = kind == TransactionKind.INCOME ? nominal : asset;
-        }
         var amount = codec.decode(row.getLong("amount_minor"), currency, row.getInt("currency_fraction_digits"));
+        var lines = origin == Origin.TRANSFER
+                ? transferLines(row, asset, counterpartId, amount)
+                : externalLines(row, asset, counterpartId, amount);
         var description = Objects.toString(row.getString("description"), "");
         var reversesId = row.getObject("reverses_id", UUID.class);
-        var lines = List.of(
-                new LedgerEntry(debit, new PostingAmount(PostingAmount.Side.DEBIT, amount)),
-                new LedgerEntry(credit, new PostingAmount(PostingAmount.Side.CREDIT, amount)));
         return new Operation(
                 origin,
                 new JournalEntry(
@@ -123,6 +116,37 @@ public final class PostgreSqlOperationsJournal {
                         new TransactionDescription(description),
                         reversesId == null ? lines : reverseLines(lines)),
                 reversesId);
+    }
+
+    private List<LedgerEntry> transferLines(
+            ResultSet row, LedgerAccount.Asset sourceAsset, UUID destinationId, Money debited) throws SQLException {
+        var currency =
+                Currency.getInstance(row.getString("credited_currency_code").strip());
+        var destination = new LedgerAccount.Asset(new AccountId(destinationId), currency);
+        var credited =
+                codec.decode(row.getLong("credited_amount_minor"), currency, row.getInt("credited_fraction_digits"));
+        if (currency.equals(debited.currency())) {
+            return List.of(line(destination, Side.DEBIT, credited), line(sourceAsset, Side.CREDIT, debited));
+        }
+        return List.of(
+                line(sourceAsset, Side.CREDIT, debited),
+                line(new LedgerAccount.CurrencyClearing(debited.currency()), Side.DEBIT, debited),
+                line(destination, Side.DEBIT, credited),
+                line(new LedgerAccount.CurrencyClearing(currency), Side.CREDIT, credited));
+    }
+
+    private static List<LedgerEntry> externalLines(
+            ResultSet row, LedgerAccount.Asset asset, UUID categoryId, Money amount) throws SQLException {
+        var kind = TransactionKind.valueOf(row.getString("transaction_kind"));
+        var nominal =
+                new LedgerAccount.Nominal(new CategoryId(categoryId), kind.requiredCategoryType(), amount.currency());
+        return kind == TransactionKind.INCOME
+                ? List.of(line(asset, Side.DEBIT, amount), line(nominal, Side.CREDIT, amount))
+                : List.of(line(nominal, Side.DEBIT, amount), line(asset, Side.CREDIT, amount));
+    }
+
+    private static LedgerEntry line(LedgerAccount account, Side side, Money amount) {
+        return new LedgerEntry(account, new PostingAmount(side, amount));
     }
 
     static List<LedgerEntry> reverseLines(List<LedgerEntry> lines) {

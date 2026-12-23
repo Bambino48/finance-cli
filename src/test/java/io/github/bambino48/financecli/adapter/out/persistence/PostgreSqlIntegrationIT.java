@@ -130,7 +130,7 @@ class PostgreSqlIntegrationIT {
     static void migrateSchemaAndVerifyChecksums() throws Exception {
         var jar = new CliJarProcess(bootstrapDirectory);
         var db = cliDatabaseConfiguration();
-        assertThat(jar.run(db, "init").success()).isEqualTo("Database schema is ready. Migrations applied: 5.");
+        assertThat(jar.run(db, "init").success()).isEqualTo("Database schema is ready. Migrations applied: 7.");
         assertThat(jar.run(db, "init").success()).isEqualTo("Database schema is ready. Migrations applied: 0.");
     }
 
@@ -910,6 +910,427 @@ class PostgreSqlIntegrationIT {
     }
 
     @Test
+    void packagedCliRecordsReconcilesAndReversesCrossCurrencyTransfers(@TempDir Path directory) throws Exception {
+        var jar = new CliJarProcess(directory);
+        var db = cliDatabaseConfiguration();
+        var source = "ZZZ FX Source";
+        var destination = "ZZZ FX Destination";
+        jar.run(db, "account", "create", "--name", source, "--currency", "EUR").success();
+        jar.run(db, "account", "create", "--name", destination, "--currency", "XOF")
+                .success();
+        jar.run(db, "category", "create", "--name", "FX Fixture", "--type", "INCOME")
+                .success();
+        jar.run(
+                        db,
+                        "income",
+                        "add",
+                        "--account",
+                        source,
+                        "--category",
+                        "FX Fixture",
+                        "--amount",
+                        "10",
+                        "--currency",
+                        "EUR",
+                        "--date",
+                        "2040-01-01")
+                .success();
+
+        jar.run(
+                        db,
+                        "transfer",
+                        "--from",
+                        source,
+                        "--to",
+                        destination,
+                        "--amount",
+                        "1",
+                        "--currency",
+                        "EUR",
+                        "--rate",
+                        "600.5")
+                .rejected(2, "together");
+        jar.run(db, "transfer", "--from", source, "--to", destination, "--amount", "1", "--currency", "EUR")
+                .rejected(2, "Currency");
+        jar.run(
+                        db,
+                        "transfer",
+                        "--from",
+                        source,
+                        "--to",
+                        destination,
+                        "--amount",
+                        "1",
+                        "--currency",
+                        "EUR",
+                        "--rate",
+                        "600.5",
+                        "--rounding",
+                        "UNNECESSARY")
+                .rejected(2, "requires rounding");
+        jar.run(
+                        db,
+                        "transfer",
+                        "--from",
+                        source,
+                        "--to",
+                        destination,
+                        "--amount",
+                        "1",
+                        "--currency",
+                        "EUR",
+                        "--rate",
+                        "0.1",
+                        "--rounding",
+                        "DOWN")
+                .rejected(2, "Invalid arguments");
+        assertThat(jar.run(db, "account", "balance", "--name", source).success())
+                .isEqualTo("10.00 EUR");
+        assertThat(jar.run(db, "account", "balance", "--name", destination).success())
+                .isEqualTo("0 XOF");
+
+        var transfer = jar.run(
+                        db,
+                        "transfer",
+                        "--from",
+                        source,
+                        "--to",
+                        destination,
+                        "--amount",
+                        "1",
+                        "--currency",
+                        "EUR",
+                        "--rate",
+                        "600.5",
+                        "--rounding",
+                        "HALF_EVEN",
+                        "--date",
+                        "2040-01-02")
+                .success();
+        try (var connection = openConnection();
+                var statement = connection.prepareStatement("""
+                        SELECT amount_minor, credited_amount_minor, exchange_rate, rounding_mode
+                        FROM transfers WHERE id = ?
+                        """)) {
+            statement.setObject(1, UUID.fromString(transfer));
+            try (var row = statement.executeQuery()) {
+                assertThat(row.next()).isTrue();
+                assertThat(row.getLong(1)).isEqualTo(100);
+                assertThat(row.getLong(2)).isEqualTo(600);
+                assertThat(row.getBigDecimal(3)).isEqualByComparingTo("600.5");
+                assertThat(row.getString(4)).isEqualTo("HALF_EVEN");
+            }
+        }
+
+        assertThat(jar.run(db, "transaction", "list", "--account", source).success())
+                .contains("TRANSFER_OUT", "1.00");
+        assertThat(jar.run(db, "transaction", "list", "--account", destination).success())
+                .contains("TRANSFER_IN", "600");
+        var journal = jar.run(db, "journal", "list", "--limit", "200")
+                .success()
+                .lines()
+                .filter(line -> line.startsWith("TRANSFER\t" + transfer + "\t"))
+                .toList();
+        assertThat(journal)
+                .hasSize(4)
+                .anyMatch(line -> line.contains("DEBIT\tCURRENCY_CLEARING\t-\tEUR\t1.00"))
+                .anyMatch(line -> line.contains("CREDIT\tCURRENCY_CLEARING\t-\tXOF\t600"));
+        jar.run(db, "journal", "verify", "--limit", "200").success();
+        assertThat(jar.run(db, "journal", "reconcile", "--account", source).success())
+                .contains("\tEUR\t9.00\t9.00\t0.00");
+        assertThat(jar.run(db, "journal", "reconcile", "--account", destination).success())
+                .contains("\tXOF\t600\t600\t0");
+
+        jar.run(db, "journal", "reverse", "--origin", "TRANSFER", "--id", transfer, "--reason", "Fixture reversal")
+                .success();
+        jar.run(db, "journal", "reverse", "--origin", "TRANSFER", "--id", transfer, "--reason", "Retry")
+                .rejected(1, "already reversed");
+        assertThat(jar.run(db, "journal", "reconcile", "--account", source).success())
+                .contains("\tEUR\t10.00\t10.00\t0.00");
+        assertThat(jar.run(db, "journal", "reconcile", "--account", destination).success())
+                .contains("\tXOF\t0\t0\t0");
+    }
+
+    @Test
+    void crossCurrencyReversalRollsBackOnInsufficientFundsAndCommitsOnlyOnce(@TempDir Path directory) throws Exception {
+        var jar = new CliJarProcess(directory);
+        var db = cliDatabaseConfiguration();
+        var dataSource = dataSource();
+        var accounts = new PostgreSqlAccountRepository(dataSource);
+        // Order the IDs so that a failed reversal must roll back an earlier source credit.
+        var sourceId = AccountId.from("99700000-0000-0000-0000-000000000001");
+        var destinationId = AccountId.from("99700000-0000-0000-0000-000000000002");
+        var sourceName = "ZZZ Reversal EUR";
+        var destinationName = "ZZZ Reversal KWD";
+        var eur = Currency.getInstance("EUR");
+        var kwd = Currency.getInstance("KWD");
+        assertThat(accounts.addIfNameAvailable(Account.open(sourceId, new AccountName(sourceName), eur)))
+                .isEqualTo(RepositoryCreateResult.CREATED);
+        assertThat(accounts.addIfNameAvailable(Account.open(destinationId, new AccountName(destinationName), kwd)))
+                .isEqualTo(RepositoryCreateResult.CREATED);
+        var category = "FX Invariants Fixture";
+        var date = "2043-01-01";
+        jar.run(db, "category", "create", "--name", category, "--type", "INCOME")
+                .success();
+        jar.run(db, "category", "create", "--name", category, "--type", "EXPENSE")
+                .success();
+        jar.run(
+                        db,
+                        "income",
+                        "add",
+                        "--account",
+                        sourceName,
+                        "--category",
+                        category,
+                        "--amount",
+                        "10",
+                        "--currency",
+                        "EUR",
+                        "--date",
+                        date)
+                .success();
+        var transfer = UUID.fromString(jar.run(
+                        db,
+                        "transfer",
+                        "--from",
+                        sourceName,
+                        "--to",
+                        destinationName,
+                        "--amount",
+                        "4.00",
+                        "--currency",
+                        "EUR",
+                        "--rate",
+                        "0.33333",
+                        "--rounding",
+                        "HALF_EVEN",
+                        "--date",
+                        date)
+                .success());
+        var expense = UUID.fromString(jar.run(
+                        db,
+                        "expense",
+                        "add",
+                        "--account",
+                        destinationName,
+                        "--category",
+                        category,
+                        "--amount",
+                        "0.001",
+                        "--currency",
+                        "KWD",
+                        "--date",
+                        date)
+                .success());
+
+        var sourceBefore = accounts.findById(sourceId).orElseThrow();
+        var destinationBefore = accounts.findById(destinationId).orElseThrow();
+        assertThat(sourceBefore.account().balance()).isEqualTo(Money.of("6.00", "EUR"));
+        assertThat(destinationBefore.account().balance()).isEqualTo(Money.of("1.332", "KWD"));
+
+        var reversals = new PostgreSqlOperationReversal(dataSource);
+        var reason = new TransactionDescription("Synthetic compensation fixture");
+        var originalKind = PostgreSqlOperationsJournal.Origin.TRANSFER;
+        var refused = UUID.randomUUID();
+        assertThat(reversals.reverse(originalKind, transfer, refused, reason))
+                .isEqualTo(PostgreSqlOperationReversal.Result.INSUFFICIENT_FUNDS);
+        assertThat(accounts.findById(sourceId)).contains(sourceBefore);
+        assertThat(accounts.findById(destinationId)).contains(destinationBefore);
+        var history = new PostgreSqlExchangeRateHistory(dataSource);
+        var occurredOn = LocalDate.parse(date);
+        var before = history.list(eur, kwd, occurredOn, occurredOn, 10, 0);
+        assertThat(before).singleElement().satisfies(observation -> {
+            assertThat(observation.transferId()).isEqualTo(transfer);
+            assertThat(observation.reversalId()).isNull();
+        });
+
+        assertThat(reversals.reverse(PostgreSqlOperationsJournal.Origin.EXTERNAL, expense, UUID.randomUUID(), reason))
+                .isEqualTo(PostgreSqlOperationReversal.Result.RECORDED);
+        var first = UUID.randomUUID();
+        var second = UUID.randomUUID();
+        var start = new CountDownLatch(1);
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var firstResult = executor.submit(() -> {
+                start.await();
+                return reversals.reverse(originalKind, transfer, first, reason);
+            });
+            var secondResult = executor.submit(() -> {
+                start.await();
+                return reversals.reverse(originalKind, transfer, second, reason);
+            });
+            start.countDown();
+            assertThat(java.util.List.of(firstResult.get(10, TimeUnit.SECONDS), secondResult.get(10, TimeUnit.SECONDS)))
+                    .containsExactlyInAnyOrder(
+                            PostgreSqlOperationReversal.Result.RECORDED,
+                            PostgreSqlOperationReversal.Result.ALREADY_REVERSED);
+        }
+        var sourceAfter = accounts.findById(sourceId).orElseThrow();
+        var destinationAfter = accounts.findById(destinationId).orElseThrow();
+        assertThat(sourceAfter.account().balance()).isEqualTo(Money.of("10.00", "EUR"));
+        assertThat(destinationAfter.account().balance()).isEqualTo(Money.of("0.000", "KWD"));
+        assertThat(sourceAfter.version()).isEqualTo(sourceBefore.version() + 1);
+        assertThat(destinationAfter.version()).isEqualTo(destinationBefore.version() + 2);
+        assertThat(history.list(eur, kwd, occurredOn, occurredOn, 10, 0))
+                .singleElement()
+                .satisfies(observation -> {
+                    assertThat(observation.rate()).isEqualTo(before.getFirst().rate());
+                    assertThat(observation.rounding())
+                            .isEqualTo(before.getFirst().rounding());
+                    assertThat(observation.reversalId()).isIn(first, second);
+                });
+        var reconciliation = new PostgreSqlAccountReconciliation(dataSource);
+        for (var name : java.util.List.of(sourceName, destinationName)) {
+            assertThat(reconciliation.reconcile(new AccountName(name).normalizedKey()))
+                    .singleElement()
+                    .satisfies(balance -> assertThat(balance.stored()).isEqualTo(balance.journal()));
+        }
+    }
+
+    @Test
+    void packagedCliRetainsExactDirectionalRateHistoryAfterReversal(@TempDir Path directory) throws Exception {
+        var jar = new CliJarProcess(directory);
+        var db = cliDatabaseConfiguration();
+        var source = "ZZZ History GBP";
+        var destination = "ZZZ History JPY";
+        jar.run(db, "account", "create", "--name", source, "--currency", "GBP").success();
+        jar.run(db, "account", "create", "--name", destination, "--currency", "JPY")
+                .success();
+        jar.run(db, "category", "create", "--name", "Rate History Fixture", "--type", "INCOME")
+                .success();
+        jar.run(
+                        db,
+                        "income",
+                        "add",
+                        "--account",
+                        source,
+                        "--category",
+                        "Rate History Fixture",
+                        "--amount",
+                        "10",
+                        "--currency",
+                        "GBP",
+                        "--date",
+                        "2042-01-01")
+                .success();
+
+        jar.run(
+                        Map.of(),
+                        "currency",
+                        "convert",
+                        "--from",
+                        "GBP",
+                        "--to",
+                        "JPY",
+                        "--amount",
+                        "1",
+                        "--rate",
+                        "160",
+                        "--rounding",
+                        "DOWN")
+                .success();
+        jar.run(
+                        db,
+                        "transfer",
+                        "--from",
+                        source,
+                        "--to",
+                        destination,
+                        "--amount",
+                        "100",
+                        "--currency",
+                        "GBP",
+                        "--rate",
+                        "160",
+                        "--rounding",
+                        "DOWN",
+                        "--date",
+                        "2042-01-01")
+                .rejected(1, "Insufficient funds");
+        var original = jar.run(
+                        db,
+                        "transfer",
+                        "--from",
+                        source,
+                        "--to",
+                        destination,
+                        "--amount",
+                        "1",
+                        "--currency",
+                        "GBP",
+                        "--rate",
+                        "160.000123456789",
+                        "--rounding",
+                        "DOWN",
+                        "--date",
+                        "2042-01-01")
+                .success();
+        var recent = jar.run(
+                        db,
+                        "transfer",
+                        "--from",
+                        source,
+                        "--to",
+                        destination,
+                        "--amount",
+                        "1",
+                        "--currency",
+                        "GBP",
+                        "--rate",
+                        "161.5",
+                        "--rounding",
+                        "HALF_UP",
+                        "--date",
+                        "2042-01-02")
+                .success();
+        var reversal = jar.run(
+                        db,
+                        "journal",
+                        "reverse",
+                        "--origin",
+                        "TRANSFER",
+                        "--id",
+                        original,
+                        "--reason",
+                        "History fixture")
+                .success();
+
+        var history = jar.run(db, "currency", "history", "--from", "GBP", "--to", "JPY")
+                .success()
+                .lines()
+                .toList();
+        assertThat(history).hasSize(3);
+        assertThat(history.get(1)).startsWith(recent + "\t2042-01-02\t").endsWith("\tGBP\tJPY\t161.5\tHALF_UP\t-");
+        assertThat(history.get(2))
+                .startsWith(original + "\t2042-01-01\t")
+                .endsWith("\tGBP\tJPY\t160.000123456789\tDOWN\t" + reversal);
+        assertThat(jar.run(db, "currency", "history", "--from", "GBP", "--to", "JPY", "--limit", "1", "--offset", "1")
+                        .success()
+                        .lines()
+                        .skip(1))
+                .containsExactly(history.get(2));
+        assertThat(jar.run(
+                                db,
+                                "currency",
+                                "history",
+                                "--from",
+                                "GBP",
+                                "--to",
+                                "JPY",
+                                "--since",
+                                "2042-01-02",
+                                "--until",
+                                "2042-01-02")
+                        .success()
+                        .lines()
+                        .skip(1))
+                .containsExactly(history.get(1));
+        assertThat(jar.run(db, "currency", "history", "--from", "JPY", "--to", "GBP")
+                        .success()
+                        .lines())
+                .hasSize(1);
+    }
+
+    @Test
     void packagedCliSeparatesHelpAndRedactedDiagnostics(@TempDir Path directory) throws Exception {
         CliJarProcess jar = new CliJarProcess(directory);
         assertThat(jar.run(Map.of(), "help", "export").success())
@@ -999,6 +1420,7 @@ class PostgreSqlIntegrationIT {
                               'external_transactions'::regclass, 'transfers'::regclass, 'budgets'::regclass,
                               'savings_goals'::regclass, 'savings_contributions'::regclass,
                               'recurring_rules'::regclass)
+                          AND constraint_definition.contype IN ('p', 'u', 'f', 'c')
                           AND constraint_definition.convalidated
                         GROUP BY contype
                         """);
@@ -1007,7 +1429,7 @@ class PostgreSqlIntegrationIT {
             while (constraintResult.next()) {
                 counts.put(constraintResult.getString(1), constraintResult.getInt(2));
             }
-            assertThat(counts).containsExactlyInAnyOrderEntriesOf(Map.of("p", 8, "u", 6, "f", 8, "c", 32));
+            assertThat(counts).containsExactlyInAnyOrderEntriesOf(Map.of("p", 8, "u", 6, "f", 8, "c", 33));
         }
 
         try (Connection connection = openConnection();

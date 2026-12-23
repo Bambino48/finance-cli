@@ -92,7 +92,7 @@ class FinanceCliTest {
     @Test
     void displaysTheApplicationVersion() {
         assertThat(cli.execute("--version")).isZero();
-        assertThat(output.toString()).contains("FinanceCLI 0.1.0");
+        assertThat(output.toString()).contains("FinanceCLI 0.2.0");
     }
 
     @Test

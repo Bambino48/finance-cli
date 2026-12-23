@@ -40,6 +40,9 @@ class JournalVerifyCliCommandTest {
         row.put("currency_code", code);
         row.put("currency_fraction_digits", scale);
         row.put("amount_minor", minor);
+        row.put("credited_amount_minor", minor);
+        row.put("credited_currency_code", code);
+        row.put("credited_fraction_digits", scale);
         row.put("occurred_on", LocalDate.of(2028, 2, 29));
         row.put("recorded_at", Timestamp.from(Instant.EPOCH));
         return row;

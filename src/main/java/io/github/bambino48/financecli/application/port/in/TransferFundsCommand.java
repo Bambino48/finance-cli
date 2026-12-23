@@ -3,6 +3,7 @@ package io.github.bambino48.financecli.application.port.in;
 import io.github.bambino48.financecli.domain.model.AccountId;
 import io.github.bambino48.financecli.domain.model.Money;
 import io.github.bambino48.financecli.domain.model.TransactionDescription;
+import io.github.bambino48.financecli.domain.model.Transfer;
 import java.time.LocalDate;
 import java.util.Objects;
 
@@ -12,7 +13,17 @@ public record TransferFundsCommand(
         AccountId destinationAccountId,
         Money amount,
         LocalDate occurredOn,
-        TransactionDescription description) {
+        TransactionDescription description,
+        Transfer.Conversion conversion) {
+
+    public TransferFundsCommand(
+            AccountId sourceAccountId,
+            AccountId destinationAccountId,
+            Money amount,
+            LocalDate occurredOn,
+            TransactionDescription description) {
+        this(sourceAccountId, destinationAccountId, amount, occurredOn, description, null);
+    }
 
     public TransferFundsCommand {
         Objects.requireNonNull(sourceAccountId, "sourceAccountId must not be null");

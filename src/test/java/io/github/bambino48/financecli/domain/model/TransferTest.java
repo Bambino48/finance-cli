@@ -8,6 +8,8 @@ import io.github.bambino48.financecli.domain.model.exception.CurrencyMismatchExc
 import io.github.bambino48.financecli.domain.model.exception.InsufficientFundsException;
 import io.github.bambino48.financecli.domain.model.exception.InvalidTransactionAmountException;
 import io.github.bambino48.financecli.domain.model.exception.SameAccountTransferException;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Currency;
@@ -134,6 +136,55 @@ class TransferTest {
         assertThatNullPointerException()
                 .isThrownBy(() -> new TransferResult(valid.transfer(), null, valid.destination()));
         assertThatNullPointerException().isThrownBy(() -> new TransferResult(valid.transfer(), valid.source(), null));
+    }
+
+    @Test
+    void usesTheExplicitQuoteAndRetainsBothAmounts() {
+        var source = account(SOURCE_ID, "Wallet", "EUR").credit(Money.of("5", "EUR"));
+        var destination = account(DESTINATION_ID, "Savings", "XOF");
+        var rate = new ExchangeRate(source.currency(), destination.currency(), new BigDecimal("600.5"));
+        var conversion = new Transfer.Conversion(rate, RoundingMode.HALF_EVEN);
+
+        var result = Transfer.execute(
+                TRANSFER_ID, source, destination, Money.of("1", "EUR"), DATE, RECORDED_AT, DESCRIPTION, conversion);
+
+        assertThat(result.source().balance()).isEqualTo(Money.of("4", "EUR"));
+        assertThat(result.destination().balance()).isEqualTo(Money.of("600", "XOF"));
+        assertThat(result.transfer().amount()).isEqualTo(Money.of("1", "EUR"));
+        assertThat(result.transfer().destinationAmount()).isEqualTo(Money.of("600", "XOF"));
+        assertThat(result.transfer().conversion()).isEqualTo(conversion);
+    }
+
+    @Test
+    void rejectsZeroCreditAndQuotesForDifferentCurrencies() {
+        var source = account(SOURCE_ID, "Wallet", "EUR").credit(Money.of("5", "EUR"));
+        var destination = account(DESTINATION_ID, "Savings", "XOF");
+        var rate = new ExchangeRate(source.currency(), destination.currency(), new BigDecimal("0.1"));
+        var conversion = new Transfer.Conversion(rate, RoundingMode.DOWN);
+
+        assertThatExceptionOfType(InvalidTransactionAmountException.class)
+                .isThrownBy(() -> Transfer.execute(
+                        TRANSFER_ID,
+                        source,
+                        destination,
+                        Money.of("1", "EUR"),
+                        DATE,
+                        RECORDED_AT,
+                        DESCRIPTION,
+                        conversion));
+        var differentDestination = account(DESTINATION_ID, "Savings", "USD");
+        assertThatExceptionOfType(CurrencyMismatchException.class)
+                .isThrownBy(() -> Transfer.execute(
+                        TRANSFER_ID,
+                        source,
+                        differentDestination,
+                        Money.of("1", "EUR"),
+                        DATE,
+                        RECORDED_AT,
+                        DESCRIPTION,
+                        conversion));
+        assertThat(source.balance()).isEqualTo(Money.of("5", "EUR"));
+        assertThat(destination.balance()).isEqualTo(Money.of("0", "XOF"));
     }
 
     private static TransferResult execute(Account source, Account destination, Money amount) {

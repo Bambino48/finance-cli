@@ -43,8 +43,8 @@ public final class PostgreSqlTransactionQueryRepository implements TransactionQu
                 FROM transfers transfer, criteria
                 WHERE transfer.source_account_id = criteria.account_id
                 UNION ALL
-                SELECT transfer.id, transfer.destination_account_id, transfer.amount_minor,
-                       transfer.currency_code, transfer.currency_fraction_digits,
+                SELECT transfer.id, transfer.destination_account_id, transfer.credited_amount_minor,
+                       transfer.credited_currency_code, transfer.credited_fraction_digits,
                        'TRANSFER_IN', NULL::uuid, transfer.occurred_on,
                        transfer.recorded_at, transfer.description
                 FROM transfers transfer, criteria

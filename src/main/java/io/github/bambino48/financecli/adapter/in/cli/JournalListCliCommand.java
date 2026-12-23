@@ -50,6 +50,7 @@ final class JournalListCliCommand implements Callable<Integer> {
                         "ASSET\t" + asset.accountId().value();
                     case LedgerAccount.Nominal nominal ->
                         nominal.type() + "\t" + nominal.categoryId().value();
+                    case LedgerAccount.CurrencyClearing ignored -> "CURRENCY_CLEARING\t-";
                     case LedgerAccount.OpeningEquity ignored -> "OPENING_EQUITY\t-";
                 };
                 var amount = line.posting().amount();

@@ -6,11 +6,11 @@
 |---|---|
 | Current version | Version 4 — Advanced financial engine |
 | Current phase | Accounting model |
-| Current activity | Activity 87 — Cross-currency transfers |
-| Current branch | `main` |
-| Validated activities | Activities 01–07, 11–34 and 36–86 |
-| Completed activities | 01–07, 11–34 and 36–86, excluding publication for activity 55 |
-| Global reference progress | 82/120 |
+| Current activity | Activity 90 — Fourth milestone audited, publication pending |
+| Current branch | `feat/cross-currency-transfers` |
+| Validated activities | Activities 01–07, 11–34 and 36–89 |
+| Completed activities | 01–07, 11–34 and 36–89, excluding publication for activity 55 |
+| Global reference progress | 85/120 |
 | Available features | Executable CLI, PostgreSQL persistence, account and category management, income, expenses, transfers and transaction history |
 
 ## Completed work
@@ -315,3 +315,36 @@ Activity 84 rejects exact duplicates in CSV batches and active history under the
 Activity 85 added read-only CSV matching with unique, missing and ambiguous results against active account history.
 
 Activity 86 added configurable currency defaults, an ISO precision catalog and explicit rounded conversion previews.
+
+Activity 87 added atomic cross-currency transfers with explicit exchange quotes and rounding.
+Migration V006 retains both posted amounts and the conversion evidence. History uses each account's
+amount, the journal balances per currency using clearing accounts, and reversal and reconciliation
+use the original asset postings. Verified with 311 unit tests and 24 PostgreSQL 18 integration tests
+from the CLI JAR, including the compensating entry. A separate V005 upgrade check preserved an
+existing same-currency transfer and its reversal. The rebuilt local distribution ZIP and its
+SHA-256 sidecar were verified.
+
+Activity 88 added an indexed, read-only exchange-rate history over the evidence persisted
+by transfers. The CLI filters by directed currency pair and inclusive financial dates, pages
+deterministically, and preserves exact rates and rounding modes with their reversal links.
+Verified with 313 unit tests and 25 PostgreSQL 18 integration tests. A separate V006-to-V007
+upgrade check confirmed that already posted and compensated transfers retain their evidence.
+
+Activity 89 added 1,200 reproducible cross-currency cases across four currencies and rounding
+modes. Each case verifies balance independently by currency and exact reversal on every ledger
+account. PostgreSQL integration verifies that an unaffordable reversal rolls back both balances,
+their versions and the reversal link. Competing retries apply one compensation and reconcile
+both accounts without changing the original rate and rounding. Maven verify passed with 314
+unit tests, 26 PostgreSQL 18 integration tests, JaCoCo, Spotless and Checkstyle.
+
+Activity 90 audited the accounting milestone and prepared a local 0.2.0-rc.1 candidate and
+draft publication notes. A clean verification passed with 314 unit tests and 26 PostgreSQL
+18.7 integration tests. Packaging now preserves the Commons notices. Verified the corrected
+ZIP and SHA-256, fresh installation and upgrade from the tagged 0.1.0 JAR. The final version,
+release commit, automated dependency review and publication remain pending.
+
+The user approved version 0.2.0. OSV checked 21 resolved Maven libraries and four embedded
+pgJDBC components. The raw report retains two SCRAM matches covered by the pgJDBC 42.7.15
+driver fix. Clean verification passed with 314 unit tests and 26 PostgreSQL 18.7 integration
+tests. Verified the final 0.2.0 ZIP and checksum, fresh setup and upgrade from 0.1.0. The release
+commit, tag, push and publication remain pending.

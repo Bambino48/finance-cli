@@ -13,9 +13,10 @@ final class FinancialCommands {
         root.addSubcommand("init", new InitCliCommand());
         root.addSubcommand(
                 "currency",
-                group("Inspect currencies and preview explicit conversions.")
+                group("Inspect currencies, preview conversions and browse recorded rates.")
                         .addSubcommand("list", new CurrencyCommands.ListCurrencies())
-                        .addSubcommand("convert", new CurrencyCommands.Convert()));
+                        .addSubcommand("convert", new CurrencyCommands.Convert())
+                        .addSubcommand("history", new ExchangeRateHistoryCliCommand()));
         root.addSubcommand(
                 "journal",
                 group("Browse and verify the accounting journal.")

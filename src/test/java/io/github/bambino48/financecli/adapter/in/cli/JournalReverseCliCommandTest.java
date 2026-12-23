@@ -21,7 +21,7 @@ class JournalReverseCliCommandTest {
 
     @Test
     void recordsACompensatingTransfer() {
-        var source = QueryJdbcStub.returning(Map.of(
+        var row = new java.util.HashMap<String, Object>(Map.of(
                 "origin",
                 "TRANSFER",
                 "id",
@@ -40,7 +40,10 @@ class JournalReverseCliCommandTest {
                 LocalDate.of(2028, 2, 29),
                 "recorded_at",
                 Timestamp.from(Instant.EPOCH)));
-        assertThat(execute(source, "Duplicate")).isZero();
+        row.put("credited_amount_minor", 25L);
+        row.put("credited_currency_code", "XOF");
+        row.put("credited_fraction_digits", 0);
+        assertThat(execute(QueryJdbcStub.returning(row), "Duplicate")).isZero();
         assertThat(UUID.fromString(output.toString().strip())).isNotNull();
     }
 

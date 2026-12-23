@@ -46,8 +46,10 @@ public final class PostgreSqlFinancialUnitOfWork implements FinancialUnitOfWork 
     private static final String INSERT_TRANSFER = """
             INSERT INTO transfers
                 (id, source_account_id, destination_account_id, amount_minor,
-                 currency_code, currency_fraction_digits, occurred_on, recorded_at, description)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 currency_code, currency_fraction_digits, occurred_on, recorded_at, description,
+                 destination_amount_minor, destination_currency_code, destination_fraction_digits,
+                 exchange_rate, rounding_mode)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """;
 
     private final DataSource dataSource;
@@ -138,6 +140,9 @@ public final class PostgreSqlFinancialUnitOfWork implements FinancialUnitOfWork 
                     return PersistenceCommitResult.CONFLICT;
                 }
                 throw new PersistenceAccessException(exception);
+            } catch (RuntimeException exception) {
+                rollback(connection, exception);
+                throw exception;
             }
         } catch (SQLException exception) {
             throw new PersistenceAccessException(exception);
@@ -246,6 +251,17 @@ public final class PostgreSqlFinancialUnitOfWork implements FinancialUnitOfWork 
             statement.setObject(2, transfer.sourceAccountId().value());
             statement.setObject(3, transfer.destinationAccountId().value());
             statement.setLong(4, moneyCodec.encode(transfer.amount()));
+            var conversion = transfer.conversion();
+            var credited = transfer.destinationAmount();
+            statement.setObject(10, conversion == null ? null : moneyCodec.encode(credited));
+            statement.setString(
+                    11, conversion == null ? null : credited.currency().getCurrencyCode());
+            statement.setObject(
+                    12, conversion == null ? null : credited.currency().getDefaultFractionDigits());
+            statement.setBigDecimal(
+                    13, conversion == null ? null : conversion.rate().unitsPerSource());
+            statement.setString(
+                    14, conversion == null ? null : conversion.rounding().name());
             statement.setString(5, transfer.amount().currency().getCurrencyCode());
             statement.setInt(6, transfer.amount().currency().getDefaultFractionDigits());
             statement.setObject(7, transfer.occurredOn());

@@ -49,7 +49,8 @@ public final class TransferFundsService implements TransferFundsUseCase {
                 command.amount(),
                 command.occurredOn(),
                 clock.instant(),
-                command.description());
+                command.description(),
+                command.conversion());
         PersistenceCommitResult commit = Objects.requireNonNull(
                 unitOfWork.recordTransfer(result, source, destination), "persistence result must not be null");
         if (commit == PersistenceCommitResult.CONFLICT) {
