@@ -16,7 +16,8 @@ final class CliJarProcess {
             "FINANCECLI_DB_USER",
             "FINANCECLI_DB_PASSWORD",
             "FINANCECLI_DB_PORT",
-            "FINANCECLI_DEFAULT_CURRENCY");
+            "FINANCECLI_DEFAULT_CURRENCY",
+            "FINANCECLI_AUDIT");
 
     private final Path directory;
 

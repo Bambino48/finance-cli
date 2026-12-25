@@ -1,5 +1,6 @@
 package io.github.bambino48.financecli.adapter.in.cli;
 
+import io.github.bambino48.financecli.adapter.OutputText;
 import io.github.bambino48.financecli.adapter.out.persistence.PostgreSqlAccountRepository;
 import io.github.bambino48.financecli.adapter.out.persistence.PostgreSqlCategoryRepository;
 import io.github.bambino48.financecli.adapter.out.persistence.PostgreSqlFinancialUnitOfWork;
@@ -116,7 +117,7 @@ final class RecurringCommands {
                         "%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s%n",
                         rule.id(),
                         rule.accountId().value(),
-                        rule.category().name().value().replaceAll("[\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}]", "?"),
+                        OutputText.replaceControls(rule.category().name().value(), '?'),
                         rule.kind(),
                         rule.amount().currency().getCurrencyCode(),
                         rule.amount().amount().toPlainString(),

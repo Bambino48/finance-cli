@@ -1,5 +1,6 @@
 package io.github.bambino48.financecli.adapter.in.cli;
 
+import io.github.bambino48.financecli.adapter.OutputText;
 import io.github.bambino48.financecli.adapter.out.persistence.PostgreSqlAccountRepository;
 import io.github.bambino48.financecli.adapter.out.persistence.PostgreSqlCategoryRepository;
 import io.github.bambino48.financecli.adapter.out.persistence.PostgreSqlTransactionQueryRepository;
@@ -143,6 +144,6 @@ final class TransactionHistoryCliCommand implements Callable<Integer> {
                         entry.amount().amount().toPlainString(),
                         entry.amount().currency().getCurrencyCode(),
                         entry.categoryId().map(id -> id.value().toString()).orElse(""),
-                        entry.description().value());
+                        OutputText.replaceControls(entry.description().value(), '?'));
     }
 }

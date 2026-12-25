@@ -14,9 +14,9 @@ With Java 25, build and run the executable JAR from PowerShell:
 
 ```powershell
 .\mvnw.cmd --batch-mode clean verify
-java -jar target/finance-cli-0.2.0-cli.jar --help
-java -jar target/finance-cli-0.2.0-cli.jar --version
-java -jar target/finance-cli-0.2.0-cli.jar --no-color help transaction search
+java -jar target/finance-cli-0.3.0-cli.jar --help
+java -jar target/finance-cli-0.3.0-cli.jar --version
+java -jar target/finance-cli-0.3.0-cli.jar --no-color help transaction search
 ```
 
 These commands require no PostgreSQL connection or credentials.
@@ -32,11 +32,11 @@ have the database administrator create the schema and assign ownership to the mi
 Re-run `init` when upgrading FinanceCLI.
 
 ```powershell
-java -jar target/finance-cli-0.2.0-cli.jar init
-java -jar target/finance-cli-0.2.0-cli.jar account create --name Cash --currency XOF
-java -jar target/finance-cli-0.2.0-cli.jar account list --limit 20 --offset 0
-java -jar target/finance-cli-0.2.0-cli.jar account balance --name cash
-java -jar target/finance-cli-0.2.0-cli.jar category create --name Transport --type EXPENSE
+java -jar target/finance-cli-0.3.0-cli.jar init
+java -jar target/finance-cli-0.3.0-cli.jar account create --name Cash --currency XOF
+java -jar target/finance-cli-0.3.0-cli.jar account list --limit 20 --offset 0
+java -jar target/finance-cli-0.3.0-cli.jar account balance --name cash
+java -jar target/finance-cli-0.3.0-cli.jar category create --name Transport --type EXPENSE
 ```
 
 Category creation uses the same PostgreSQL configuration as account operations. Choose `INCOME` or `EXPENSE` explicitly. Names are unique within each type after normalization.
@@ -44,9 +44,9 @@ Category creation uses the same PostgreSQL configuration as account operations. 
 Create the account and matching categories before recording transactions:
 
 ```powershell
-java -jar target/finance-cli-0.2.0-cli.jar category create --name Salary --type INCOME
-java -jar target/finance-cli-0.2.0-cli.jar income add --account Cash --category Salary --amount 250000 --currency XOF
-java -jar target/finance-cli-0.2.0-cli.jar expense add --account Cash --category Transport --amount 2500 --currency XOF
+java -jar target/finance-cli-0.3.0-cli.jar category create --name Salary --type INCOME
+java -jar target/finance-cli-0.3.0-cli.jar income add --account Cash --category Salary --amount 250000 --currency XOF
+java -jar target/finance-cli-0.3.0-cli.jar expense add --account Cash --category Transport --amount 2500 --currency XOF
 ```
 
 Both commands print the transaction ID. Use `--date YYYY-MM-DD` to supply the financial date or omit it to use today's date in UTC. Use `--description` to add a note.
@@ -54,7 +54,7 @@ Both commands print the transaction ID. Use `--date YYYY-MM-DD` to supply the fi
 With two existing accounts in the same currency, transfer funds by name:
 
 ```powershell
-java -jar target/finance-cli-0.2.0-cli.jar transfer --from Cash --to Wallet --amount 500 --currency XOF
+java -jar target/finance-cli-0.3.0-cli.jar transfer --from Cash --to Wallet --amount 500 --currency XOF
 ```
 
 The command prints the transfer ID and accepts the same optional date and description.
@@ -64,7 +64,7 @@ Use `--currency` for the source currency and provide both the rate (destination 
 unit) and the rounding mode. The destination currency comes from the destination account.
 
 ```powershell
-java -jar target/finance-cli-0.2.0-cli.jar transfer --from EuroWallet --to Cash --amount 10.00 --currency EUR --rate 655.957 --rounding HALF_EVEN
+java -jar target/finance-cli-0.3.0-cli.jar transfer --from EuroWallet --to Cash --amount 10.00 --currency EUR --rate 655.957 --rounding HALF_EVEN
 ```
 
 The command stores the exact source and rounded destination amounts and rejects a destination
@@ -75,7 +75,7 @@ posted amounts.
 Run `init` to apply migration `V007` before browsing recorded exchange rates.
 
 ```powershell
-java -jar target/finance-cli-0.2.0-cli.jar currency history --from EUR --to XOF --since 2026-01-01 --until 2026-12-31
+java -jar target/finance-cli-0.3.0-cli.jar currency history --from EUR --to XOF --since 2026-01-01 --until 2026-12-31
 ```
 
 The history lists posted rates for that direction, newest financial dates first. Each row shows
@@ -86,8 +86,8 @@ Conversion previews and rejected transfers create no history entries.
 Read the latest transactions for an account or filter the history:
 
 ```powershell
-java -jar target/finance-cli-0.2.0-cli.jar transaction list --account Cash
-java -jar target/finance-cli-0.2.0-cli.jar transaction search --account Cash --category Transport --kind EXPENSE
+java -jar target/finance-cli-0.3.0-cli.jar transaction list --account Cash
+java -jar target/finance-cli-0.3.0-cli.jar transaction search --account Cash --category Transport --kind EXPENSE
 ```
 
 Both commands accept inclusive `--from` and `--to` dates, `--kind`, `--category`, `--limit`, and `--offset`.
@@ -111,8 +111,8 @@ Set `FINANCECLI_DEFAULT_CURRENCY` to choose the default for new accounts, budget
 goals. An explicit `--currency` overrides it. The fallback is XOF.
 
 ```powershell
-java -jar target/finance-cli-0.2.0-cli.jar currency list
-java -jar target/finance-cli-0.2.0-cli.jar currency convert --amount 100 --from USD --to XOF --rate 600.25 --rounding HALF_EVEN
+java -jar target/finance-cli-0.3.0-cli.jar currency list
+java -jar target/finance-cli-0.3.0-cli.jar currency convert --amount 100 --from USD --to XOF --rate 600.25 --rounding HALF_EVEN
 ```
 
 The catalog lists ISO codes with a defined monetary precision. Conversion is a preview using
@@ -122,9 +122,9 @@ rounding mode. XOF uses zero decimal places. Existing money operations retain cu
 ## Monthly budgets
 
 ```powershell
-java -jar target/finance-cli-0.2.0-cli.jar budget create --category Transport --amount 50000 --period monthly --month 2026-01
-java -jar target/finance-cli-0.2.0-cli.jar budget list
-java -jar target/finance-cli-0.2.0-cli.jar budget status
+java -jar target/finance-cli-0.3.0-cli.jar budget create --category Transport --amount 50000 --period monthly --month 2026-01
+java -jar target/finance-cli-0.3.0-cli.jar budget list
+java -jar target/finance-cli-0.3.0-cli.jar budget status
 ```
 
 Create the expense category first and apply PostgreSQL migration `V002` using the distribution guide.
@@ -136,10 +136,10 @@ and month. It shows an overspending amount only when spending exceeds the limit.
 ## Savings goals
 
 ```powershell
-java -jar target/finance-cli-0.2.0-cli.jar savings create --name Laptop --target 350000 --currency XOF
-java -jar target/finance-cli-0.2.0-cli.jar savings contribute --goal <goal-id> --amount 25000
-java -jar target/finance-cli-0.2.0-cli.jar savings contributions --goal <goal-id>
-java -jar target/finance-cli-0.2.0-cli.jar savings status
+java -jar target/finance-cli-0.3.0-cli.jar savings create --name Laptop --target 350000 --currency XOF
+java -jar target/finance-cli-0.3.0-cli.jar savings contribute --goal <goal-id> --amount 25000
+java -jar target/finance-cli-0.3.0-cli.jar savings contributions --goal <goal-id>
+java -jar target/finance-cli-0.3.0-cli.jar savings status
 ```
 
 Apply PostgreSQL migration `V003` first. Use the UUID returned by `savings create` when recording
@@ -151,9 +151,9 @@ was reached. Both history and status accept `--offset` and `--limit`.
 ## Recurring transactions
 
 ```powershell
-java -jar target/finance-cli-0.2.0-cli.jar recurring create --account Cash --category Salary --kind INCOME --amount 1000 --start 2026-01-31 --frequency MONTHLY
-java -jar target/finance-cli-0.2.0-cli.jar recurring list
-java -jar target/finance-cli-0.2.0-cli.jar recurring run --rule <rule-id> --through 2026-03-31
+java -jar target/finance-cli-0.3.0-cli.jar recurring create --account Cash --category Salary --kind INCOME --amount 1000 --start 2026-01-31 --frequency MONTHLY
+java -jar target/finance-cli-0.3.0-cli.jar recurring list
+java -jar target/finance-cli-0.3.0-cli.jar recurring run --rule <rule-id> --through 2026-03-31
 ```
 
 Apply PostgreSQL migration `V004` first. Rules inherit the account currency, use a category matching
@@ -165,12 +165,12 @@ stops partway, earlier committed occurrences survive and can be safely replayed.
 
 ## Financial dashboard
 
-Use `java -jar target/finance-cli-0.2.0-cli.jar dashboard` for a snapshot of account counts and total balances by currency. It includes all accounts and keeps currencies separate.
+Use `java -jar target/finance-cli-0.3.0-cli.jar dashboard` for a snapshot of account counts and total balances by currency. It includes all accounts and keeps currencies separate.
 
 ## Cash flow
 
 ```powershell
-java -jar target/finance-cli-0.2.0-cli.jar cash-flow --from 2026-01-01 --to 2026-01-31
+java -jar target/finance-cli-0.3.0-cli.jar cash-flow --from 2026-01-01 --to 2026-01-31
 ```
 
 The report groups posted income, expenses and net flow by currency. Both financial dates are inclusive.
@@ -179,7 +179,7 @@ Opening balances and internal transfers are excluded.
 ## Monthly financial report
 
 ```powershell
-java -jar target/finance-cli-0.2.0-cli.jar report monthly --month 2026-01
+java -jar target/finance-cli-0.3.0-cli.jar report monthly --month 2026-01
 ```
 
 The report covers the full calendar month, including the first and last day. It shows posted income,
@@ -188,7 +188,7 @@ expenses and net flow separately for each currency, with the same exclusions as 
 ## Annual financial report
 
 ```powershell
-java -jar target/finance-cli-0.2.0-cli.jar report annual --year 2026
+java -jar target/finance-cli-0.3.0-cli.jar report annual --year 2026
 ```
 
 The report aggregates posted income, expenses and net flow by currency from January 1 through
@@ -197,7 +197,7 @@ December 31, inclusive. Opening balances and internal transfers are excluded.
 ## Expenses by category
 
 ```powershell
-java -jar target/finance-cli-0.2.0-cli.jar report expenses-by-category --from 2026-01-01 --to 2026-01-31
+java -jar target/finance-cli-0.3.0-cli.jar report expenses-by-category --from 2026-01-01 --to 2026-01-31
 ```
 
 Both financial dates are inclusive. For each currency, the report lists categories with posted expenses
@@ -206,7 +206,7 @@ across accounts, ordered by highest expense total first. It excludes income and 
 ## Compare financial periods
 
 ```powershell
-java -jar target/finance-cli-0.2.0-cli.jar report compare --baseline-from 2026-01-01 --baseline-to 2026-01-31 --from 2026-02-01 --to 2026-02-28
+java -jar target/finance-cli-0.3.0-cli.jar report compare --baseline-from 2026-01-01 --baseline-to 2026-01-31 --from 2026-02-01 --to 2026-02-28
 ```
 
 The report shows posted income, expenses and net flow for each period, plus the comparison amount
@@ -217,7 +217,7 @@ internal transfers are excluded.
 ## Cash flow forecast
 
 ```powershell
-java -jar target/finance-cli-0.2.0-cli.jar report forecast --baseline-from 2026-01-01 --baseline-to 2026-01-31 --from 2026-02-01 --to 2026-02-28
+java -jar target/finance-cli-0.3.0-cli.jar report forecast --baseline-from 2026-01-01 --baseline-to 2026-01-31 --from 2026-02-01 --to 2026-02-28
 ```
 
 The forecast uses posted income and expenses from the baseline only. It multiplies each baseline
@@ -230,7 +230,7 @@ internal transfers and unposted recurring transactions are excluded.
 ## CSV import
 
 ```powershell
-java -jar target/finance-cli-0.2.0-cli.jar import --account Cash --file imports/transactions.csv
+java -jar target/finance-cli-0.3.0-cli.jar import --account Cash --file imports/transactions.csv
 ```
 
 Use a regular UTF-8 file with the exact header and column order below. Quote fields containing
@@ -252,7 +252,7 @@ operations are excluded so that a replacement can be entered. A duplicate reject
 ## Transaction matching
 
 ```powershell
-java -jar target/finance-cli-0.2.0-cli.jar transaction match --account Cash --file imports/transactions.csv
+java -jar target/finance-cli-0.3.0-cli.jar transaction match --account Cash --file imports/transactions.csv
 ```
 
 Use the CSV import format to compare an external statement with active account history. The match
@@ -266,20 +266,28 @@ record is unmatched or ambiguous. It performs a read-only comparison.
 Create an `exports` directory that you control and choose a new filename.
 
 ```powershell
-java -jar target/finance-cli-0.2.0-cli.jar export --format csv --account Cash --output exports/cash.csv
+java -jar target/finance-cli-0.3.0-cli.jar export --format csv --account Cash --output exports/cash.csv
 ```
 
 The UTF-8 file uses RFC 4180 quoting and contains the selected account's transaction history,
 including incoming and outgoing transfers. Use `--from` and `--to` to apply inclusive financial
-dates. If more than 10,000 entries match, narrow the date range and retry. Text that could be
-interpreted as a spreadsheet formula is prefixed with an apostrophe, and control characters become spaces.
-The export requires an existing directory on a filesystem with hard links and POSIX permissions or
-ACLs. It publishes the completed file with owner-only permissions and refuses to replace existing files.
+dates. If more than 10,000 entries match, narrow the date range and retry. Possible spreadsheet
+formula prefixes in descriptions are neutralized with an apostrophe, including prefixes after
+leading spaces or combining marks. Control and Unicode line-separator characters become spaces.
+When opening the CSV in a spreadsheet, import descriptions as text and take care when
+saving and opening the file again. [OWASP CSV injection](https://owasp.org/www-community/attacks/CSV_Injection)
+Terminal output replaces unsafe control, format and line-separator characters in displayed
+financial text with question marks. JSON export preserves the original description.
+Use an existing, unshared directory owned by the account running FinanceCLI. The filesystem
+must support hard links and POSIX permissions or ACLs. On POSIX, directories writable by a
+group or by other users are refused. On Windows, review the destination directory ACL before
+exporting. FinanceCLI verifies private file permissions before writing and before publishing,
+and refuses to replace existing files.
 
 ## JSON export
 
 ```powershell
-java -jar target/finance-cli-0.2.0-cli.jar export --format json --account Cash --output exports/cash.json
+java -jar target/finance-cli-0.3.0-cli.jar export --format json --account Cash --output exports/cash.json
 ```
 
 The UTF-8 file contains an array of transaction objects with the same fields and filters as the CSV
@@ -309,6 +317,70 @@ Diagnostics go to stderr. Diagnostic messages do not echo raw argument values or
 - GitHub Actions
 
 Dependencies will be introduced progressively and pinned only after compatibility, license and security review.
+
+## Encrypted PostgreSQL backups
+
+Use an existing, private destination directory on a filesystem supporting hard links and
+private file permissions. Provide absolute paths to trusted executables and to an approved
+GnuPG home containing the intended public recipient. Verify the full fingerprint separately
+before exporting financial data.
+
+```powershell
+java -jar target/finance-cli-0.3.0-cli.jar backup --output backups/finance.dump.gpg --pg-dump '<absolute pg_dump path>' --gpg '<absolute gpg path>' --keyring '<absolute GnuPG home>' --recipient '<verified fingerprint>'
+```
+
+The command uses the usual FinanceCLI PostgreSQL environment, the IPv4 loopback address and
+the `financecli` schema. Use `pg_dump` compatible with the database server. PostgreSQL cluster
+roles and other schemas need their own backup. FinanceCLI streams the custom dump to GnuPG
+without writing a plaintext dump. It publishes the encrypted file only after both tools
+succeed and refuses to replace an existing file. Keep the backup recipient's recovery material
+separate from the backup. See the [key management procedure](docs/security/key-management.md).
+
+The backup contains confidential financial data. Encryption protects the stored archive.
+
+Verify a backup locally with the recovery key and compatible `pg_restore`.
+
+```powershell
+java -jar target/finance-cli-0.3.0-cli.jar backup-verify --file backups/finance.dump.gpg --pg-restore '<absolute pg_restore path>' --gpg '<absolute gpg path>' --keyring '<absolute recovery GnuPG home>'
+```
+
+Verification requires GnuPG to confirm authenticated decryption and PostgreSQL to read the
+custom archive. It streams the decrypted bytes directly to `pg_restore`, discards generated
+SQL, and uses no database connection or plaintext file. The recovery key must be available to
+GnuPG. The optional `--sha256` compares the encrypted bytes with a digest obtained from a
+trusted record. The command verifies archive integrity and readability. Backup provenance
+and a successful database restore require separate evidence.
+[PostgreSQL pg_restore](https://www.postgresql.org/docs/18/app-pgrestore.html) ·
+[GnuPG status protocol](https://github.com/gpg/gnupg/blob/master/doc/DETAILS)
+[Tested PostgreSQL dump format](https://www.postgresql.org/docs/18/app-pgdump.html) ·
+[GnuPG encryption commands](https://www.gnupg.org/documentation/manuals/gnupg/Operational-GPG-Commands.html)
+
+Restore a trusted archive into a distinct empty recovery database with `restore` and a required
+`--sha256` from the backup inventory. The command verifies a private encrypted copy before writing
+to the target in one transaction. Follow the [incident recovery procedure](docs/security/incident-recovery.md)
+for the command, reconciliation checks and cutover.
+
+## Operational audit events
+
+Set `FINANCECLI_AUDIT=true` in the CLI process environment to emit audit events to stderr.
+Keep stdout available for normal command output.
+
+```powershell
+$env:FINANCECLI_AUDIT = 'true'
+java -jar target/finance-cli-0.3.0-cli.jar journal verify
+```
+
+An event contains a UTC completion timestamp, the registered command name, the outcome and the exit
+code. Parse failures use the action `cli.parse`. Help and version output do not generate completion
+events. The audit includes successful and rejected commands and technical failures. It excludes
+arguments, user-provided identifiers, amounts, descriptions, file paths, credentials and exception
+details.
+
+The audit stream describes CLI outcomes. The PostgreSQL accounting journal remains the source
+for posted financial operations. Collect stderr with a trusted local collector if retention is
+required. A captured stream can include regular CLI diagnostics alongside audit events, and should
+be handled as operational data. Abrupt process termination can leave an invocation without an
+event. No log file is created automatically.
 
 ## Architecture
 

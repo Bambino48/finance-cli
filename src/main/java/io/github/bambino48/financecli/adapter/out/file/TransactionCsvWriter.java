@@ -1,5 +1,6 @@
 package io.github.bambino48.financecli.adapter.out.file;
 
+import io.github.bambino48.financecli.adapter.OutputText;
 import io.github.bambino48.financecli.application.port.in.TransactionView;
 import java.io.IOException;
 import java.io.Writer;
@@ -9,7 +10,7 @@ import java.util.regex.Pattern;
 import org.apache.commons.csv.CSVFormat;
 
 public final class TransactionCsvWriter {
-    private static final Pattern CONTROLS = Pattern.compile("[\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}]");
+    private static final Pattern FORMULA = Pattern.compile("^[\\p{Z}\\p{M}]*[=+@-]");
     private static final CSVFormat FORMAT = CSVFormat.RFC4180
             .builder()
             .setHeader("id", "account_id", "date", "kind", "category_id", "amount", "currency", "description")
@@ -32,9 +33,9 @@ public final class TransactionCsvWriter {
     }
 
     private static String safeText(String value) {
-        String text = CONTROLS.matcher(value).replaceAll(" ");
-        String probe = Normalizer.normalize(text, Normalizer.Form.NFKC).stripLeading();
-        if (!probe.isEmpty() && "=+-@".indexOf(probe.charAt(0)) >= 0) {
+        String text = OutputText.replaceControls(value, ' ');
+        String probe = Normalizer.normalize(text, Normalizer.Form.NFKC);
+        if (FORMULA.matcher(probe).find()) {
             return "'" + text;
         }
         return text;

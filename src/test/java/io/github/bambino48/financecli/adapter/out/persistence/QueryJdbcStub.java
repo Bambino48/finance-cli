@@ -47,6 +47,7 @@ public final class QueryJdbcStub implements InvocationHandler {
             case "executeUpdate" -> 1;
             case "next" -> ++index < rows.size();
             case "getString" -> value(arguments[0]);
+            case "getBoolean" -> Boolean.TRUE.equals(value(arguments[0]));
             case "getInt" -> ((Number) value(arguments[0])).intValue();
             case "getLong" -> ((Number) value(arguments[0])).longValue();
             case "getObject", "getTimestamp", "getBigDecimal" -> value(arguments[0]);

@@ -1,5 +1,6 @@
 package io.github.bambino48.financecli.adapter.in.cli;
 
+import io.github.bambino48.financecli.adapter.OutputText;
 import io.github.bambino48.financecli.adapter.out.persistence.PostgreSqlCategorySpending;
 import io.github.bambino48.financecli.application.port.in.CashFlowQuery;
 import io.github.bambino48.financecli.application.port.in.ReadCategorySpendingUseCase;
@@ -53,7 +54,7 @@ final class CategorySpendingCliCommand implements Callable<Integer> {
                     Locale.ROOT,
                     "%s\t%s\t%s%n",
                     row.total().currency().getCurrencyCode(),
-                    row.category().replaceAll("[\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}]", "?"),
+                    OutputText.replaceControls(row.category(), '?'),
                     row.total().amount().toPlainString());
         }
         return 0;

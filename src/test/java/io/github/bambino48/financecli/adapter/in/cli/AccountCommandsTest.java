@@ -103,6 +103,24 @@ class AccountCommandsTest {
         assertThat(source.getConnectTimeout()).isEqualTo(5);
     }
 
+    @Test
+    void ignoresUnsupportedConnectionOverrides() {
+        var source = AccountCommands.dataSource(Map.of(
+                "FINANCECLI_DB_NAME", "finance",
+                "FINANCECLI_DB_USER", "fixture-user",
+                "FINANCECLI_DB_PASSWORD", "synthetic-fixture",
+                "FINANCECLI_DB_HOST", "example.invalid",
+                "FINANCECLI_DB_URL", "jdbc:postgresql://example.invalid/other",
+                "FINANCECLI_DB_SCHEMA", "other"));
+
+        assertThat(source.getServerNames()).containsExactly("127.0.0.1");
+        assertThat(source.getPortNumbers()).containsExactly(5432);
+        assertThat(source.getDatabaseName()).isEqualTo("finance");
+        assertThat(source.getCurrentSchema()).isEqualTo("financecli");
+        assertThat(source.getSocketTimeout()).isEqualTo(10);
+        assertThat(source.getOptions()).isEqualTo("-c statement_timeout=5000 -c lock_timeout=3000");
+    }
+
     private CommandLine cli(AccountCommands.Action action) {
         return CliErrors.configure(new CommandLine(action))
                 .setOut(new PrintWriter(output))

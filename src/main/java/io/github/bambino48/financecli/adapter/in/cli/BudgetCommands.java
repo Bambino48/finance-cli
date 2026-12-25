@@ -1,5 +1,6 @@
 package io.github.bambino48.financecli.adapter.in.cli;
 
+import io.github.bambino48.financecli.adapter.OutputText;
 import io.github.bambino48.financecli.adapter.out.persistence.PostgreSqlBudgetRepository;
 import io.github.bambino48.financecli.adapter.out.persistence.PostgreSqlBudgetSpendingRepository;
 import io.github.bambino48.financecli.adapter.out.persistence.PostgreSqlCategoryRepository;
@@ -144,7 +145,7 @@ final class BudgetCommands {
         return String.join(
                 "\t",
                 budget.id().toString(),
-                budget.category().name().value().replaceAll("[\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}]", "?"),
+                OutputText.replaceControls(budget.category().name().value(), '?'),
                 budget.period().startInclusive().toString(),
                 budget.period().endInclusive().toString(),
                 budget.spendingLimit().currency().getCurrencyCode(),

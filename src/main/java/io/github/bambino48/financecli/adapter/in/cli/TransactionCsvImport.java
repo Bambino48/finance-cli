@@ -1,5 +1,6 @@
 package io.github.bambino48.financecli.adapter.in.cli;
 
+import io.github.bambino48.financecli.adapter.OutputText;
 import io.github.bambino48.financecli.domain.model.CategoryName;
 import io.github.bambino48.financecli.domain.model.Money;
 import io.github.bambino48.financecli.domain.model.TransactionDescription;
@@ -68,10 +69,7 @@ final class TransactionCsvImport {
         try {
             if (record.size() != HEADER.size()
                     || record.get(2).length() > 40
-                    || record.toList().stream()
-                            .anyMatch(value -> value.codePoints()
-                                    .anyMatch(code -> Character.isISOControl(code)
-                                            || Character.getType(code) == Character.FORMAT))
+                    || record.toList().stream().anyMatch(OutputText::containsControls)
                     || !record.get(4).matches("[0-9]{4}-[0-9]{2}-[0-9]{2}")) {
                 throw new IllegalArgumentException();
             }

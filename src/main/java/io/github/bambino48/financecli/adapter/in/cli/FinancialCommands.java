@@ -11,6 +11,9 @@ final class FinancialCommands {
 
     static void register(CommandLine root) {
         root.addSubcommand("init", new InitCliCommand());
+        root.addSubcommand("backup", new BackupCliCommand());
+        root.addSubcommand("backup-verify", new BackupVerifyCliCommand());
+        root.addSubcommand("restore", new RestoreCliCommand());
         root.addSubcommand(
                 "currency",
                 group("Inspect currencies, preview conversions and browse recorded rates.")

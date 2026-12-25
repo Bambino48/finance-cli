@@ -58,6 +58,21 @@ final class CliErrors {
                         command,
                         "Storage operation failed. Check the local PostgreSQL connection and schema.",
                         TECHNICAL_FAILURE);
+            case RestoreException ignored ->
+                report(
+                        command,
+                        "Encrypted restoration failed. Check the recovery database and tools.",
+                        TECHNICAL_FAILURE);
+            case BackupVerificationException ignored ->
+                report(
+                        command,
+                        "Could not verify the backup. Check the input, tools and recovery key.",
+                        TECHNICAL_FAILURE);
+            case BackupException ignored ->
+                report(
+                        command,
+                        "Encrypted backup failed. Check the tools, database, recipient and output directory.",
+                        TECHNICAL_FAILURE);
             case ExportException ignored ->
                 report(command, "Could not create the private export file.", TECHNICAL_FAILURE);
             case MigrationException ignored ->
@@ -75,6 +90,12 @@ final class CliErrors {
     }
 
     static final class ConfigurationException extends RuntimeException {}
+
+    static final class RestoreException extends RuntimeException {}
+
+    static final class BackupVerificationException extends RuntimeException {}
+
+    static final class BackupException extends RuntimeException {}
 
     static final class ExportException extends RuntimeException {}
 

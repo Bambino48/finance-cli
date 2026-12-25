@@ -1,5 +1,6 @@
 package io.github.bambino48.financecli.adapter.in.cli;
 
+import io.github.bambino48.financecli.adapter.OutputText;
 import io.github.bambino48.financecli.adapter.out.persistence.PostgreSqlAccountQueryRepository;
 import io.github.bambino48.financecli.adapter.out.persistence.PostgreSqlAccountRepository;
 import io.github.bambino48.financecli.application.exception.AccountNotFoundException;
@@ -45,7 +46,11 @@ final class AccountCommands {
         final void printAccount(Account account) {
             spec.commandLine()
                     .getOut()
-                    .printf("%s\t%s\t%s%n", account.id().value(), account.name().value(), format(account.balance()));
+                    .printf(
+                            "%s\t%s\t%s%n",
+                            account.id().value(),
+                            OutputText.replaceControls(account.name().value(), '?'),
+                            format(account.balance()));
         }
     }
 

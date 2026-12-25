@@ -27,6 +27,9 @@ class TransactionCsvWriterTest {
             @total| '@total
             ＋4| '＋4
             ~\u200B=1~| ~' =1~
+            ~\uFE0F＋note~| ~'\uFE0F＋note~
+            ~\uFE0F\u2028@note~| ~'\uFE0F @note~
+            ~–ordinary~| ~–ordinary~
             Café, "tea"| Café, "tea"
             """)
     void quotesFieldsAndNeutralizesFormulas(String description, String expected) throws IOException {

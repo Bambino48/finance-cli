@@ -4,13 +4,13 @@
 
 | Field | Value |
 |---|---|
-| Current version | Version 4 — Advanced financial engine |
-| Current phase | Accounting model |
-| Current activity | Activity 90 — Fourth milestone audited, publication pending |
-| Current branch | `feat/cross-currency-transfers` |
-| Validated activities | Activities 01–07, 11–34 and 36–89 |
-| Completed activities | 01–07, 11–34 and 36–89, excluding publication for activity 55 |
-| Global reference progress | 85/120 |
+| Current version | Version 5 — Security, privacy and resilience |
+| Current phase | Security baseline |
+| Current activity | Activity 105 — Release 0.3.0 |
+| Current branch | `main` |
+| Validated activities | Activities 01–07, 11–34 and 36–104 |
+| Completed activities | 01–07, 11–34 and 36–104, excluding publication for activity 55 |
+| Global reference progress | 100/120 |
 | Available features | Executable CLI, PostgreSQL persistence, account and category management, income, expenses, transfers and transaction history |
 
 ## Completed work
@@ -348,3 +348,110 @@ pgJDBC components. The raw report retains two SCRAM matches covered by the pgJDB
 driver fix. Clean verification passed with 314 unit tests and 26 PostgreSQL 18.7 integration
 tests. Verified the final 0.2.0 ZIP and checksum, fresh setup and upgrade from 0.1.0. The release
 commit, tag, push and publication remain pending.
+
+Milestone 04 was published as v0.2.0 on commit 3ecd0ac. Activity 91 revised the threat model
+against that release, updated the risk register and security policy, and added a test for
+the fixed PostgreSQL loopback and schema boundary. Maven verify passed with 315 unit tests,
+26 PostgreSQL 18.7 integration tests, JaCoCo, Spotless and Checkstyle. Local file permission
+verification remains the focus of activity 92.
+
+Activity 92 audited Windows NTFS permissions with synthetic fixtures. The regression test
+checks the owner ACL before export data is written and after publication. Maven verify passed
+with 316 tests. Parent-directory trust, operational storage and the Git exclusion gaps are
+recorded in the local permissions audit for activity 93.
+
+Activity 93 added Git exclusions for dumps and PostgreSQL password files and hardened
+private exports with directory ownership and POSIX directory-mode checks, no-follow
+opening, and two permission checks. Maven verification passed on Windows with 317 unit
+tests executed, one POSIX-only unit test skipped, and 26 PostgreSQL integration tests.
+A separate Ubuntu WSL smoke test of the adapter confirmed refusal of shared POSIX
+directories, file mode 0600, and refusal and cleanup on permission drift.
+
+Activity 94 compared volume, file, column and application encryption. ADR-0010 proposes
+OS-managed encryption for local storage and independent encryption for off-volume backups,
+pending the key-custody and recovery validation in activity 95. A synthetic PostgreSQL
+dump and restore verified that the custom archive needs no archive key. Windows denied
+read-only BitLocker status inspection, so host volume protection remains unverified.
+
+Activity 95 documented key custody, rotation, retirement and recovery. A reproducible
+GnuPG drill on Ubuntu WSL verified file permissions, isolation of old and new recipients,
+failure without a usable private key, exact recovery from escrow and verified re-encryption
+using synthetic fixtures. Volume recovery and production provisioning remain unverified.
+
+Activity 96 added opt-in SLF4J audit events for CLI completion, rejection, invalid input and
+technical failure. Events carry UTC timestamps, registered actions, outcomes and exit codes.
+The packaged JAR verifies stderr routing and redaction without changing financial stdout.
+Maven verification passed with 320 executed unit tests, one POSIX-only test skipped on Windows,
+and 27 PostgreSQL integration tests. The two new SLF4J artifacts returned no OSV advisories
+during review.
+
+Activity 97 reviewed JDBC query composition and changed transaction matching to a fixed
+SQL statement with one bound JSON batch and one bound account ID. The packaged regression
+verifies literal punctuation across import, search and matching and confirms account isolation.
+Maven verification passed with 320 unit tests executed, one POSIX-only test skipped on
+Windows and 28 PostgreSQL integration tests.
+
+Activity 98 shared the output control-character policy across financial CLI fields and
+CSV import/export. CSV formula-prefix detection now covers leading combining marks,
+and JSON export preserves the stored description. Packaged tests verify terminal and CSV
+neutralization against synthetic persisted text. Maven verification passed with 325 executed
+unit tests, one POSIX-only test skipped on Windows, and 29 PostgreSQL integration tests.
+
+Activity 99 added the backup command. It streams a custom financecli schema dump into GnuPG
+and publishes the encrypted output through the private, no-overwrite file writer. Unit and
+packaged tests cover encryption, archive readability, existing destinations, tool failures
+and cleanup. Maven verification passed with 329 unit tests executed, one POSIX-only test
+skipped on Windows, and 30 PostgreSQL integration tests with the external tools configured.
+
+Activity 100 added backup-verify. It checks authenticated OpenPGP decryption and reads the
+custom archive through pg_restore without executing SQL or writing plaintext. An optional
+trusted SHA-256 digest is checked against the same input bytes. The packaged tests reject
+altered, truncated and unencrypted copies and a mismatched digest. Maven verification passed
+with 332 executed unit tests, one POSIX-only test skipped on Windows, and 30 PostgreSQL
+integration tests.
+
+Activity 101 added restore into a distinct empty recovery database. It validates a private
+encrypted snapshot against a required trusted SHA-256 and uses pg_restore in a single
+transaction. The incident runbook covers validation and cutover. Packaged tests recover
+a synthetic balance, history and Flyway state, reconcile the recovered account and reject
+a wrong digest, original database and populated target. Maven verification passed with
+334 executed unit tests, one POSIX-only test skipped on Windows and 30 PostgreSQL
+integration tests.
+
+Activity 102 added PostgreSQL regression coverage for competing cross-currency transfers,
+invalid persisted currency precision, an altered encrypted archive paired with its recalculated
+digest, and a recovery target already locked by another session. The 32 integration tests
+passed. After a style-only correction to the test source, Maven verify passed with 334 executed
+unit tests, one POSIX-only test skipped on Windows, JaCoCo, Spotless and Checkstyle.
+
+Activity 103 reviewed 23 Maven dependencies and four components embedded in pgJDBC.
+The OSV matches, upstream fix assessment, local build verification and remaining scope
+are documented in [the dependency review](../security/dependency-review.md).
+
+Activity 104 reran the security regression suite using disposable PostgreSQL databases
+and a restricted role. The first local run exposed missing fixture settings for the
+test role and JDBC schema. After configuring both, Maven verified 334 unit tests
+and 33 integration tests, including 32 PostgreSQL scenarios and a new distribution
+license test. One POSIX-specific unit test was skipped on Windows. The scenarios
+include SQL text handling, CSV and terminal output, audit redaction, encrypted
+backup integrity and recovery, concurrency and corrupt records. The disposable-key
+script separately verified backup key rotation and recovery. The distribution test
+confirmed all four pgJDBC embedded license files match the source archive byte for byte,
+correcting the earlier archive inspection result. No publication was performed.
+
+Activity 105 audited the fifth milestone and prepared a local distribution candidate,
+an updated packaged guide and draft release notes. The Maven build passed 334 unit tests
+with one POSIX-specific skip, the distribution license test and the enabled quality gates.
+The candidate ZIP passed entry, checksum and extracted CLI checks. The 32 PostgreSQL
+scenarios from activity 104 remain the full integration evidence because activity 105
+changed only packaging documentation. See [the readiness audit](../releases/milestone-05-readiness.md).
+Version approval and publication remain pending.
+
+The user approved 0.3.0 for milestone 5. Maven rebuilt the versioned distribution
+and passed the unit suite and the pgJDBC distribution license test. The ZIP,
+extracted executable and accompanying SHA-256 were verified locally. The artifacts
+are `target/finance-cli-0.3.0-distribution.zip` and its `.sha256` sidecar. Tag creation,
+push and publication remain pending.
+
+The 0.3.0 release revision includes the milestone 5 security and recovery work. The
+versioned distribution and checksum were approved for GitHub publication under v0.3.0.

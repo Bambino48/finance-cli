@@ -1,25 +1,32 @@
 package io.github.bambino48.financecli.adapter.out.persistence;
 
+import com.fasterxml.jackson.core.JsonFactory;
 import io.github.bambino48.financecli.adapter.out.persistence.exception.PersistenceAccessException;
 import io.github.bambino48.financecli.domain.model.AccountId;
 import io.github.bambino48.financecli.domain.model.CategoryName;
 import io.github.bambino48.financecli.domain.model.Money;
 import io.github.bambino48.financecli.domain.model.TransactionDescription;
 import io.github.bambino48.financecli.domain.model.TransactionKind;
+import java.io.IOException;
+import java.io.StringWriter;
+import java.io.UncheckedIOException;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import javax.sql.DataSource;
 
 /** Matches each statement record against active history in one database snapshot. */
 public final class PostgreSqlTransactionMatching {
-    private static final String PARAMETERS = "(?::bigint, ?::text, ?::text, ?::numeric, ?::text, ?::date, ?::text)";
+    private static final JsonFactory JSON = new JsonFactory();
     private static final String MATCH = """
-            WITH statement_rows (record_no, kind, category_key, minor, currency, financial_date, description) AS
-                (VALUES %s),
+            WITH statement_rows AS (
+                SELECT * FROM jsonb_to_recordset(?::jsonb) AS row_data (
+                    record_no bigint, kind text, category_key text, minor numeric,
+                    currency text, financial_date date, description text
+                )
+            ),
             requests AS (
                 SELECT *, count(*) OVER (
                     PARTITION BY kind, category_key, minor, currency, financial_date, description
@@ -51,22 +58,10 @@ public final class PostgreSqlTransactionMatching {
         if (requests.isEmpty() || requests.size() > 1000) {
             throw new IllegalArgumentException("Expected 1 to 1000 statement records");
         }
-        var placeholders = String.join(", ", Collections.nCopies(requests.size(), PARAMETERS));
         try (var connection = source.getConnection();
-                var statement = connection.prepareStatement(MATCH.formatted(placeholders))) {
-            int index = 1;
-            for (var request : requests) {
-                var currency = request.amount().currency();
-                statement.setLong(index++, request.number());
-                statement.setString(index++, request.kind().name());
-                statement.setString(index++, request.category().normalizedKey());
-                var minor = request.amount().amount().movePointRight(currency.getDefaultFractionDigits());
-                statement.setBigDecimal(index++, minor);
-                statement.setString(index++, currency.getCurrencyCode());
-                statement.setObject(index++, request.date());
-                statement.setString(index++, request.description().value());
-            }
-            statement.setObject(index, account.value());
+                var statement = connection.prepareStatement(MATCH)) {
+            statement.setString(1, encodeRows(requests));
+            statement.setObject(2, account.value());
             var matches = new ArrayList<Match>();
             try (var rows = statement.executeQuery()) {
                 while (rows.next()) {
@@ -80,6 +75,30 @@ public final class PostgreSqlTransactionMatching {
         } catch (SQLException exception) {
             throw new PersistenceAccessException(exception);
         }
+    }
+
+    private static String encodeRows(List<Request> requests) {
+        var payload = new StringWriter();
+        try (var json = JSON.createGenerator(payload)) {
+            json.writeStartArray();
+            for (var request : requests) {
+                var currency = request.amount().currency();
+                var minor = request.amount().amount().movePointRight(currency.getDefaultFractionDigits());
+                json.writeStartObject();
+                json.writeNumberField("record_no", request.number());
+                json.writeStringField("kind", request.kind().name());
+                json.writeStringField("category_key", request.category().normalizedKey());
+                json.writeNumberField("minor", minor);
+                json.writeStringField("currency", currency.getCurrencyCode());
+                json.writeStringField("financial_date", request.date().toString());
+                json.writeStringField("description", request.description().value());
+                json.writeEndObject();
+            }
+            json.writeEndArray();
+        } catch (IOException exception) {
+            throw new UncheckedIOException("Could not encode statement rows", exception);
+        }
+        return payload.toString();
     }
 
     private static Status status(int candidates, long repetitions) {

@@ -1331,6 +1331,401 @@ class PostgreSqlIntegrationIT {
     }
 
     @Test
+    @org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable(named = "FINANCECLI_IT_GPG", matches = ".+")
+    void packagedBackupEncryptsSchemaAndCleansFailures(@TempDir Path directory) throws Exception {
+        var jar = new CliJarProcess(directory);
+        var db = cliDatabaseConfiguration();
+        var gpg = System.getenv("FINANCECLI_IT_GPG");
+        var pgDump = System.getenv("FINANCECLI_IT_PG_DUMP");
+        var home = java.nio.file.Files.createDirectory(directory.resolve("keyring"));
+        var uid = "FinanceCLI Backup Fixture <backup@example.invalid>";
+        runBackupTool(
+                home,
+                gpg,
+                "--homedir",
+                ".",
+                "--batch",
+                "--pinentry-mode",
+                "loopback",
+                "--passphrase=",
+                "--quick-generate-key",
+                uid,
+                "default",
+                "default",
+                "1d");
+        var keys = runBackupTool(home, gpg, "--homedir", ".", "--batch", "--with-colons", "--list-keys", uid);
+        var fingerprint = keys.lines()
+                .filter(line -> line.startsWith("fpr:"))
+                .findFirst()
+                .orElseThrow()
+                .split(":")[9];
+        jar.run(db, "account", "create", "--name", "ZZZ Recovery Wallet", "--currency", "XOF")
+                .success();
+        jar.run(db, "category", "create", "--name", "Recovery Fixture", "--type", "INCOME")
+                .success();
+        jar.run(
+                        db,
+                        "income",
+                        "add",
+                        "--account",
+                        "ZZZ Recovery Wallet",
+                        "--category",
+                        "Recovery Fixture",
+                        "--amount",
+                        "175",
+                        "--currency",
+                        "XOF",
+                        "--description",
+                        "Synthetic restore receipt")
+                .success();
+        var output = directory.resolve("fixture.dump.gpg");
+        var args = new String[] {
+            "backup",
+            "--output",
+            output.toString(),
+            "--pg-dump",
+            pgDump,
+            "--gpg",
+            gpg,
+            "--keyring",
+            home.toString(),
+            "--recipient",
+            fingerprint
+        };
+        assertThat(jar.run(db, args).success()).isEqualTo("Encrypted backup created.");
+        var encrypted = java.nio.file.Files.readAllBytes(output);
+        assertThat(encrypted).isNotEmpty();
+        assertThat(new String(encrypted, java.nio.charset.StandardCharsets.ISO_8859_1))
+                .doesNotStartWith("PGDMP");
+
+        var plaintext = directory.resolve("synthetic.dump");
+        runBackupTool(
+                directory,
+                gpg,
+                "--homedir",
+                "keyring",
+                "--batch",
+                "--output",
+                plaintext.getFileName().toString(),
+                "--decrypt",
+                output.getFileName().toString());
+        var restore = Path.of(pgDump)
+                .resolveSibling(
+                        Path.of(pgDump).getFileName().toString().endsWith(".exe") ? "pg_restore.exe" : "pg_restore");
+        assertThat(runBackupTool(directory, restore.toString(), "--list", plaintext.toString()))
+                .contains(
+                        "TABLE financecli accounts",
+                        "TABLE DATA financecli transfers",
+                        "TABLE financecli flyway_schema_history");
+        verifyEncryptedBackup(jar, directory, gpg, home, output, restore, encrypted);
+        restoreEncryptedBackup(jar, db, directory, gpg, home, output, restore, encrypted);
+
+        jar.run(db, args).rejected(3, "Encrypted backup failed");
+        assertThat(java.nio.file.Files.readAllBytes(output)).isEqualTo(encrypted);
+        args[2] = directory.resolve("failed.dump.gpg").toString();
+        args[10] = "0".repeat(40);
+        jar.run(db, args).rejected(3, "Encrypted backup failed");
+        assertThat(Path.of(args[2])).doesNotExist();
+
+        args[10] = fingerprint;
+        var invalidDatabase = new HashMap<>(db);
+        invalidDatabase.put("FINANCECLI_DB_PASSWORD", "synthetic-wrong-password");
+        var failedDump = jar.run(invalidDatabase, args);
+        failedDump.rejected(3, "Encrypted backup failed");
+        assertThat(failedDump.stderr()).doesNotContain("synthetic-wrong-password");
+        assertThat(Path.of(args[2])).doesNotExist();
+        try (var files = java.nio.file.Files.list(directory)) {
+            assertThat(files.noneMatch(path -> path.getFileName().toString().startsWith(".financecli-")))
+                    .isTrue();
+        }
+    }
+
+    private static void restoreEncryptedBackup(
+            CliJarProcess jar,
+            Map<String, String> db,
+            Path directory,
+            String gpg,
+            Path home,
+            Path output,
+            Path pgRestore,
+            byte[] encrypted)
+            throws Exception {
+        var recoveryName = System.getenv("FINANCECLI_IT_RESTORE_DB");
+        if (recoveryName == null) {
+            return;
+        }
+        var recovery = new HashMap<>(db);
+        recovery.put("FINANCECLI_DB_NAME", recoveryName);
+        var args = new String[] {
+            "restore",
+            "--file",
+            output.toString(),
+            "--pg-restore",
+            pgRestore.toString(),
+            "--gpg",
+            gpg,
+            "--keyring",
+            home.toString(),
+            "--target-database",
+            recoveryName,
+            "--sha256",
+            "0".repeat(64)
+        };
+        assertThat(jar.run(db, args).code()).isEqualTo(1);
+        jar.run(recovery, "account", "list").rejected(3, "Storage operation failed");
+
+        args[12] = java.util.HexFormat.of()
+                .formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(encrypted));
+        var trustedDigest = args[12];
+        var damaged = encrypted.clone();
+        damaged[damaged.length - 12] ^= 1;
+        var corrupted = java.nio.file.Files.write(directory.resolve("damaged-recovery.dump.gpg"), damaged);
+        args[2] = corrupted.toString();
+        args[12] = java.util.HexFormat.of()
+                .formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(damaged));
+        var refused = jar.run(db, args);
+        assertThat(refused.code()).isIn(1, 3);
+        assertThat(refused.stdout()).isEmpty();
+        jar.run(recovery, "account", "list").rejected(3, "Storage operation failed");
+        args[2] = output.toString();
+        args[12] = trustedDigest;
+
+        var target = dataSource();
+        target.setDatabaseName(recoveryName);
+        try (var connection = target.getConnection();
+                var lock = connection.prepareStatement("SELECT pg_advisory_lock(18594231, 101)")) {
+            lock.execute();
+            jar.run(db, args).rejected(1, "Recovery database must be empty and available.");
+            jar.run(recovery, "account", "list").rejected(3, "Storage operation failed");
+        }
+        assertThat(jar.run(db, args).success()).isEqualTo("Encrypted backup restored.");
+        assertThat(jar.run(recovery, "account", "balance", "--name", "ZZZ Recovery Wallet")
+                        .success())
+                .isEqualTo("175 XOF");
+        assertThat(jar.run(recovery, "transaction", "list", "--account", "ZZZ Recovery Wallet")
+                        .success())
+                .contains("Synthetic restore receipt");
+        assertThat(jar.run(recovery, "journal", "reconcile", "--account", "ZZZ Recovery Wallet")
+                        .success())
+                .contains("Discrepancies: 0.");
+        assertThat(jar.run(recovery, "init").success()).contains("Migrations applied: 0.");
+        jar.run(db, args).rejected(1, "Recovery database must be empty");
+        args[10] = db.get("FINANCECLI_DB_NAME");
+        jar.run(db, args).rejected(2, "distinct empty recovery database");
+        assertThat(java.nio.file.Files.readAllBytes(output)).isEqualTo(encrypted);
+    }
+
+    private static void verifyEncryptedBackup(
+            CliJarProcess jar, Path directory, String gpg, Path home, Path output, Path restore, byte[] encrypted)
+            throws Exception {
+        // Verification deliberately runs without any database configuration.
+        var args = new String[] {
+            "backup-verify",
+            "--file",
+            output.toString(),
+            "--pg-restore",
+            restore.toString(),
+            "--gpg",
+            gpg,
+            "--keyring",
+            home.toString()
+        };
+        assertThat(jar.run(Map.of(), args).success()).isEqualTo("Encrypted backup integrity verified.");
+        var digest = java.util.HexFormat.of()
+                .formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(encrypted));
+        var withDigest = java.util.Arrays.copyOf(args, args.length + 2);
+        withDigest[args.length] = "--sha256";
+        withDigest[args.length + 1] = digest;
+        assertThat(jar.run(Map.of(), withDigest).success()).isEqualTo("Encrypted backup integrity verified.");
+        withDigest[args.length + 1] = "0".repeat(64);
+        assertThat(jar.run(Map.of(), withDigest).code()).isEqualTo(1);
+
+        var tampered = encrypted.clone();
+        tampered[tampered.length - 12] ^= 1;
+        var corrupt = java.nio.file.Files.write(directory.resolve("changed.dump.gpg"), tampered);
+        var truncated = java.nio.file.Files.write(
+                directory.resolve("truncated.dump.gpg"), java.util.Arrays.copyOf(encrypted, encrypted.length / 2));
+        var plain = java.nio.file.Files.copy(directory.resolve("synthetic.dump"), directory.resolve("plain.dump.gpg"));
+        for (var invalid : java.util.List.of(corrupt, truncated, plain)) {
+            args[2] = invalid.toString();
+            var result = jar.run(Map.of(), args);
+            assertThat(result.code()).isIn(1, 3);
+            assertThat(result.stdout()).isEmpty();
+            assertThat(result.stderr()).doesNotContain(invalid.getFileName().toString(), "gpg:", "pg_restore:");
+        }
+        assertThat(java.nio.file.Files.readAllBytes(output)).isEqualTo(encrypted);
+    }
+
+    private static String runBackupTool(Path directory, String... arguments) throws Exception {
+        var output = java.nio.file.Files.createTempFile(directory, "backup-tool-", ".out");
+        var process = new ProcessBuilder(arguments)
+                .directory(directory.toFile())
+                .redirectErrorStream(true)
+                .redirectOutput(output.toFile())
+                .start();
+        try {
+            assertThat(process.waitFor(30, TimeUnit.SECONDS)).isTrue();
+            var text = java.nio.file.Files.readString(output);
+            assertThat(process.exitValue()).as(text).isZero();
+            return text;
+        } finally {
+            process.destroyForcibly();
+        }
+    }
+
+    @Test
+    void packagedCliNeutralizesInvisibleTextInTerminalAndCsv(@TempDir Path directory) throws Exception {
+        var jar = new CliJarProcess(directory);
+        var db = cliDatabaseConfiguration();
+        var account = "ZZZ Output History";
+        var category = "Output History Income";
+        var description = "\uFE0F＋paper\u2029receipt note";
+        assertThat(jar.run(db, "account", "create", "--name", "ZZZ Export\u202e Fixture", "--currency", "XOF")
+                        .success())
+                .contains("ZZZ Export? Fixture")
+                .doesNotContain("\u202e");
+        assertThat(jar.run(db, "category", "create", "--name", "Export\u2028 Fixture", "--type", "INCOME")
+                        .success())
+                .contains("Export? Fixture")
+                .doesNotContain("\u2028");
+        jar.run(db, "account", "create", "--name", account, "--currency", "XOF").success();
+        jar.run(db, "category", "create", "--name", category, "--type", "INCOME")
+                .success();
+        var transaction = jar.run(
+                        db,
+                        "income",
+                        "add",
+                        "--account",
+                        account,
+                        "--category",
+                        category,
+                        "--amount",
+                        "125",
+                        "--currency",
+                        "XOF",
+                        "--date",
+                        "2046-01-01")
+                .success();
+        // Seed the stored value through JDBC to keep launcher argument processing outside this assertion.
+        try (var connection = openConnection();
+                var statement =
+                        connection.prepareStatement("UPDATE external_transactions SET description = ? WHERE id = ?")) {
+            statement.setString(1, description);
+            statement.setObject(2, UUID.fromString(transaction));
+            assertThat(statement.executeUpdate()).isEqualTo(1);
+        }
+        assertThat(jar.run(db, "transaction", "list", "--account", account)
+                        .success()
+                        .lines())
+                .singleElement()
+                .satisfies(line ->
+                        assertThat(line).endsWith("\uFE0F＋paper?receipt note").doesNotContain("\u2029"));
+
+        var csv = directory.resolve("output-safety.csv");
+        jar.run(db, "export", "--format", "csv", "--account", account, "--output", csv.toString())
+                .success();
+        assertThat(java.nio.file.Files.readString(csv))
+                .contains("'\uFE0F＋paper receipt note")
+                .doesNotContain("\u2029");
+
+        var json = directory.resolve("output-safety.json");
+        jar.run(db, "export", "--format", "json", "--account", account, "--output", json.toString())
+                .success();
+        assertThat(java.nio.file.Files.readString(json)).contains(description);
+    }
+
+    @Test
+    void packagedCliKeepsPunctuationLiteralAcrossImportSearchAndMatching(@TempDir Path directory) throws Exception {
+        var jar = new CliJarProcess(directory);
+        var db = cliDatabaseConfiguration();
+        var account = "ZZZ O'Reilly Wallet";
+        var other = "ZZZ OReilly Wallet";
+        var category = "Reader's Receipts";
+        var description = "Editor's \"copy\" \\ 100%";
+        jar.run(db, "account", "create", "--name", account, "--currency", "XOF").success();
+        jar.run(db, "account", "create", "--name", other, "--currency", "XOF").success();
+        jar.run(db, "category", "create", "--name", category, "--type", "INCOME")
+                .success();
+
+        var csv = directory.resolve("literal-values.csv");
+        var quotedDescription = "\"" + description.replace("\"", "\"\"") + "\"";
+        java.nio.file.Files.writeString(
+                csv,
+                "kind,category,amount,currency,date,description\n" + "INCOME," + category + ",125,XOF,2045-01-02,"
+                        + quotedDescription + "\n");
+        assertThat(jar.run(db, "import", "--account", account, "--file", csv.toString())
+                        .success())
+                .isEqualTo("Imported transactions: 1");
+
+        var transaction = jar.run(
+                        db,
+                        "transaction",
+                        "search",
+                        "--account",
+                        account,
+                        "--category",
+                        category,
+                        "--from",
+                        "2045-01-02",
+                        "--to",
+                        "2045-01-02",
+                        "--sort",
+                        "AMOUNT_ASC")
+                .success()
+                .lines()
+                .filter(line -> line.endsWith(description))
+                .findFirst()
+                .orElseThrow();
+        var transactionId = transaction.split("\t", 2)[0];
+        assertThat(jar.run(db, "transaction", "match", "--account", account, "--file", csv.toString())
+                        .success()
+                        .lines())
+                .contains("2\tMATCHED\t" + transactionId);
+        var noMatch = jar.run(db, "transaction", "match", "--account", other, "--file", csv.toString());
+        assertThat(noMatch.code()).isEqualTo(1);
+        assertThat(noMatch.stdout().lines()).contains("2\tUNMATCHED\t-");
+        assertThat(jar.run(db, "account", "balance", "--name", account).success())
+                .isEqualTo("125 XOF");
+        assertThat(jar.run(db, "account", "balance", "--name", other).success()).isEqualTo("0 XOF");
+    }
+
+    @Test
+    void packagedAuditLogsToStderrWithoutDisclosingFinancialArguments(@TempDir Path directory) throws Exception {
+        var jar = new CliJarProcess(directory);
+        var config = Map.of("FINANCECLI_AUDIT", "true");
+        var conversion = jar.run(
+                config,
+                "currency",
+                "convert",
+                "--from",
+                "EUR",
+                "--to",
+                "XOF",
+                "--amount",
+                "12.50",
+                "--rate",
+                "600",
+                "--rounding",
+                "DOWN");
+        assertThat(conversion.code()).isZero();
+        assertThat(conversion.stdout().strip()).isEqualTo("7500 XOF");
+        assertThat(conversion.stderr().lines()).singleElement().satisfies(event -> {
+            assertThat(event)
+                    .contains(
+                            "audit timestamp=", "action=finance-cli.currency.convert", "outcome=success", "exit_code=0")
+                    .doesNotContain("12.50", "7500", "EUR", "XOF");
+        });
+        var rejected = jar.run(config, "transfer", "--from", "synthetic private account");
+        assertThat(rejected.code()).isEqualTo(2);
+        assertThat(rejected.stderr())
+                .contains("action=cli.parse outcome=invalid_input exit_code=2")
+                .doesNotContain("synthetic private account");
+        assertThat(jar.run(config, "account", "list").stderr())
+                .contains("action=finance-cli.account.list outcome=failure exit_code=3");
+        assertThat(jar.run(config, "help", "account").stderr()).isEmpty();
+    }
+
+    @Test
     void packagedCliSeparatesHelpAndRedactedDiagnostics(@TempDir Path directory) throws Exception {
         CliJarProcess jar = new CliJarProcess(directory);
         assertThat(jar.run(Map.of(), "help", "export").success())
@@ -1888,6 +2283,169 @@ class PostgreSqlIntegrationIT {
                 assertThat(result.next()).isFalse();
             }
         }
+    }
+
+    @Test
+    void competingOppositeCrossCurrencyTransfersCommitExactlyOneCompleteOperation(@TempDir Path directory)
+            throws Exception {
+        var jar = new CliJarProcess(directory);
+        var db = cliDatabaseConfiguration();
+        var leftName = new AccountName("ZZZ Concurrent EUR");
+        var rightName = new AccountName("ZZZ Concurrent KWD");
+        var income = "FX Concurrent Fixture";
+        jar.run(db, "account", "create", "--name", leftName.value(), "--currency", "EUR")
+                .success();
+        jar.run(db, "account", "create", "--name", rightName.value(), "--currency", "KWD")
+                .success();
+        jar.run(db, "category", "create", "--name", income, "--type", "INCOME").success();
+        jar.run(
+                        db,
+                        "income",
+                        "add",
+                        "--account",
+                        leftName.value(),
+                        "--category",
+                        income,
+                        "--amount",
+                        "100",
+                        "--currency",
+                        "EUR",
+                        "--date",
+                        "2048-01-01")
+                .success();
+        jar.run(
+                        db,
+                        "income",
+                        "add",
+                        "--account",
+                        rightName.value(),
+                        "--category",
+                        income,
+                        "--amount",
+                        "100",
+                        "--currency",
+                        "KWD",
+                        "--date",
+                        "2048-01-01")
+                .success();
+
+        var source = dataSource();
+        var accounts = new PostgreSqlAccountRepository(source);
+        var left = accounts.findById(accounts.findByName(leftName).orElseThrow().id())
+                .orElseThrow();
+        var right = accounts.findById(
+                        accounts.findByName(rightName).orElseThrow().id())
+                .orElseThrow();
+        var date = LocalDate.parse("2048-01-02");
+        var instant = Instant.parse("2048-01-02T12:00:00Z");
+        var forward = competingTransfer(left, right, "12.34", "0.3333", date, instant);
+        var backward = competingTransfer(right, left, "5.123", "2.3333", date, instant);
+        var unit = new PostgreSqlFinancialUnitOfWork(source);
+
+        var ready = new CountDownLatch(2);
+        var start = new CountDownLatch(1);
+        TransferResult winner;
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var first = executor.submit(() -> {
+                ready.countDown();
+                start.await();
+                return unit.recordTransfer(forward, left, right);
+            });
+            var second = executor.submit(() -> {
+                ready.countDown();
+                start.await();
+                return unit.recordTransfer(backward, right, left);
+            });
+            boolean bothReady = ready.await(5, TimeUnit.SECONDS);
+            start.countDown();
+            assertThat(bothReady).isTrue();
+            var firstResult = first.get(10, TimeUnit.SECONDS);
+            var secondResult = second.get(10, TimeUnit.SECONDS);
+            assertThat(java.util.List.of(firstResult, secondResult))
+                    .containsExactlyInAnyOrder(PersistenceCommitResult.COMMITTED, PersistenceCommitResult.CONFLICT);
+            winner = firstResult == PersistenceCommitResult.COMMITTED ? forward : backward;
+        }
+
+        var sourceVersion = winner == forward ? left.version() : right.version();
+        var destinationVersion = winner == forward ? right.version() : left.version();
+        assertThat(accounts.findById(winner.source().id()))
+                .contains(new VersionedAccount(winner.source(), sourceVersion + 1));
+        assertThat(accounts.findById(winner.destination().id()))
+                .contains(new VersionedAccount(winner.destination(), destinationVersion + 1));
+        try (var connection = openConnection();
+                var statement = connection.prepareStatement("SELECT id FROM transfers WHERE id IN (?, ?)")) {
+            statement.setObject(1, forward.transfer().id().value());
+            statement.setObject(2, backward.transfer().id().value());
+            try (var rows = statement.executeQuery()) {
+                assertThat(rows.next()).isTrue();
+                assertThat(rows.getObject(1, UUID.class))
+                        .isEqualTo(winner.transfer().id().value());
+                assertThat(rows.next()).isFalse();
+            }
+        }
+        var reconcile = new PostgreSqlAccountReconciliation(source);
+        for (var name : java.util.List.of(leftName, rightName)) {
+            assertThat(reconcile.reconcile(name.normalizedKey()))
+                    .singleElement()
+                    .satisfies(row -> assertThat(row.difference().isZero()).isTrue());
+        }
+    }
+
+    private static TransferResult competingTransfer(
+            VersionedAccount source,
+            VersionedAccount destination,
+            String amount,
+            String rate,
+            LocalDate date,
+            Instant instant) {
+        var quote = new io.github.bambino48.financecli.domain.model.ExchangeRate(
+                source.account().currency(), destination.account().currency(), new java.math.BigDecimal(rate));
+        return Transfer.execute(
+                new TransferId(UUID.randomUUID()),
+                source.account(),
+                destination.account(),
+                Money.of(amount, quote.source().getCurrencyCode()),
+                date,
+                instant,
+                TransactionDescription.empty(),
+                new Transfer.Conversion(quote, java.math.RoundingMode.HALF_EVEN));
+    }
+
+    @Test
+    void rejectsCorruptCurrencyPrecisionWithoutChangingTheStoredRow(@TempDir Path directory) throws Exception {
+        var jar = new CliJarProcess(directory);
+        var db = cliDatabaseConfiguration();
+        var name = "ZZZ Corrupt Precision";
+        jar.run(db, "account", "create", "--name", name, "--currency", "XOF").success();
+        try (var connection = openConnection();
+                var tamper = connection.prepareStatement(
+                        "UPDATE accounts SET currency_fraction_digits = 2 WHERE normalized_name = ?");
+                var probe = connection.prepareStatement(
+                        "SELECT currency_fraction_digits, balance_minor, version FROM accounts "
+                                + "WHERE normalized_name = ?");
+                var repair = connection.prepareStatement(
+                        "UPDATE accounts SET currency_fraction_digits = 0 WHERE normalized_name = ?")) {
+            var key = new AccountName(name).normalizedKey();
+            tamper.setString(1, key);
+            probe.setString(1, key);
+            repair.setString(1, key);
+            assertThat(tamper.executeUpdate()).isEqualTo(1);
+            try {
+                var invalid = jar.run(db, "account", "balance", "--name", name);
+                assertThat(invalid.code()).isEqualTo(3);
+                assertThat(invalid.stdout()).isEmpty();
+                assertThat(invalid.stderr()).doesNotContain(name, "currency_fraction_digits");
+                try (var row = probe.executeQuery()) {
+                    assertThat(row.next()).isTrue();
+                    assertThat(row.getInt(1)).isEqualTo(2);
+                    assertThat(row.getLong(2)).isZero();
+                    assertThat(row.getLong(3)).isZero();
+                }
+            } finally {
+                assertThat(repair.executeUpdate()).isEqualTo(1);
+            }
+        }
+        assertThat(jar.run(db, "account", "balance", "--name", name).success()).isEqualTo("0 XOF");
     }
 
     @Test

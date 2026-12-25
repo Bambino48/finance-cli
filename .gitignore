@@ -19,6 +19,8 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+.pgpass
+pgpass.conf
 *.key
 *.pem
 *.p12
@@ -36,6 +38,7 @@ imports/
 *.sqlite
 *.sqlite3
 *.backup
+*.dump
 
 # Logs and temporary files
 logs/

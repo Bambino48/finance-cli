@@ -1,5 +1,7 @@
 package io.github.bambino48.financecli.adapter.in.cli;
 
+import java.time.Clock;
+import org.slf4j.LoggerFactory;
 import picocli.CommandLine;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Help;
@@ -12,7 +14,7 @@ import picocli.CommandLine.Spec;
 @Command(
         name = "finance-cli",
         mixinStandardHelpOptions = true,
-        version = "FinanceCLI 0.2.0",
+        version = "FinanceCLI 0.3.0",
         description = "Personal finance management from the command line.")
 public final class FinanceCli implements Runnable {
     @Option(names = "--no-color", scope = ScopeType.INHERIT, description = "Disable ANSI colors in help.")
@@ -22,7 +24,12 @@ public final class FinanceCli implements Runnable {
     private CommandSpec spec;
 
     public static void main(String[] args) {
-        System.exit(commandLine().execute(args));
+        var root = commandLine();
+        if ("true".equalsIgnoreCase(System.getenv("FINANCECLI_AUDIT"))) {
+            var logger = LoggerFactory.getLogger("financecli.audit");
+            CliAudit.install(root, Clock.systemUTC(), logger::info);
+        }
+        System.exit(root.execute(args));
     }
 
     static CommandLine commandLine() {

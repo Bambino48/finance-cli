@@ -1,5 +1,6 @@
 package io.github.bambino48.financecli.adapter.in.cli;
 
+import io.github.bambino48.financecli.adapter.OutputText;
 import io.github.bambino48.financecli.adapter.out.persistence.PostgreSqlCategoryRepository;
 import io.github.bambino48.financecli.application.port.in.CreateCategoryCommand;
 import io.github.bambino48.financecli.application.port.in.CreateCategoryUseCase;
@@ -50,7 +51,11 @@ final class CreateCategoryCliCommand implements Callable<Integer> {
         var category = service.get().create(command);
         spec.commandLine()
                 .getOut()
-                .printf("%s\t%s\t%s%n", category.id().value(), category.name().value(), category.type());
+                .printf(
+                        "%s\t%s\t%s%n",
+                        category.id().value(),
+                        OutputText.replaceControls(category.name().value(), '?'),
+                        category.type());
         return 0;
     }
 }

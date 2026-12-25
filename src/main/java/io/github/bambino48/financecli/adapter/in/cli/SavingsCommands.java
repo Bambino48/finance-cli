@@ -1,5 +1,6 @@
 package io.github.bambino48.financecli.adapter.in.cli;
 
+import io.github.bambino48.financecli.adapter.OutputText;
 import io.github.bambino48.financecli.adapter.out.persistence.PostgreSqlSavingsRepository;
 import io.github.bambino48.financecli.adapter.out.persistence.exception.MonetaryStorageCapacityException;
 import io.github.bambino48.financecli.domain.model.SavingsContribution;
@@ -135,7 +136,7 @@ final class SavingsCommands {
                 out.printf(
                         "%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s%n",
                         goal.id(),
-                        goal.name().replaceAll("[\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}]", "?"),
+                        OutputText.replaceControls(goal.name(), '?'),
                         goal.target().currency().getCurrencyCode(),
                         goal.target().amount().toPlainString(),
                         progress.collected().amount().toPlainString(),

@@ -51,3 +51,10 @@ The Maven 3.10.3 distribution URL is pinned with a SHA-256 value derived from an
 - Patch upgrades require tests and a dependency review.
 - Major upgrades require compatibility analysis and an ADR when they affect architecture or public behavior.
 - No version range or dynamic version is allowed in the build.
+
+## Activity 96 audit logging
+
+SLF4J API and Simple 2.0.20 provide a Java-compatible logging facade and a minimal stderr
+backend for opt-in CLI audit events. Both artifacts use the MIT license. The OSV Maven
+batch query returned no known advisories for these coordinates during this review.
+[SLF4J manual](https://www.slf4j.org/manual.html) · [OSV API](https://google.github.io/osv.dev/api/)

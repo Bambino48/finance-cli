@@ -39,6 +39,8 @@ class TransactionCsvImportTest {
                 "EXPENSE,Food,1,XOF,2028-01-01\n",
                 "EXPENSE,Food,1,XOF,2028-01-01,\"private-marker\ncontinued\"\n",
                 "EXPENSE,Food,1,XOF,2028-01-01,\u200Eprivate-marker\n",
+                "EXPENSE,Food,1,XOF,2028-01-01,private\u2028marker\n",
+                "EXPENSE,Food,1,XOF,2028-01-01,private\u2029marker\n",
                 "EXPENSE,Food,1,XOF,2028-1-01,private-marker\n",
                 "EXPENSE,Food,12345678901234567890123456789012345678901,XOF,2028-01-01,private-marker\n"
             })
