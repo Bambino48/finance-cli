@@ -41,7 +41,7 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          ./mvnw.cmd --batch-mode --no-transfer-progress -Pquality,sbom,integration -Dit.test=DistributionLicensesIT verify
+          ./mvnw.cmd --batch-mode --no-transfer-progress '-Pquality,sbom,integration' '-Dit.test=DistributionLicensesIT' verify
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $archive = Get-ChildItem target -Filter 'finance-cli-*-distribution.zip' -File
           Expand-Archive -LiteralPath $archive.FullName -DestinationPath 'target/package smoke'
