@@ -5,7 +5,7 @@ Its default branch is `main`, at commit `fc8e2c7` during this audit.
 Activities 106–118 are local working-tree changes based on that commit.
 The sixth milestone needs its own published release revision.
 
-## GitHub observations
+## GitHub observations at activity 119
 
 | Check | Result |
 | --- | --- |
@@ -32,7 +32,7 @@ The sixth milestone needs its own published release revision.
 | Local workflow | Actionlint passed. Hosted Windows, Ubuntu and macOS runs of the current matrix remain unverified. |
 | Working-tree hygiene | Git whitespace checks passed. The filename review found no database dumps, archives or key files among tracked or unignored paths. A pattern scan found no matches for the selected credential markers. |
 
-## Open items before final publication
+## Items identified at activity 119
 
 - Confirm the final version and verify the exact release ZIP, tarball, SBOM and
   checksums from a clean release revision. The current local build still uses 0.3.0.
@@ -60,7 +60,25 @@ The four release assets and verified SHA256SUMS manifest are under
 `target/activity-120-release/`. That directory also holds real terminal
 smoke-test transcripts. Portfolio screenshots remain open.
 
-Version 0.4.0 was approved and the four release assets were reverified. A hosted CI run on the release revision
-and native macOS launch remain pending. The proposed main branch rule would
-require the three workflow checks once GitHub has recorded them. Repository
-settings and publication remain pending authorization.
+## Verified publication and branch protection
+
+[FinanceCLI v0.4.0](https://github.com/Bambino48/finance-cli/releases/tag/v0.4.0)
+was published on December 26, 2026 from commit `3e36f92`. The published ZIP,
+tarball, JSON and XML SBOMs and SHA256SUMS match the five verified local files.
+
+The [CI run on the release revision](https://github.com/Bambino48/finance-cli/actions/runs/51957756305)
+passed on Ubuntu, failed when PowerShell parsed the unquoted Maven profile
+list on Windows, and was cancelled before starting any step on macOS.
+Commit `27398c6` quoted the profile argument on `main`. Its
+[GitHub Actions run](https://github.com/Bambino48/finance-cli/actions/runs/51996922905)
+passed on Windows, Ubuntu 24.04 and native macOS, including the package launcher checks.
+
+GitHub's branch protection API confirmed all three required checks on `main`,
+bound to the GitHub Actions app and enforced for administrators.
+
+- `Verify on Java 25 (windows-latest)`
+- `Verify on Java 25 (ubuntu-24.04)`
+- `Verify on Java 25 (macos-latest)`
+
+The CI correction and branch protection were applied after publication.
+The release tag continues to identify commit `3e36f92`.
