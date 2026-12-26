@@ -6,11 +6,11 @@
 |---|---|
 | Current version | Version 6 — Industrialization and professional distribution |
 | Current phase | Architecture and distribution |
-| Current activity | Activity 120 — 0.4.0 final assets verified, publication pending |
-| Current branch | `docs/milestone-06-architecture-audit` |
-| Validated activities | Activities 01–07, 11–34 and 36–119 |
-| Completed activities | 01–07, 11–34 and 36–119, excluding publication for activity 55 |
-| Global reference progress | 115/120 |
+| Current activity | Activity 120 — v0.4.0 published and verified |
+| Current branch | `main` |
+| Validated activities | Activities 01–07, 11–34 and 36–120 |
+| Completed activities | 01–07, 11–34 and 36–120, excluding publication for activity 55 |
+| Global reference progress | 116/120 |
 | Available features | Executable CLI, PostgreSQL persistence, account and category management, income, expenses, transfers and transaction history |
 
 ## Completed work
@@ -555,3 +555,13 @@ passed the quality gate and produced six byte-identical artifacts. The ZIP and
 tarball launched on Windows and Ubuntu WSL. The release assets, SHA256SUMS and
 terminal transcripts are under `target/activity-120-release/`. The
 [final audit](../releases/milestone-06-final-audit.md) tracks pending validation.
+
+FinanceCLI [v0.4.0](https://github.com/Bambino48/finance-cli/releases/tag/v0.4.0)
+was published from commit `3e36f92` with the ZIP, tarball, JSON and XML SBOMs,
+and SHA256SUMS. GitHub's digests matched all five local files.
+
+The release commit's CI passed on Ubuntu, failed on Windows due to unquoted
+Maven profile commas in PowerShell, and was cancelled before running on macOS.
+Workflow fix `27398c6` passed the [Windows, Ubuntu and macOS matrix](https://github.com/Bambino48/finance-cli/actions/runs/51996922905)
+on `main`. GitHub branch protection requires all three Actions checks on
+`main`, including for administrators.
