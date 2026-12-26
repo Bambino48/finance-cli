@@ -2,6 +2,7 @@ package io.github.bambino48.financecli.adapter.in.cli;
 
 import io.github.bambino48.financecli.adapter.out.persistence.PostgreSqlExchangeRateHistory;
 import io.github.bambino48.financecli.application.exception.InvalidDateRangeException;
+import io.github.bambino48.financecli.bootstrap.PostgreSqlComposition;
 import java.time.LocalDate;
 import java.util.Objects;
 import java.util.function.Supplier;
@@ -32,7 +33,7 @@ final class ExchangeRateHistoryCliCommand extends CurrencyCommands.Action {
     private int offset;
 
     ExchangeRateHistoryCliCommand() {
-        this(() -> AccountCommands.dataSource(System.getenv()));
+        this(() -> PostgreSqlComposition.dataSource(System.getenv()));
     }
 
     ExchangeRateHistoryCliCommand(Supplier<DataSource> connection) {

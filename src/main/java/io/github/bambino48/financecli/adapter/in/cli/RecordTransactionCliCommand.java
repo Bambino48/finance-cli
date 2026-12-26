@@ -8,6 +8,7 @@ import io.github.bambino48.financecli.application.exception.CategoryNotFoundExce
 import io.github.bambino48.financecli.application.port.in.RecordExpenseCommand;
 import io.github.bambino48.financecli.application.port.in.RecordIncomeCommand;
 import io.github.bambino48.financecli.application.service.RecordExternalTransactionService;
+import io.github.bambino48.financecli.bootstrap.PostgreSqlComposition;
 import io.github.bambino48.financecli.domain.model.AccountName;
 import io.github.bambino48.financecli.domain.model.CategoryName;
 import io.github.bambino48.financecli.domain.model.CategoryType;
@@ -62,7 +63,7 @@ final class RecordTransactionCliCommand implements Callable<Integer> {
     private String description;
 
     RecordTransactionCliCommand(TransactionKind kind) {
-        this(kind, () -> AccountCommands.dataSource(System.getenv()), Clock.systemUTC());
+        this(kind, () -> PostgreSqlComposition.dataSource(System.getenv()), Clock.systemUTC());
     }
 
     RecordTransactionCliCommand(TransactionKind kind, Supplier<DataSource> connection, Clock clock) {

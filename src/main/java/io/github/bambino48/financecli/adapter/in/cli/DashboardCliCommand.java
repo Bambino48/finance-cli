@@ -1,6 +1,5 @@
 package io.github.bambino48.financecli.adapter.in.cli;
 
-import io.github.bambino48.financecli.adapter.out.persistence.PostgreSqlFinancialDashboard;
 import io.github.bambino48.financecli.application.port.in.ReadFinancialDashboardUseCase;
 import java.util.concurrent.Callable;
 import picocli.CommandLine.Command;
@@ -20,10 +19,6 @@ final class DashboardCliCommand implements Callable<Integer> {
             usageHelp = true,
             description = "Show this help message and exit.")
     private boolean help;
-
-    DashboardCliCommand() {
-        this(() -> new PostgreSqlFinancialDashboard(AccountCommands.dataSource(System.getenv())).read());
-    }
 
     DashboardCliCommand(ReadFinancialDashboardUseCase dashboard) {
         this.dashboard = dashboard;

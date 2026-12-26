@@ -7,6 +7,7 @@ import io.github.bambino48.financecli.adapter.out.persistence.PostgreSqlCategory
 import io.github.bambino48.financecli.adapter.out.persistence.exception.MonetaryStorageCapacityException;
 import io.github.bambino48.financecli.application.exception.CategoryNotFoundException;
 import io.github.bambino48.financecli.application.service.TrackBudgetSpendingService;
+import io.github.bambino48.financecli.bootstrap.PostgreSqlComposition;
 import io.github.bambino48.financecli.domain.model.Budget;
 import io.github.bambino48.financecli.domain.model.BudgetId;
 import io.github.bambino48.financecli.domain.model.BudgetPeriod;
@@ -29,7 +30,7 @@ final class BudgetCommands {
     private BudgetCommands() {}
 
     abstract static class Action implements Callable<Integer> {
-        Supplier<DataSource> connection = () -> AccountCommands.dataSource(System.getenv());
+        Supplier<DataSource> connection = () -> PostgreSqlComposition.dataSource(System.getenv());
 
         @Spec
         CommandSpec spec;

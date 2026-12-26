@@ -5,6 +5,7 @@ import io.github.bambino48.financecli.adapter.out.persistence.PostgreSqlTransact
 import io.github.bambino48.financecli.adapter.out.persistence.PostgreSqlTransactionMatching.Request;
 import io.github.bambino48.financecli.adapter.out.persistence.PostgreSqlTransactionMatching.Status;
 import io.github.bambino48.financecli.application.exception.AccountNotFoundException;
+import io.github.bambino48.financecli.bootstrap.PostgreSqlComposition;
 import io.github.bambino48.financecli.domain.model.AccountName;
 import java.nio.file.Path;
 import java.util.Objects;
@@ -36,7 +37,7 @@ final class TransactionMatchCliCommand implements Callable<Integer> {
     private Path file;
 
     TransactionMatchCliCommand() {
-        this(() -> AccountCommands.dataSource(System.getenv()));
+        this(() -> PostgreSqlComposition.dataSource(System.getenv()));
     }
 
     TransactionMatchCliCommand(Supplier<DataSource> connection) {

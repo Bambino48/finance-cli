@@ -3,6 +3,7 @@ package io.github.bambino48.financecli.adapter.in.cli;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.bambino48.financecli.adapter.out.persistence.QueryJdbcStub;
+import io.github.bambino48.financecli.bootstrap.PostgreSqlComposition;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.sql.Connection;
@@ -76,7 +77,8 @@ class TransferCliCommandTest {
         var arguments = new java.util.ArrayList<>(
                 List.of("--from", "Cash", "--to", "Wallet", "--amount", amount, "--currency", "XOF"));
         arguments.addAll(List.of(conversion));
-        return CliErrors.configure(new CommandLine(new TransferCliCommand(() -> dataSource, Clock.systemUTC())))
+        return CliErrors.configure(new CommandLine(new TransferCliCommand(
+                        () -> PostgreSqlComposition.transfers(dataSource, Clock.systemUTC()), Clock.systemUTC())))
                 .setOut(new PrintWriter(output))
                 .setErr(new PrintWriter(errors))
                 .execute(arguments.toArray(String[]::new));

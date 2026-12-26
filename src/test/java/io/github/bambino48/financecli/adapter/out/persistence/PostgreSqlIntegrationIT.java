@@ -2253,36 +2253,34 @@ class PostgreSqlIntegrationIT {
                         transfer, new VersionedAccount(afterExpense, 2), new VersionedAccount(destination, 0)))
                 .isEqualTo(PersistenceCommitResult.COMMITTED);
 
-        try (Connection connection = openConnection();
-                PreparedStatement statement = connection.prepareStatement("""
-                        WITH movements AS (
-                            SELECT account_id,
-                                   CASE transaction_kind WHEN 'INCOME' THEN amount_minor ELSE -amount_minor END delta
-                            FROM external_transactions
-                            UNION ALL
-                            SELECT source_account_id, -amount_minor FROM transfers
-                            UNION ALL
-                            SELECT destination_account_id, amount_minor FROM transfers
-                        )
-                        SELECT account.balance_minor, COALESCE(SUM(movement.delta), 0) reconstructed_balance
-                        FROM accounts account
-                        LEFT JOIN movements movement ON movement.account_id = account.id
-                        WHERE account.id IN (?, ?)
-                        GROUP BY account.id, account.balance_minor
-                        ORDER BY account.id
-                        """)) {
-            statement.setObject(1, source.id().value());
-            statement.setObject(2, destination.id().value());
-            try (ResultSet result = statement.executeQuery()) {
-                assertThat(result.next()).isTrue();
-                assertThat(result.getLong("balance_minor")).isEqualTo(650);
-                assertThat(result.getLong("reconstructed_balance")).isEqualTo(650);
-                assertThat(result.next()).isTrue();
-                assertThat(result.getLong("balance_minor")).isEqualTo(250);
-                assertThat(result.getLong("reconstructed_balance")).isEqualTo(250);
-                assertThat(result.next()).isFalse();
-            }
-        }
+        var reconciliation = new PostgreSqlAccountReconciliation(dataSource());
+        var sourceKey = source.name().normalizedKey();
+        var destinationKey = destination.name().normalizedKey();
+        assertThat(reconciliation.reconcile(sourceKey)).singleElement().satisfies(balance -> {
+            assertThat(balance.stored()).isEqualTo(Money.of("650", "XOF"));
+            assertThat(balance.journal()).isEqualTo(balance.stored());
+        });
+        assertThat(reconciliation.reconcile(destinationKey)).singleElement().satisfies(balance -> {
+            assertThat(balance.stored()).isEqualTo(Money.of("250", "XOF"));
+            assertThat(balance.journal()).isEqualTo(balance.stored());
+        });
+
+        var reversal = new PostgreSqlOperationReversal(dataSource());
+        assertThat(reversal.reverse(
+                        PostgreSqlOperationsJournal.Origin.EXTERNAL,
+                        expense.id().value(),
+                        UUID.fromString("94300000-0000-0000-0000-000000000001"),
+                        new TransactionDescription("Synthetic expense reversal")))
+                .isEqualTo(PostgreSqlOperationReversal.Result.RECORDED);
+        var selected = reconciliation.reconcile(sourceKey);
+        assertThat(selected).singleElement().satisfies(balance -> {
+            assertThat(balance.stored()).isEqualTo(Money.of("750", "XOF"));
+            assertThat(balance.journal()).isEqualTo(balance.stored());
+        });
+        assertThat(reconciliation.reconcile(null).stream()
+                        .filter(balance -> balance.account().equals(source.id()))
+                        .toList())
+                .isEqualTo(selected);
     }
 
     @Test

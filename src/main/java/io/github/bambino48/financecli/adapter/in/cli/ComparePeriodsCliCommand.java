@@ -1,6 +1,5 @@
 package io.github.bambino48.financecli.adapter.in.cli;
 
-import io.github.bambino48.financecli.adapter.out.persistence.PostgreSqlCashFlow;
 import io.github.bambino48.financecli.application.port.in.CashFlowQuery;
 import io.github.bambino48.financecli.application.port.in.CompareCashFlowUseCase;
 import io.github.bambino48.financecli.domain.model.Money;
@@ -37,11 +36,6 @@ final class ComparePeriodsCliCommand implements Callable<Integer> {
 
     @Option(names = "--to", required = true, description = "Comparison end (YYYY-MM-DD).")
     private LocalDate to;
-
-    ComparePeriodsCliCommand() {
-        this((baseline, comparison) ->
-                new PostgreSqlCashFlow(AccountCommands.dataSource(System.getenv())).compare(baseline, comparison));
-    }
 
     ComparePeriodsCliCommand(CompareCashFlowUseCase cashFlow) {
         this.cashFlow = cashFlow;

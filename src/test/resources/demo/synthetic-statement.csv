@@ -1,0 +1,3 @@
+kind,category,amount,currency,date,description
+INCOME,Demo Stipend,20000,XOF,2026-01-10,Synthetic stipend
+EXPENSE,Demo Travel,5000,XOF,2026-01-11,Synthetic bus fare

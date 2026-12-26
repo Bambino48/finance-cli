@@ -7,6 +7,7 @@ import io.github.bambino48.financecli.application.exception.CategoryAlreadyExist
 import io.github.bambino48.financecli.application.exception.CategoryNotFoundException;
 import io.github.bambino48.financecli.application.exception.FinancialCommitConflictException;
 import io.github.bambino48.financecli.application.exception.InvalidDateRangeException;
+import io.github.bambino48.financecli.bootstrap.PostgreSqlComposition.ConfigurationException;
 import io.github.bambino48.financecli.domain.model.exception.CurrencyMismatchException;
 import io.github.bambino48.financecli.domain.model.exception.InsufficientFundsException;
 import io.github.bambino48.financecli.domain.model.exception.SameAccountTransferException;
@@ -88,8 +89,6 @@ final class CliErrors {
         command.getErr().println(message);
         return code;
     }
-
-    static final class ConfigurationException extends RuntimeException {}
 
     static final class RestoreException extends RuntimeException {}
 

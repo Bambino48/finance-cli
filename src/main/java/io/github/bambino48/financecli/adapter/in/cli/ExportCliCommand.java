@@ -9,6 +9,7 @@ import io.github.bambino48.financecli.application.exception.AccountNotFoundExcep
 import io.github.bambino48.financecli.application.exception.InvalidDateRangeException;
 import io.github.bambino48.financecli.application.port.in.SearchTransactionsQuery;
 import io.github.bambino48.financecli.application.port.in.TransactionView;
+import io.github.bambino48.financecli.bootstrap.PostgreSqlComposition;
 import io.github.bambino48.financecli.domain.model.AccountName;
 import java.io.IOException;
 import java.nio.file.FileAlreadyExistsException;
@@ -104,7 +105,7 @@ final class ExportCliCommand implements Callable<Integer> {
     }
 
     private static List<TransactionView> readHistory(AccountName name, LocalDate from, LocalDate to) {
-        var source = AccountCommands.dataSource(System.getenv());
+        var source = PostgreSqlComposition.dataSource(System.getenv());
         var id = new PostgreSqlAccountRepository(source)
                 .findByName(name)
                 .orElseThrow(AccountNotFoundException::new)

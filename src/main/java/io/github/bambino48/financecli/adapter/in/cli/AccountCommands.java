@@ -9,13 +9,13 @@ import io.github.bambino48.financecli.application.port.in.ListAccountsQuery;
 import io.github.bambino48.financecli.application.service.CreateAccountService;
 import io.github.bambino48.financecli.application.service.GetAccountBalanceService;
 import io.github.bambino48.financecli.application.service.ListAccountsService;
+import io.github.bambino48.financecli.bootstrap.PostgreSqlComposition;
 import io.github.bambino48.financecli.domain.model.Account;
 import io.github.bambino48.financecli.domain.model.AccountId;
 import io.github.bambino48.financecli.domain.model.AccountName;
 import io.github.bambino48.financecli.domain.model.Money;
 import java.util.UUID;
 import java.util.concurrent.Callable;
-import org.postgresql.ds.PGSimpleDataSource;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Model.CommandSpec;
 import picocli.CommandLine.Option;
@@ -25,7 +25,8 @@ final class AccountCommands {
     private AccountCommands() {}
 
     abstract static class Action implements Callable<Integer> {
-        java.util.function.Supplier<javax.sql.DataSource> connection = () -> dataSource(System.getenv());
+        java.util.function.Supplier<javax.sql.DataSource> connection =
+                () -> PostgreSqlComposition.dataSource(System.getenv());
 
         @Spec
         CommandSpec spec;
@@ -109,36 +110,6 @@ final class AccountCommands {
                     })
                     .orElseThrow(AccountNotFoundException::new);
         }
-    }
-
-    static PGSimpleDataSource dataSource(java.util.Map<String, String> env) {
-        String database = required(env, "FINANCECLI_DB_NAME");
-        String user = required(env, "FINANCECLI_DB_USER");
-        String password = required(env, "FINANCECLI_DB_PASSWORD");
-        int port;
-        try {
-            port = Integer.parseInt(env.getOrDefault("FINANCECLI_DB_PORT", "5432"));
-            java.util.Objects.checkIndex(port - 1, 65535);
-        } catch (NumberFormatException | IndexOutOfBoundsException exception) {
-            throw new CliErrors.ConfigurationException();
-        }
-        PGSimpleDataSource source = new PGSimpleDataSource();
-        source.setServerNames(new String[] {"127.0.0.1"});
-        source.setPortNumbers(new int[] {port});
-        source.setDatabaseName(database);
-        source.setUser(user);
-        source.setPassword(password);
-        source.setCurrentSchema("financecli");
-        source.setConnectTimeout(5);
-        source.setSocketTimeout(10);
-        source.setOptions("-c statement_timeout=5000 -c lock_timeout=3000");
-        return source;
-    }
-
-    private static String required(java.util.Map<String, String> env, String name) {
-        return java.util.Optional.ofNullable(env.get(name))
-                .filter(java.util.function.Predicate.not(String::isBlank))
-                .orElseThrow(() -> new CliErrors.ConfigurationException());
     }
 
     private static String format(Money money) {

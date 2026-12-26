@@ -11,6 +11,7 @@ import io.github.bambino48.financecli.application.port.in.TransactionEntryKind;
 import io.github.bambino48.financecli.application.port.in.TransactionSort;
 import io.github.bambino48.financecli.application.port.in.TransactionView;
 import io.github.bambino48.financecli.application.service.SearchTransactionsService;
+import io.github.bambino48.financecli.bootstrap.PostgreSqlComposition;
 import io.github.bambino48.financecli.domain.model.AccountName;
 import io.github.bambino48.financecli.domain.model.CategoryId;
 import io.github.bambino48.financecli.domain.model.CategoryName;
@@ -71,7 +72,7 @@ final class TransactionHistoryCliCommand implements Callable<Integer> {
     private TransactionSort sort;
 
     TransactionHistoryCliCommand() {
-        this(() -> AccountCommands.dataSource(System.getenv()));
+        this(() -> PostgreSqlComposition.dataSource(System.getenv()));
     }
 
     TransactionHistoryCliCommand(Supplier<DataSource> connection) {

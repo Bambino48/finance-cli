@@ -2,20 +2,103 @@
 
 The archive bundles the Java 25 executable, this guide and the project license.
 
-## Start or upgrade
+## Platform launchers
 
-Extract the ZIP after comparing its SHA-256 with the accompanying checksum. Open a terminal in
-the extracted folder and run `java -jar finance-cli.jar --version`.
+Install Java 25 for your operating system and CPU architecture. The archives
+include the application JAR and launchers. Both launchers use `JAVA_HOME`
+when set and otherwise use `java` from `PATH`.
 
-Provision a local PostgreSQL database and a dedicated login role. Set `FINANCECLI_DB_NAME`,
-`FINANCECLI_DB_USER` and `FINANCECLI_DB_PASSWORD` in the process environment. Set
-`FINANCECLI_DB_PORT` if PostgreSQL uses a port other than 5432. The role needs permission to
-create the `financecli` schema on a fresh database or ownership of the existing migrated schema.
+| Platform | Archive | Command from the extracted directory |
+| --- | --- | --- |
+| Windows | `finance-cli-<version>-distribution.zip` | `.\finance-cli.cmd --version` |
+| Linux | `finance-cli-<version>-distribution.tar.gz` | `./finance-cli --version` |
+| macOS | `finance-cli-<version>-distribution.tar.gz` | `./finance-cli --version` |
 
-Run `java -jar finance-cli.jar init` to apply pending migrations and validate the Flyway history.
-An installation from 0.1.0 receives V005 through V007. Keep a database backup before upgrading.
-Use `java -jar finance-cli.jar journal reconcile` to inspect any differences after the upgrade.
-A legacy opening balance without corresponding operation evidence can produce a discrepancy.
+Extract the tarball with `tar -xzf` to retain the executable permission.
+The same tarball serves Linux and macOS. PostgreSQL setup is described below.
+
+## Install and initialize
+
+Compare the archive SHA-256 with the value obtained from a trusted release
+channel before extraction. On Windows, use `Get-FileHash -Algorithm SHA256`.
+On Linux, use `sha256sum`. On macOS, use `shasum -a 256`.
+
+Extract the archive, open a terminal in the extracted folder and run
+`java -jar finance-cli.jar --version`. This command works before PostgreSQL
+is configured.
+
+Use a dedicated database on a local PostgreSQL server listening on
+`127.0.0.1`. In an administrator's `psql` session, provision a fresh
+database and a restricted login. The password prompt avoids putting a
+password in the SQL example.
+
+```sql
+CREATE ROLE financecli_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE;
+\password financecli_app
+CREATE DATABASE financecli_demo OWNER financecli_app;
+```
+
+Set the following variables in the terminal that will run FinanceCLI.
+
+| Variable | Example or purpose |
+| --- | --- |
+| `FINANCECLI_DB_NAME` | `financecli_demo` |
+| `FINANCECLI_DB_USER` | `financecli_app` |
+| `FINANCECLI_DB_PASSWORD` | Password assigned at the prompt |
+| `FINANCECLI_DB_PORT` | Optional. Defaults to `5432`. |
+
+On Windows PowerShell:
+
+```powershell
+$env:FINANCECLI_DB_NAME = 'financecli_demo'
+$env:FINANCECLI_DB_USER = 'financecli_app'
+$env:FINANCECLI_DB_PASSWORD = Read-Host -MaskInput 'PostgreSQL password'
+```
+
+On Linux or macOS, in Bash:
+
+```bash
+export FINANCECLI_DB_NAME=financecli_demo
+export FINANCECLI_DB_USER=financecli_app
+read -r -s -p 'PostgreSQL password: ' FINANCECLI_DB_PASSWORD
+printf '\n'
+export FINANCECLI_DB_PASSWORD
+```
+
+## First session on a fresh database
+
+The following examples use fictional transactions. Run them in order from the
+extracted folder. `init` creates the FinanceCLI schema and applies its migrations.
+
+```text
+java -jar finance-cli.jar init
+java -jar finance-cli.jar account create --name "Demo Cash" --currency XOF
+java -jar finance-cli.jar category create --name "Demo Salary" --type INCOME
+java -jar finance-cli.jar category create --name "Demo Transport" --type EXPENSE
+java -jar finance-cli.jar income add --account "Demo Cash" --category "Demo Salary" --amount 10000 --currency XOF --date 2026-01-10
+java -jar finance-cli.jar expense add --account "Demo Cash" --category "Demo Transport" --amount 2500 --currency XOF --date 2026-01-11
+java -jar finance-cli.jar account balance --name "Demo Cash"
+java -jar finance-cli.jar transaction search --account "Demo Cash" --kind EXPENSE --from 2026-01-01 --to 2026-01-31
+java -jar finance-cli.jar cash-flow --from 2026-01-01 --to 2026-01-31
+java -jar finance-cli.jar journal reconcile
+```
+
+The balance is `7500 XOF`. The filtered search shows the transport expense
+and reconciliation reports zero discrepancies. Use fresh account and category
+names or a fresh database to repeat the session.
+
+## Upgrade and troubleshooting
+
+Back up the database before an upgrade, then run `init` and
+`journal reconcile`. An installation from 0.1.0 receives migrations V005
+through V007. An opening balance without corresponding operation evidence
+can produce a discrepancy.
+
+Run any command with `--help` for its option definitions. If a storage command
+returns exit code 3, check that PostgreSQL is listening on loopback, that the
+database settings are present in the current shell and that `init` succeeded.
+Check the export directory and choose a new filename if an export destination
+already exists.
 
 ## Journal, imports and exchange rates
 

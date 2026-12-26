@@ -58,3 +58,14 @@ SLF4J API and Simple 2.0.20 provide a Java-compatible logging facade and a minim
 backend for opt-in CLI audit events. Both artifacts use the MIT license. The OSV Maven
 batch query returned no known advisories for these coordinates during this review.
 [SLF4J manual](https://www.slf4j.org/manual.html) · [OSV API](https://google.github.io/osv.dev/api/)
+
+## Activity 109 mutation testing
+
+PIT Maven 1.31.1 and the PIT JUnit bridge 1.2.3 are pinned build plugins under
+the opt-in mutation profile. Their packages use Apache License 2.0. Maven
+Central supplied the versions. OSV returned no matching advisories for the core
+PIT, PIT Maven and JUnit bridge coordinates queried for admission. The review
+covers these three coordinates.
+
+[PIT releases](https://github.com/hcoles/pitest) ·
+[PIT JUnit bridge](https://github.com/pitest/pitest-junit5-plugin)

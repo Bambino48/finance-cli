@@ -3,6 +3,7 @@ package io.github.bambino48.financecli.adapter.in.cli;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.bambino48.financecli.adapter.out.persistence.QueryJdbcStub;
+import io.github.bambino48.financecli.bootstrap.PostgreSqlComposition;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.util.Map;
@@ -15,7 +16,7 @@ class AccountCommandsTest {
     void invalidDatabasePortIsATechnicalFailure() {
         var action = new AccountCommands.ListPage();
         for (String port : java.util.List.of("not-a-port", "0", "65536")) {
-            action.connection = () -> AccountCommands.dataSource(Map.of(
+            action.connection = () -> PostgreSqlComposition.dataSource(Map.of(
                     "FINANCECLI_DB_NAME",
                     "finance",
                     "FINANCECLI_DB_USER",
@@ -71,7 +72,7 @@ class AccountCommandsTest {
     @Test
     void rejectsInvalidInputAndReportsMissingAccountsAndStorageFailures() {
         var list = new AccountCommands.ListPage();
-        list.connection = () -> AccountCommands.dataSource(Map.of());
+        list.connection = () -> PostgreSqlComposition.dataSource(Map.of());
         assertThat(cli(list).execute("--limit", "0")).isEqualTo(2);
         assertThat(cli(list).execute()).isEqualTo(3);
         assertThat(errors.toString()).contains("Invalid arguments", "Configure FINANCECLI_DB_NAME");
@@ -88,7 +89,7 @@ class AccountCommandsTest {
 
     @Test
     void configuresBoundedLocalConnections() {
-        var source = AccountCommands.dataSource(Map.of(
+        var source = PostgreSqlComposition.dataSource(Map.of(
                 "FINANCECLI_DB_NAME",
                 "finance",
                 "FINANCECLI_DB_USER",
@@ -105,7 +106,7 @@ class AccountCommandsTest {
 
     @Test
     void ignoresUnsupportedConnectionOverrides() {
-        var source = AccountCommands.dataSource(Map.of(
+        var source = PostgreSqlComposition.dataSource(Map.of(
                 "FINANCECLI_DB_NAME", "finance",
                 "FINANCECLI_DB_USER", "fixture-user",
                 "FINANCECLI_DB_PASSWORD", "synthetic-fixture",

@@ -1,6 +1,7 @@
 package io.github.bambino48.financecli.adapter.in.cli;
 
 import io.github.bambino48.financecli.adapter.out.persistence.PostgreSqlOperationsJournal;
+import io.github.bambino48.financecli.bootstrap.PostgreSqlComposition;
 import io.github.bambino48.financecli.domain.model.LedgerAccount;
 import java.util.concurrent.Callable;
 import java.util.function.Supplier;
@@ -30,7 +31,7 @@ final class JournalListCliCommand implements Callable<Integer> {
     private int limit;
 
     JournalListCliCommand() {
-        this(() -> AccountCommands.dataSource(System.getenv()));
+        this(() -> PostgreSqlComposition.dataSource(System.getenv()));
     }
 
     JournalListCliCommand(Supplier<DataSource> connection) {

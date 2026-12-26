@@ -2,6 +2,7 @@ package io.github.bambino48.financecli.adapter.in.cli;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.bambino48.financecli.adapter.out.persistence.PostgreSqlAccountReconciliation;
 import io.github.bambino48.financecli.adapter.out.persistence.QueryJdbcStub;
 import java.io.PrintWriter;
 import java.io.StringWriter;
@@ -42,7 +43,8 @@ class JournalReconcileCliCommandTest {
     }
 
     private CommandLine cli(DataSource source) {
-        return CliErrors.configure(new CommandLine(new JournalReconcileCliCommand(() -> source)))
+        return CliErrors.configure(
+                        new CommandLine(new JournalReconcileCliCommand(new PostgreSqlAccountReconciliation(source))))
                 .setOut(new PrintWriter(output))
                 .setErr(new PrintWriter(errors));
     }

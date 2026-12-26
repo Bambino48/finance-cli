@@ -14,7 +14,7 @@ import picocli.CommandLine.Spec;
 @Command(
         name = "finance-cli",
         mixinStandardHelpOptions = true,
-        version = "FinanceCLI 0.3.0",
+        version = "FinanceCLI 0.4.0",
         description = "Personal finance management from the command line.")
 public final class FinanceCli implements Runnable {
     @Option(names = "--no-color", scope = ScopeType.INHERIT, description = "Disable ANSI colors in help.")

@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-FinanceCLI 0.3.0 is the supported release baseline. Security fixes are developed on the active development branch.
+FinanceCLI 0.4.0 is the supported release baseline. Security fixes are developed on the active development branch.
 
 ## Reporting a vulnerability
 

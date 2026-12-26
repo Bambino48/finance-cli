@@ -1,6 +1,5 @@
 package io.github.bambino48.financecli.adapter.in.cli;
 
-import io.github.bambino48.financecli.adapter.out.persistence.PostgreSqlCashFlow;
 import io.github.bambino48.financecli.application.port.in.CashFlowQuery;
 import io.github.bambino48.financecli.application.port.in.CashFlowTotals;
 import io.github.bambino48.financecli.application.port.in.ReadCashFlowUseCase;
@@ -33,10 +32,6 @@ final class CashFlowCliCommand implements Callable<Integer> {
     @Option(names = "--to", required = true, description = "Last financial date, inclusive (YYYY-MM-DD).")
     private LocalDate to;
 
-    CashFlowCliCommand() {
-        this(CashFlowCliCommand::readFromConfiguredDatabase);
-    }
-
     CashFlowCliCommand(ReadCashFlowUseCase cashFlow) {
         this.cashFlow = cashFlow;
     }
@@ -48,10 +43,6 @@ final class CashFlowCliCommand implements Callable<Integer> {
         out.printf(Locale.ROOT, "Cash flow: %s to %s%n", from, to);
         printTotals(out, totals);
         return 0;
-    }
-
-    static List<CashFlowTotals> readFromConfiguredDatabase(CashFlowQuery query) {
-        return new PostgreSqlCashFlow(AccountCommands.dataSource(System.getenv())).read(query);
     }
 
     static void printTotals(PrintWriter out, List<CashFlowTotals> totals) {

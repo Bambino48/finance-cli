@@ -1,6 +1,7 @@
 package io.github.bambino48.financecli.adapter.in.cli;
 
 import io.github.bambino48.financecli.adapter.out.file.PostgreSqlBackup;
+import io.github.bambino48.financecli.bootstrap.PostgreSqlComposition;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -68,7 +69,7 @@ final class BackupCliCommand implements Callable<Integer> {
         }
         requireTools(pgDump, gpg, keyring);
 
-        var database = AccountCommands.dataSource(environment);
+        var database = PostgreSqlComposition.dataSource(environment);
         String name = database.getDatabaseName().toLowerCase(Locale.ROOT);
         if (name.contains("=") || name.startsWith("postgres://") || name.startsWith("postgresql://")) {
             throw new CliErrors.InputException("The backup requires a database name rather than a connection string.");

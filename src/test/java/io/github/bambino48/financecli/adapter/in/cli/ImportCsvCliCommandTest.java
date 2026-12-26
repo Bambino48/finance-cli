@@ -3,6 +3,7 @@ package io.github.bambino48.financecli.adapter.in.cli;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.bambino48.financecli.adapter.out.persistence.QueryJdbcStub;
+import io.github.bambino48.financecli.bootstrap.PostgreSqlComposition;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.io.StringWriter;
@@ -80,7 +81,8 @@ class ImportCsvCliCommandTest {
 
     private int run(DataSource source, String content) throws IOException {
         var file = Files.writeString(directory.resolve("input.csv"), content);
-        return CliErrors.configure(new CommandLine(new ImportCsvCliCommand(() -> source, Clock.systemUTC())))
+        return CliErrors.configure(new CommandLine(new ImportCsvCliCommand(
+                        () -> PostgreSqlComposition.importTransactions(source, Clock.systemUTC()))))
                 .setOut(new PrintWriter(output))
                 .setErr(new PrintWriter(errors))
                 .execute("--file", file.toString(), "--account", "Cash");

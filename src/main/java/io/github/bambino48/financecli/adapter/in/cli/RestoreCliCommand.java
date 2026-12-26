@@ -1,6 +1,7 @@
 package io.github.bambino48.financecli.adapter.in.cli;
 
 import io.github.bambino48.financecli.adapter.out.file.PostgreSqlRestore;
+import io.github.bambino48.financecli.bootstrap.PostgreSqlComposition;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.HashMap;
@@ -69,7 +70,7 @@ final class RestoreCliCommand implements Callable<Integer> {
         BackupCliCommand.requireBackupName(file);
         BackupCliCommand.requireTools(pgRestore, gpg, keyring);
         BackupVerifyCliCommand.requireDigest(digest);
-        var source = AccountCommands.dataSource(environment);
+        var source = PostgreSqlComposition.dataSource(environment);
         var name = target.toLowerCase(Locale.ROOT);
         if (name.isBlank()
                 || name.equalsIgnoreCase(source.getDatabaseName())
@@ -85,7 +86,7 @@ final class RestoreCliCommand implements Callable<Integer> {
         settings.put("FINANCECLI_DB_NAME", target);
         try {
             return switch (recovery.restore(
-                    AccountCommands.dataSource(settings), file, pgRestore, gpg, keyring, digest)) {
+                    PostgreSqlComposition.dataSource(settings), file, pgRestore, gpg, keyring, digest)) {
                 case INVALID_BACKUP ->
                     throw new CliErrors.OperationRejectedException("Backup integrity verification failed.");
                 case TARGET_UNAVAILABLE ->

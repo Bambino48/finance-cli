@@ -12,8 +12,7 @@ import picocli.CommandLine.Spec;
 
 @Command(name = "forecast", description = "Project cash flow using the average daily rate over a baseline period.")
 final class ForecastCliCommand implements Callable<Integer> {
-    private final ForecastCashFlowService forecast =
-            new ForecastCashFlowService(CashFlowCliCommand::readFromConfiguredDatabase);
+    private final ForecastCashFlowService forecast;
 
     @Spec
     private CommandSpec spec;
@@ -35,6 +34,10 @@ final class ForecastCliCommand implements Callable<Integer> {
 
     @Option(names = "--to", required = true, description = "Forecast end (YYYY-MM-DD).")
     private LocalDate to;
+
+    ForecastCliCommand(ForecastCashFlowService forecast) {
+        this.forecast = forecast;
+    }
 
     @Override
     public Integer call() {

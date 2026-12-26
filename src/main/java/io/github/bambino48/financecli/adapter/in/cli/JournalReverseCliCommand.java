@@ -2,6 +2,7 @@ package io.github.bambino48.financecli.adapter.in.cli;
 
 import io.github.bambino48.financecli.adapter.out.persistence.PostgreSqlOperationReversal;
 import io.github.bambino48.financecli.adapter.out.persistence.PostgreSqlOperationsJournal.Origin;
+import io.github.bambino48.financecli.bootstrap.PostgreSqlComposition;
 import io.github.bambino48.financecli.domain.model.TransactionDescription;
 import java.util.UUID;
 import java.util.concurrent.Callable;
@@ -35,7 +36,7 @@ final class JournalReverseCliCommand implements Callable<Integer> {
     private String reason;
 
     JournalReverseCliCommand() {
-        this(() -> AccountCommands.dataSource(System.getenv()));
+        this(() -> PostgreSqlComposition.dataSource(System.getenv()));
     }
 
     JournalReverseCliCommand(Supplier<DataSource> connection) {

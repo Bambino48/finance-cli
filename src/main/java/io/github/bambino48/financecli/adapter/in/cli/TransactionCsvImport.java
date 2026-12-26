@@ -1,8 +1,8 @@
 package io.github.bambino48.financecli.adapter.in.cli;
 
 import io.github.bambino48.financecli.adapter.OutputText;
+import io.github.bambino48.financecli.application.service.ImportTransactionsService.Row;
 import io.github.bambino48.financecli.domain.model.CategoryName;
-import io.github.bambino48.financecli.domain.model.Money;
 import io.github.bambino48.financecli.domain.model.TransactionDescription;
 import io.github.bambino48.financecli.domain.model.TransactionKind;
 import java.io.IOException;
@@ -88,12 +88,4 @@ final class TransactionCsvImport {
             throw new CliErrors.InputException("Invalid CSV record " + record.getRecordNumber() + ".");
         }
     }
-
-    record Row(
-            long number,
-            TransactionKind kind,
-            CategoryName category,
-            Money amount,
-            LocalDate date,
-            TransactionDescription description) {}
 }

@@ -1,6 +1,7 @@
 package io.github.bambino48.financecli.adapter.in.cli;
 
 import io.github.bambino48.financecli.adapter.out.persistence.PostgreSqlOperationsJournal;
+import io.github.bambino48.financecli.bootstrap.PostgreSqlComposition;
 import io.github.bambino48.financecli.domain.model.LedgerEntry;
 import io.github.bambino48.financecli.domain.model.PostingBalance;
 import java.util.concurrent.Callable;
@@ -31,7 +32,7 @@ final class JournalVerifyCliCommand implements Callable<Integer> {
     private int limit;
 
     JournalVerifyCliCommand() {
-        this(() -> AccountCommands.dataSource(System.getenv()));
+        this(() -> PostgreSqlComposition.dataSource(System.getenv()));
     }
 
     JournalVerifyCliCommand(Supplier<DataSource> connection) {

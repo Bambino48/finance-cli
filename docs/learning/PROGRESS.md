@@ -4,13 +4,13 @@
 
 | Field | Value |
 |---|---|
-| Current version | Version 5 — Security, privacy and resilience |
-| Current phase | Security baseline |
-| Current activity | Activity 105 — Release 0.3.0 |
-| Current branch | `main` |
-| Validated activities | Activities 01–07, 11–34 and 36–104 |
-| Completed activities | 01–07, 11–34 and 36–104, excluding publication for activity 55 |
-| Global reference progress | 100/120 |
+| Current version | Version 6 — Industrialization and professional distribution |
+| Current phase | Architecture and distribution |
+| Current activity | Activity 120 — 0.4.0 final assets verified, publication pending |
+| Current branch | `docs/milestone-06-architecture-audit` |
+| Validated activities | Activities 01–07, 11–34 and 36–119 |
+| Completed activities | 01–07, 11–34 and 36–119, excluding publication for activity 55 |
+| Global reference progress | 115/120 |
 | Available features | Executable CLI, PostgreSQL persistence, account and category management, income, expenses, transfers and transaction history |
 
 ## Completed work
@@ -455,3 +455,103 @@ push and publication remain pending.
 
 The 0.3.0 release revision includes the milestone 5 security and recovery work. The
 versioned distribution and checksum were approved for GitHub publication under v0.3.0.
+
+Milestone 5 was published on GitHub as v0.3.0 at commit fc8e2c7. Activity 106
+audited the released architecture and documented the observed package dependencies,
+transaction boundaries and refactoring priorities in the
+[architecture audit](../architecture/milestone-06-audit.md). The source inventory
+and Java bytecode checks confirmed the core dependency direction. Maven passed
+334 unit tests and the distribution test, with one POSIX-specific skip on Windows.
+
+Activity 107 centralized PostgreSQL configuration and wired import, transfer,
+reconciliation and reporting through the CLI registry. Input-adapter source files
+importing output adapters decreased from 25 to 19. CSV parsing stays at the CLI
+boundary. The application service resolves the account and categories and submits
+one ordered batch through the atomic PostgreSQL writer.
+
+All 32 PostgreSQL scenarios and the distribution test passed on the first integration
+run. The line coverage gate initially failed, so tests were added for the CLI
+registry and forecast wiring. The final Maven verification passed the quality gates,
+340 unit tests and the distribution license test, with one POSIX-specific skip on
+Windows. The final run did not repeat the live PostgreSQL suite after the registry
+test seam was added. The JAR help and version commands were checked without database
+configuration.
+
+Activity 108 consolidated the deterministic property suite for three monetary scales,
+same-currency conservation, FX rounding and per-currency posting balance. Five JUnit
+classes exercised 125,000 generated cases. The versioned Maven Wrapper verification
+passed 351 unit tests and the distribution license test, with one POSIX-specific skip
+on Windows. The live PostgreSQL suite was outside this test-only change.
+
+Activity 109 added and executed the opt-in PIT Maven profile on Java 25 and
+JUnit Platform 6.1.3. The domain and application campaign generated 279 mutants:
+250 killed, 14 survived and 15 uncovered. Maven verification completed with
+351 passing unit tests and one Windows POSIX skip. The HTML and XML reports
+were verified locally under `target/pit-reports/`.
+
+Activity 110 implemented and ran the opt-in executable CLI benchmark against
+PostgreSQL 18.7 with 10,000 and 100,000 synthetic transactions. All 35 measured
+invocations passed their result checks. Medians, ranges and reproduction steps
+are in the [performance baseline](../testing/performance-baseline.md). The selected
+Maven run passed the benchmark, 351 unit tests and the enabled quality checks.
+One POSIX-specific unit test was skipped on Windows. The full PostgreSQL
+functional suite was outside this run.
+
+Activity 111 optimized journal reconciliation with direct asset aggregation and
+early filtering for a named account. The A/B fixture used 100,100 synthetic
+transactions and verified equivalent row and CLI results. PostgreSQL SQL medians
+went from 1,127.1 to 340.9 ms for all accounts and from 742.8 to 22.8 ms for
+one account. Maven passed 351 unit tests, 32 PostgreSQL tests, the benchmark
+and the distribution test. One POSIX-specific unit test was skipped on Windows.
+See the [performance baseline](../testing/performance-baseline.md).
+
+Activity 112 consolidated FINANCE-QG-001 with an opt-in report evidence check
+for the Maven quality, integration and mutation profiles. The fresh run passed
+352 unit tests, the selected distribution test and the PIT campaign. One
+POSIX-specific unit test was skipped on Windows. The full PostgreSQL suite
+was last run in activity 111. The quality profile rejected synthetic missing,
+malformed and stale evidence. See the [test strategy](../testing/strategy.md).
+
+Activity 113 generated CycloneDX 1.6 JSON and XML with 12 identical Maven runtime
+components and checked the dependency references. FINANCE-QG-001 passed with
+352 unit tests executed and one POSIX-specific skip on Windows.
+
+Activity 114 restricted GitHub Actions permissions to read-only repository access
+for the verification job, disabled credential persistence and shared Maven
+caching, and enabled quality, SBOM and distribution checks on Ubuntu 24.04.
+The two pinned action commits matched their upstream tags. Actionlint 1.7.12
+passed, and the equivalent Maven build passed locally on Windows with 352 unit
+tests and the distribution license test. One POSIX test was skipped. Hosted
+runner execution remains unverified.
+
+Activity 115 used two fresh Maven build directories on Windows with Temurin 25.0.5.1.
+Both builds passed FINANCE-QG-001. The standard and executable JARs, distribution ZIP,
+and CycloneDX JSON and XML matched byte for byte and by SHA-256. See the
+[test strategy](../testing/strategy.md) for the comparison script.
+
+Activity 116 built a portable ZIP and Unix tarball with Java 25 launchers.
+Both archives contain the same five files. Windows and Ubuntu WSL passed the
+version and command help smoke tests from a path containing spaces. Maven quality
+and distribution checks passed. The CI matrix includes native macOS verification,
+which remains pending a hosted run.
+
+Activity 117 expanded the packaged user guide with platform installation, PostgreSQL
+provisioning, a first session, upgrade and troubleshooting instructions. Both
+archives contain the updated guide. All ten first-session commands ran against a fresh
+synthetic PostgreSQL database. A second init applied zero migrations. Maven passed
+the quality gate and the distribution test.
+
+Activity 118 added an opt-in terminal demonstration and a synthetic statement.
+The packaged CLI verified CSV import and matching, duplicate rejection, JSON export,
+and a cross-currency transfer and reversal with zero reconciliation discrepancies.
+Maven passed the demonstration, distribution test and FINANCE-QG-001 with 352 unit tests.
+
+Activity 119 verified the published v0.3.0 archive, inspected the GitHub branch
+controls and CI failure, and reran the local quality, SBOM and distribution checks.
+The [final audit](../releases/milestone-06-final-audit.md) records remaining release items.
+
+Activity 120 prepared the proposed 0.4.0 release locally. Two fresh Maven builds
+passed the quality gate and produced six byte-identical artifacts. The ZIP and
+tarball launched on Windows and Ubuntu WSL. The release assets, SHA256SUMS and
+terminal transcripts are under `target/activity-120-release/`. The
+[final audit](../releases/milestone-06-final-audit.md) tracks pending validation.

@@ -18,7 +18,7 @@ source and custody are trusted. [PostgreSQL pg_restore](https://www.postgresql.o
    SHA-256 against the trusted backup inventory. Run:
 
    ```powershell
-   java -jar target/finance-cli-0.3.0-cli.jar restore --file backups/finance.dump.gpg --target-database finance_recovery --sha256 '<trusted digest>' --pg-restore '<absolute pg_restore path>' --gpg '<absolute gpg path>' --keyring '<absolute recovery GnuPG home>'
+   java -jar target/finance-cli-0.4.0-cli.jar restore --file backups/finance.dump.gpg --target-database finance_recovery --sha256 '<trusted digest>' --pg-restore '<absolute pg_restore path>' --gpg '<absolute gpg path>' --keyring '<absolute recovery GnuPG home>'
    ```
 
 4. After restore succeeds, point a separate test CLI environment at the recovery database.

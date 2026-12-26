@@ -1,7 +1,6 @@
 package io.github.bambino48.financecli.adapter.in.cli;
 
 import io.github.bambino48.financecli.adapter.OutputText;
-import io.github.bambino48.financecli.adapter.out.persistence.PostgreSqlCategorySpending;
 import io.github.bambino48.financecli.application.port.in.CashFlowQuery;
 import io.github.bambino48.financecli.application.port.in.ReadCategorySpendingUseCase;
 import java.time.LocalDate;
@@ -30,10 +29,6 @@ final class CategorySpendingCliCommand implements Callable<Integer> {
 
     @Option(names = "--to", required = true, description = "Last financial date, inclusive (YYYY-MM-DD).")
     private LocalDate to;
-
-    CategorySpendingCliCommand() {
-        this(period -> new PostgreSqlCategorySpending(AccountCommands.dataSource(System.getenv())).read(period));
-    }
 
     CategorySpendingCliCommand(ReadCategorySpendingUseCase spending) {
         this.spending = spending;

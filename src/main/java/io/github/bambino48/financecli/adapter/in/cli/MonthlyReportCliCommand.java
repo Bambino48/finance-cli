@@ -26,10 +26,6 @@ final class MonthlyReportCliCommand implements Callable<Integer> {
     @Option(names = "--month", required = true, description = "Calendar month to report (YYYY-MM).")
     private YearMonth month;
 
-    MonthlyReportCliCommand() {
-        this(CashFlowCliCommand::readFromConfiguredDatabase);
-    }
-
     MonthlyReportCliCommand(ReadCashFlowUseCase cashFlow) {
         this.cashFlow = cashFlow;
     }

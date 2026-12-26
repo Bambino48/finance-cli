@@ -5,6 +5,7 @@ import io.github.bambino48.financecli.adapter.out.persistence.PostgreSqlCategory
 import io.github.bambino48.financecli.application.port.in.CreateCategoryCommand;
 import io.github.bambino48.financecli.application.port.in.CreateCategoryUseCase;
 import io.github.bambino48.financecli.application.service.CreateCategoryService;
+import io.github.bambino48.financecli.bootstrap.PostgreSqlComposition;
 import io.github.bambino48.financecli.domain.model.CategoryId;
 import io.github.bambino48.financecli.domain.model.CategoryName;
 import io.github.bambino48.financecli.domain.model.CategoryType;
@@ -37,7 +38,7 @@ final class CreateCategoryCliCommand implements Callable<Integer> {
 
     CreateCategoryCliCommand() {
         this(() -> new CreateCategoryService(
-                new PostgreSqlCategoryRepository(AccountCommands.dataSource(System.getenv())),
+                new PostgreSqlCategoryRepository(PostgreSqlComposition.dataSource(System.getenv())),
                 () -> new CategoryId(UUID.randomUUID())));
     }
 

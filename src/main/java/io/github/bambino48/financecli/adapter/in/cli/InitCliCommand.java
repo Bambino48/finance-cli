@@ -1,6 +1,7 @@
 package io.github.bambino48.financecli.adapter.in.cli;
 
 import io.github.bambino48.financecli.adapter.out.persistence.PostgreSqlMigrationManager;
+import io.github.bambino48.financecli.bootstrap.PostgreSqlComposition;
 import java.util.concurrent.Callable;
 import java.util.function.IntSupplier;
 import java.util.logging.Level;
@@ -44,7 +45,7 @@ final class InitCliCommand implements Callable<Integer> {
     }
 
     private static int migrateConfiguredDatabase() {
-        var source = AccountCommands.dataSource(System.getenv());
+        var source = PostgreSqlComposition.dataSource(System.getenv());
         var flyway = Logger.getLogger("org.flywaydb");
         var previous = flyway.getLevel();
         // The CLI emits fixed diagnostics. Flyway may log SQL and server error details.

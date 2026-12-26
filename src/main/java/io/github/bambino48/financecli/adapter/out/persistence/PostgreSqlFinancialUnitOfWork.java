@@ -4,6 +4,7 @@ import io.github.bambino48.financecli.adapter.out.persistence.exception.Persiste
 import io.github.bambino48.financecli.application.exception.DuplicateTransactionException;
 import io.github.bambino48.financecli.application.port.out.FinancialUnitOfWork;
 import io.github.bambino48.financecli.application.port.out.PersistenceCommitResult;
+import io.github.bambino48.financecli.application.port.out.TransactionBatchWriter;
 import io.github.bambino48.financecli.application.port.out.VersionedAccount;
 import io.github.bambino48.financecli.domain.model.Account;
 import io.github.bambino48.financecli.domain.model.AccountId;
@@ -23,7 +24,7 @@ import java.util.Objects;
 import javax.sql.DataSource;
 
 /** PostgreSQL transaction coordinator for immutable financial history and versioned balances. */
-public final class PostgreSqlFinancialUnitOfWork implements FinancialUnitOfWork {
+public final class PostgreSqlFinancialUnitOfWork implements FinancialUnitOfWork, TransactionBatchWriter {
     private static final String LOCK_ACCOUNT = "SELECT version FROM accounts WHERE id = ? FOR UPDATE";
     private static final String FIND_DUPLICATE = """
             SELECT 1 FROM effective_external_transactions
@@ -150,6 +151,7 @@ public final class PostgreSqlFinancialUnitOfWork implements FinancialUnitOfWork 
     }
 
     /** Records a validated, ordered batch under a single account lock. */
+    @Override
     public PersistenceCommitResult recordExternalBatch(VersionedAccount expected, List<Transaction> transactions) {
         var batch = List.copyOf(transactions);
         if (batch.isEmpty()) {

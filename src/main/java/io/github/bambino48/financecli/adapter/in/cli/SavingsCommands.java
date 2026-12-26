@@ -3,6 +3,7 @@ package io.github.bambino48.financecli.adapter.in.cli;
 import io.github.bambino48.financecli.adapter.OutputText;
 import io.github.bambino48.financecli.adapter.out.persistence.PostgreSqlSavingsRepository;
 import io.github.bambino48.financecli.adapter.out.persistence.exception.MonetaryStorageCapacityException;
+import io.github.bambino48.financecli.bootstrap.PostgreSqlComposition;
 import io.github.bambino48.financecli.domain.model.SavingsContribution;
 import io.github.bambino48.financecli.domain.model.SavingsGoal;
 import io.github.bambino48.financecli.domain.model.SavingsGoalId;
@@ -22,7 +23,7 @@ final class SavingsCommands {
     private SavingsCommands() {}
 
     abstract static class Action implements Callable<Integer> {
-        Supplier<DataSource> connection = () -> AccountCommands.dataSource(System.getenv());
+        Supplier<DataSource> connection = () -> PostgreSqlComposition.dataSource(System.getenv());
 
         @Spec
         CommandSpec spec;

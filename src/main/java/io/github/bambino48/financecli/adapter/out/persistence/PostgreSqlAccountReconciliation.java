@@ -1,8 +1,8 @@
 package io.github.bambino48.financecli.adapter.out.persistence;
 
 import io.github.bambino48.financecli.adapter.out.persistence.exception.PersistenceAccessException;
+import io.github.bambino48.financecli.application.port.in.ReadAccountReconciliation;
 import io.github.bambino48.financecli.domain.model.AccountId;
-import io.github.bambino48.financecli.domain.model.Money;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Currency;
@@ -11,26 +11,39 @@ import java.util.UUID;
 import javax.sql.DataSource;
 
 /** Compares account balances and the full journal projection within one database snapshot. */
-public final class PostgreSqlAccountReconciliation {
+public final class PostgreSqlAccountReconciliation implements ReadAccountReconciliation {
+    // An original and its compensating entry sum to zero. Exclude the pair
+    // before aggregation, and only project the asset movements we need.
     private static final String QUERY = """
-            WITH journal AS (%s), asset_movements AS (
-                SELECT line.account_id,
-                    SUM(CASE WHEN journal.reverses_id IS NULL THEN line.amount ELSE -line.amount END) AS total_minor
-                FROM journal CROSS JOIN LATERAL (VALUES
-                    (journal.account_id, CASE WHEN journal.transaction_kind = 'INCOME'
-                        THEN journal.amount_minor::numeric ELSE -journal.amount_minor::numeric END),
-                    (CASE WHEN journal.origin = 'TRANSFER' THEN journal.counterpart_id END,
-                        journal.credited_amount_minor::numeric)
-                ) AS line(account_id, amount)
-                WHERE line.account_id IS NOT NULL
-                GROUP BY line.account_id
+            WITH selected_accounts AS (
+                SELECT id, currency_code, currency_fraction_digits, balance_minor FROM accounts %s
+            ), movements AS (
+                SELECT t.account_id, CASE t.transaction_kind WHEN 'INCOME' THEN t.amount_minor
+                    ELSE -t.amount_minor END AS delta
+                FROM effective_external_transactions t %s
+                UNION ALL
+                SELECT t.source_account_id, -t.amount_minor
+                FROM transfers t %s
+                WHERE NOT EXISTS (SELECT FROM operation_reversals r WHERE r.transfer_id = t.id)
+                UNION ALL
+                SELECT t.destination_account_id, t.credited_amount_minor
+                FROM transfers t %s
+                WHERE NOT EXISTS (SELECT FROM operation_reversals r WHERE r.transfer_id = t.id)
+            ), totals AS (
+                SELECT account_id, SUM(delta) AS journal_minor
+                FROM movements GROUP BY account_id
             )
             SELECT a.id, a.currency_code, a.currency_fraction_digits, a.balance_minor,
-                COALESCE(m.total_minor, 0) AS journal_minor
-            FROM accounts a LEFT JOIN asset_movements m ON m.account_id = a.id
-            WHERE (?::text IS NULL OR a.normalized_name = ?)
+                COALESCE(t.journal_minor, 0) AS journal_minor
+            FROM selected_accounts a LEFT JOIN totals t ON t.account_id = a.id
             ORDER BY a.id
-            """.formatted(PostgreSqlOperationsJournal.OPERATIONS);
+            """;
+    private static final String ALL_ACCOUNTS = QUERY.formatted("", "", "", "");
+    private static final String ONE_ACCOUNT = QUERY.formatted(
+            "WHERE normalized_name = ?",
+            "JOIN selected_accounts a ON a.id = t.account_id",
+            "JOIN selected_accounts a ON a.id = t.source_account_id",
+            "JOIN selected_accounts a ON a.id = t.destination_account_id");
 
     private final DataSource source;
     private final MinorUnitMoneyCodec codec = new MinorUnitMoneyCodec();
@@ -39,13 +52,14 @@ public final class PostgreSqlAccountReconciliation {
         this.source = source;
     }
 
-    /** A null account key checks every account. */
+    @Override
     public List<Balance> reconcile(String accountKey) {
         var balances = new ArrayList<Balance>();
         try (var connection = source.getConnection();
-                var statement = connection.prepareStatement(QUERY)) {
-            statement.setString(1, accountKey);
-            statement.setString(2, accountKey);
+                var statement = connection.prepareStatement(accountKey == null ? ALL_ACCOUNTS : ONE_ACCOUNT)) {
+            if (accountKey != null) {
+                statement.setString(1, accountKey);
+            }
             try (var rows = statement.executeQuery()) {
                 while (rows.next()) {
                     var currency =
@@ -60,12 +74,6 @@ public final class PostgreSqlAccountReconciliation {
             return List.copyOf(balances);
         } catch (SQLException exception) {
             throw new PersistenceAccessException(exception);
-        }
-    }
-
-    public record Balance(AccountId account, Money stored, Money journal) {
-        public Money difference() {
-            return stored.subtract(journal);
         }
     }
 }

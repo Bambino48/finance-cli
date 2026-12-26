@@ -1,24 +1,19 @@
 package io.github.bambino48.financecli.adapter.in.cli;
 
-import io.github.bambino48.financecli.adapter.out.persistence.PostgreSqlAccountRepository;
-import io.github.bambino48.financecli.adapter.out.persistence.PostgreSqlFinancialUnitOfWork;
 import io.github.bambino48.financecli.application.exception.AccountNotFoundException;
 import io.github.bambino48.financecli.application.port.in.TransferFundsCommand;
-import io.github.bambino48.financecli.application.service.TransferFundsService;
+import io.github.bambino48.financecli.bootstrap.PostgreSqlComposition.Transfers;
 import io.github.bambino48.financecli.domain.model.AccountName;
 import io.github.bambino48.financecli.domain.model.ExchangeRate;
 import io.github.bambino48.financecli.domain.model.Money;
 import io.github.bambino48.financecli.domain.model.TransactionDescription;
 import io.github.bambino48.financecli.domain.model.Transfer;
-import io.github.bambino48.financecli.domain.model.TransferId;
 import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Optional;
-import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.function.Supplier;
-import javax.sql.DataSource;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Model.CommandSpec;
 import picocli.CommandLine.Option;
@@ -28,7 +23,7 @@ import picocli.CommandLine.Spec;
         name = "transfer",
         description = "Transfer funds between accounts, with an explicit quote when currencies differ.")
 final class TransferCliCommand implements Callable<Integer> {
-    private final Supplier<DataSource> connection;
+    private final Supplier<Transfers> transfers;
     private final Clock clock;
 
     @Spec
@@ -64,12 +59,8 @@ final class TransferCliCommand implements Callable<Integer> {
     @Option(names = "--description", defaultValue = "", description = "Optional transfer description.")
     private String description;
 
-    TransferCliCommand() {
-        this(() -> AccountCommands.dataSource(System.getenv()), Clock.systemUTC());
-    }
-
-    TransferCliCommand(Supplier<DataSource> connection, Clock clock) {
-        this.connection = connection;
+    TransferCliCommand(Supplier<Transfers> transfers, Clock clock) {
+        this.transfers = transfers;
         this.clock = clock;
     }
 
@@ -84,21 +75,15 @@ final class TransferCliCommand implements Callable<Integer> {
         var quote = rate == null ? null : CurrencyCommands.parseDecimal(rate);
         var note = new TransactionDescription(description);
         LocalDate occurredOn = Optional.ofNullable(date).orElseGet(() -> LocalDate.now(clock));
-        DataSource dataSource = connection.get();
-        var accounts = new PostgreSqlAccountRepository(dataSource);
-        var source = accounts.findByName(sourceName).orElseThrow(AccountNotFoundException::new);
-        var destination = accounts.findByName(destinationName).orElseThrow(AccountNotFoundException::new);
-        var service = new TransferFundsService(
-                accounts,
-                new PostgreSqlFinancialUnitOfWork(dataSource),
-                () -> new TransferId(UUID.randomUUID()),
-                clock);
+        var operations = transfers.get();
+        var source = operations.accounts().apply(sourceName).orElseThrow(AccountNotFoundException::new);
+        var destination = operations.accounts().apply(destinationName).orElseThrow(AccountNotFoundException::new);
         var conversion = quote == null
                 ? null
                 : new Transfer.Conversion(new ExchangeRate(money.currency(), destination.currency(), quote), rounding);
         var command = new TransferFundsCommand(source.id(), destination.id(), money, occurredOn, note, conversion);
         try {
-            var result = service.transfer(command);
+            var result = operations.useCase().transfer(command);
             spec.commandLine().getOut().println(result.transfer().id().value());
         } catch (ArithmeticException exception) {
             throw new CliErrors.InputException("Conversion requires rounding in the destination currency.");

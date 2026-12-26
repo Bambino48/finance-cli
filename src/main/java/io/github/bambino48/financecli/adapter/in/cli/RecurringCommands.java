@@ -10,6 +10,7 @@ import io.github.bambino48.financecli.adapter.out.persistence.exception.Monetary
 import io.github.bambino48.financecli.application.exception.AccountNotFoundException;
 import io.github.bambino48.financecli.application.exception.CategoryNotFoundException;
 import io.github.bambino48.financecli.application.service.PostDueRecurringTransactionsService;
+import io.github.bambino48.financecli.bootstrap.PostgreSqlComposition;
 import io.github.bambino48.financecli.domain.model.AccountName;
 import io.github.bambino48.financecli.domain.model.CategoryName;
 import io.github.bambino48.financecli.domain.model.RecurrenceFrequency;
@@ -32,7 +33,7 @@ final class RecurringCommands {
     private RecurringCommands() {}
 
     abstract static class Action implements Callable<Integer> {
-        Supplier<DataSource> connection = () -> AccountCommands.dataSource(System.getenv());
+        Supplier<DataSource> connection = () -> PostgreSqlComposition.dataSource(System.getenv());
 
         @Spec
         CommandSpec spec;

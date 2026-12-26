@@ -5,6 +5,7 @@
   <id>distribution</id>
   <formats>
     <format>zip</format>
+    <format>tar.gz</format>
   </formats>
   <includeBaseDirectory>true</includeBaseDirectory>
   <files>
@@ -13,11 +14,20 @@
       <destName>finance-cli.jar</destName>
     </file>
     <file>
-      <source>docs/releases/milestone-05-distribution.md</source>
+      <source>docs/releases/milestone-06-distribution.md</source>
       <destName>README.md</destName>
     </file>
     <file>
       <source>LICENSE</source>
+    </file>
+    <file>
+      <source>src/assembly/bin/finance-cli</source>
+      <fileMode>0755</fileMode>
+      <lineEnding>unix</lineEnding>
+    </file>
+    <file>
+      <source>src/assembly/bin/finance-cli.cmd</source>
+      <lineEnding>dos</lineEnding>
     </file>
   </files>
 </assembly>

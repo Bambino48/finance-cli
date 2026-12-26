@@ -5,50 +5,62 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.math.BigDecimal;
 import java.util.Currency;
 import java.util.Random;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class MoneyPropertiesTest {
 
-    private static final Currency EUR = Currency.getInstance("EUR");
     private static final int SAMPLE_SIZE = 10_000;
     private static final long SEED = 0x46494E414E43454CL;
 
-    @Test
-    void addingThenSubtractingAnyGeneratedAmountRestoresTheOriginalValue() {
+    @ParameterizedTest
+    @ValueSource(strings = {"XOF", "EUR", "KWD"})
+    void addingThenSubtractingAnyGeneratedAmountRestoresTheOriginalValue(String code) {
+        Currency currency = Currency.getInstance(code);
         Random random = new Random(SEED);
 
         for (int index = 0; index < SAMPLE_SIZE; index++) {
-            Money initial = euros(random.nextLong());
-            Money change = euros(random.nextLong());
+            Money initial = amount(random.nextLong(), currency);
+            Money change = amount(random.nextLong(), currency);
 
-            assertThat(initial.add(change).subtract(change)).isEqualTo(initial);
+            assertThat(initial.add(change).subtract(change))
+                    .as("currency=%s seed=%x sample=%d", code, SEED, index)
+                    .isEqualTo(initial);
         }
     }
 
-    @Test
-    void additionIsCommutativeForGeneratedAmountsInOneCurrency() {
+    @ParameterizedTest
+    @ValueSource(strings = {"XOF", "EUR", "KWD"})
+    void additionIsCommutativeForGeneratedAmountsInOneCurrency(String code) {
+        Currency currency = Currency.getInstance(code);
         Random random = new Random(SEED);
 
         for (int index = 0; index < SAMPLE_SIZE; index++) {
-            Money left = euros(random.nextLong());
-            Money right = euros(random.nextLong());
+            Money left = amount(random.nextLong(), currency);
+            Money right = amount(random.nextLong(), currency);
 
-            assertThat(left.add(right)).isEqualTo(right.add(left));
+            assertThat(left.add(right))
+                    .as("currency=%s seed=%x sample=%d", code, SEED, index)
+                    .isEqualTo(right.add(left));
         }
     }
 
-    @Test
-    void negationIsAnInvolutionForGeneratedAmounts() {
+    @ParameterizedTest
+    @ValueSource(strings = {"XOF", "EUR", "KWD"})
+    void negationIsAnInvolutionForGeneratedAmounts(String code) {
+        Currency currency = Currency.getInstance(code);
         Random random = new Random(SEED);
 
         for (int index = 0; index < SAMPLE_SIZE; index++) {
-            Money value = euros(random.nextLong());
+            Money value = amount(random.nextLong(), currency);
 
-            assertThat(value.negate().negate()).isEqualTo(value);
+            assertThat(value.negate().negate())
+                    .as("currency=%s seed=%x sample=%d", code, SEED, index)
+                    .isEqualTo(value);
         }
     }
 
-    private static Money euros(long minorUnits) {
-        return new Money(BigDecimal.valueOf(minorUnits, EUR.getDefaultFractionDigits()), EUR);
+    private static Money amount(long minorUnits, Currency currency) {
+        return new Money(BigDecimal.valueOf(minorUnits, currency.getDefaultFractionDigits()), currency);
     }
 }

@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+directory=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+if [ -n "${JAVA_HOME:-}" ]; then
+    exec "$JAVA_HOME/bin/java" -jar "$directory/finance-cli.jar" "$@"
+fi
+exec java -jar "$directory/finance-cli.jar" "$@"

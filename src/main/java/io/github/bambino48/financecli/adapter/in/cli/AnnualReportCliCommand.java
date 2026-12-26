@@ -26,10 +26,6 @@ final class AnnualReportCliCommand implements Callable<Integer> {
     @Option(names = "--year", required = true, description = "Calendar year to report (1 to 9999).")
     private int year;
 
-    AnnualReportCliCommand() {
-        this(CashFlowCliCommand::readFromConfiguredDatabase);
-    }
-
     AnnualReportCliCommand(ReadCashFlowUseCase cashFlow) {
         this.cashFlow = cashFlow;
     }

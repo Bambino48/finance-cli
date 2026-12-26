@@ -1,12 +1,10 @@
 package io.github.bambino48.financecli.adapter.in.cli;
 
-import io.github.bambino48.financecli.adapter.out.persistence.PostgreSqlAccountReconciliation;
 import io.github.bambino48.financecli.application.exception.AccountNotFoundException;
+import io.github.bambino48.financecli.application.port.in.ReadAccountReconciliation;
 import io.github.bambino48.financecli.domain.model.AccountName;
 import java.util.Optional;
 import java.util.concurrent.Callable;
-import java.util.function.Supplier;
-import javax.sql.DataSource;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Model.CommandSpec;
 import picocli.CommandLine.Option;
@@ -14,7 +12,7 @@ import picocli.CommandLine.Spec;
 
 @Command(name = "reconcile", description = "Compare stored account balances with the complete accounting journal.")
 final class JournalReconcileCliCommand implements Callable<Integer> {
-    private final Supplier<DataSource> connection;
+    private final ReadAccountReconciliation reconciliation;
 
     @Spec
     private CommandSpec spec;
@@ -28,12 +26,8 @@ final class JournalReconcileCliCommand implements Callable<Integer> {
     @Option(names = "--account", description = "Check only this account by name.")
     private String account;
 
-    JournalReconcileCliCommand() {
-        this(() -> AccountCommands.dataSource(System.getenv()));
-    }
-
-    JournalReconcileCliCommand(Supplier<DataSource> connection) {
-        this.connection = connection;
+    JournalReconcileCliCommand(ReadAccountReconciliation reconciliation) {
+        this.reconciliation = reconciliation;
     }
 
     @Override
@@ -42,7 +36,7 @@ final class JournalReconcileCliCommand implements Callable<Integer> {
                 .map(AccountName::new)
                 .map(AccountName::normalizedKey)
                 .orElse(null);
-        var balances = new PostgreSqlAccountReconciliation(connection.get()).reconcile(key);
+        var balances = reconciliation.reconcile(key);
         if (key != null && balances.isEmpty()) {
             throw new AccountNotFoundException();
         }
