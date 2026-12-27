@@ -17,11 +17,18 @@ jobs:
     name: Verify on Java 25 (${{ matrix.os }})
     permissions:
       contents: read
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-latest, macos-latest]
+        include:
+          - os: ubuntu-24.04
+            runner: ubuntu-24.04
+          - os: windows-latest
+            runner: windows-latest
+          # Keep the macOS check name stable for branch protection.
+          - os: macos-latest
+            runner: macos-15-intel
     timeout-minutes: 15
 
     steps:

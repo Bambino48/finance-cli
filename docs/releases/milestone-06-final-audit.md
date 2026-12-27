@@ -82,3 +82,25 @@ bound to the GitHub Actions app and enforced for administrators.
 
 The CI correction and branch protection were applied after publication.
 The release tag continues to identify commit `3e36f92`.
+
+## Post-merge CI verification
+
+[PR #1](https://github.com/Bambino48/finance-cli/pull/1) merged the release
+documentation into `main` at commit `a6d6ea9`. Windows and Ubuntu passed on
+the first attempt. GitHub reported capacity constraints for hosted macOS
+ARM64 runners. The first two macOS attempts were cancelled without an
+assigned runner or any executed steps.
+
+On December 27, 2026, a rerun of only the macOS job acquired a runner and
+passed the Java 25 verification and tarball launcher checks. The
+[third attempt](https://github.com/Bambino48/finance-cli/actions/runs/52008203141/attempts/3)
+concluded successfully with all three required checks:
+
+| Platform | Result | Duration |
+| --- | --- | --- |
+| Windows | Passed on the original attempt | 1 min 19 s |
+| Ubuntu 24.04 | Passed on the original attempt | 59 s |
+| macOS | Passed on the targeted rerun | 1 min 06 s |
+
+The `v0.4.0` tag still pointed to `3e36f92` and GitHub still listed the
+existing `v0.4.0` release as latest.
