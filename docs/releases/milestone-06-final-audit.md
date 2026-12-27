@@ -125,3 +125,17 @@ platforms:
 
 The release tag `v0.4.0` still pointed to `3e36f92`, and `v0.4.0` remained
 the latest published release.
+
+## PR #3 verification on main
+
+[PR #3](https://github.com/Bambino48/finance-cli/pull/3) was marked ready for
+review and squash-merged into `main` at commit `86de735`, integrating the
+updated progress log and final audit. The
+[CI run on the merge commit](https://github.com/Bambino48/finance-cli/actions/runs/52171227433)
+passed all three required Java 25 and package launcher checks.
+
+| Platform | Result | Duration |
+| --- | --- | --- |
+| Windows | Passed | 1 min 12 s |
+| Ubuntu 24.04 | Passed | 52 s |
+| macOS 15 Intel | Passed | 1 min 37 s |

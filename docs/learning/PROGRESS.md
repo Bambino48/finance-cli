@@ -579,3 +579,8 @@ the macOS job to the hosted `macos-15-intel` runner while retaining the check
 name required by branch protection. The
 [post-merge CI](https://github.com/Bambino48/finance-cli/actions/runs/52168956470)
 passed on Windows, Ubuntu 24.04 and macOS Intel.
+
+[PR #3](https://github.com/Bambino48/finance-cli/pull/3) was squash-merged
+into `main` at `86de735`, integrating the updated progress log and final
+audit. The [post-merge CI](https://github.com/Bambino48/finance-cli/actions/runs/52171227433)
+passed on Windows, Ubuntu 24.04 and macOS 15 Intel.
