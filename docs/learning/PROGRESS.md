@@ -565,3 +565,10 @@ Maven profile commas in PowerShell, and was cancelled before running on macOS.
 Workflow fix `27398c6` passed the [Windows, Ubuntu and macOS matrix](https://github.com/Bambino48/finance-cli/actions/runs/51996922905)
 on `main`. GitHub branch protection requires all three Actions checks on
 `main`, including for administrators.
+
+After [PR #1](https://github.com/Bambino48/finance-cli/pull/1) merged at
+`a6d6ea9`, the macOS check was cancelled twice while waiting for a hosted
+runner. On December 27, 2026, only the macOS job was rerun and it passed.
+The [post-merge CI run](https://github.com/Bambino48/finance-cli/actions/runs/52008203141/attempts/3)
+finished successfully on Windows, Ubuntu 24.04 and macOS. The Windows and
+Ubuntu results carried over from the original attempt.
