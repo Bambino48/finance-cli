@@ -139,3 +139,18 @@ passed all three required Java 25 and package launcher checks.
 | Windows | Passed | 1 min 12 s |
 | Ubuntu 24.04 | Passed | 52 s |
 | macOS 15 Intel | Passed | 1 min 37 s |
+
+## PR #4 verification on main
+
+[PR #4](https://github.com/Bambino48/finance-cli/pull/4) was marked ready for
+review and squash-merged into `main` at commit `fcfe2b5`, integrating the
+updated progress log and final audit. The
+[CI run on the merge commit](https://github.com/Bambino48/finance-cli/actions/runs/52173003150)
+passed all three required Java 25 checks, including the package launcher
+checks.
+
+| Platform | Result | Duration |
+| --- | --- | --- |
+| Windows | Passed | 1 min 08 s |
+| Ubuntu 24.04 | Passed | 55 s |
+| macOS 15 Intel | Passed | 2 min 04 s |

@@ -584,3 +584,8 @@ passed on Windows, Ubuntu 24.04 and macOS Intel.
 into `main` at `86de735`, integrating the updated progress log and final
 audit. The [post-merge CI](https://github.com/Bambino48/finance-cli/actions/runs/52171227433)
 passed on Windows, Ubuntu 24.04 and macOS 15 Intel.
+
+[PR #4](https://github.com/Bambino48/finance-cli/pull/4) was squash-merged
+into `main` at `fcfe2b5`, integrating the updated progress log and final
+audit. The [post-merge CI](https://github.com/Bambino48/finance-cli/actions/runs/52173003150)
+passed on Windows, Ubuntu 24.04 and macOS 15 Intel.
