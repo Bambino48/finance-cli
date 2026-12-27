@@ -572,3 +572,10 @@ runner. On December 27, 2026, only the macOS job was rerun and it passed.
 The [post-merge CI run](https://github.com/Bambino48/finance-cli/actions/runs/52008203141/attempts/3)
 finished successfully on Windows, Ubuntu 24.04 and macOS. The Windows and
 Ubuntu results carried over from the original attempt.
+
+[PR #2](https://github.com/Bambino48/finance-cli/pull/2) was squash-merged
+into `main` at `dac5eab`. It updated the release documentation and switched
+the macOS job to the hosted `macos-15-intel` runner while retaining the check
+name required by branch protection. The
+[post-merge CI](https://github.com/Bambino48/finance-cli/actions/runs/52168956470)
+passed on Windows, Ubuntu 24.04 and macOS Intel.

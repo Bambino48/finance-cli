@@ -104,3 +104,24 @@ concluded successfully with all three required checks:
 
 The `v0.4.0` tag still pointed to `3e36f92` and GitHub still listed the
 existing `v0.4.0` release as latest.
+
+## macOS runner change and PR #2 verification
+
+[PR #2](https://github.com/Bambino48/finance-cli/pull/2) was marked ready for
+review and squash-merged into `main` at commit `dac5eab`. After repeated
+macOS ARM64 runner allocation failures on the PR, the workflow switched the
+macOS job from `macos-latest` to the hosted `macos-15-intel` runner (x64).
+The required check still reports as `Verify on Java 25 (macos-latest)`.
+
+The [CI run on the merge commit](https://github.com/Bambino48/finance-cli/actions/runs/52168956470)
+passed the Java 25 verification and package launcher checks on all three
+platforms:
+
+| Platform | Result | Duration |
+| --- | --- | --- |
+| Windows | Passed | 1 min 31 s |
+| Ubuntu 24.04 | Passed | 59 s |
+| macOS 15 Intel | Passed | 1 min 55 s |
+
+The release tag `v0.4.0` still pointed to `3e36f92`, and `v0.4.0` remained
+the latest published release.
