@@ -103,6 +103,31 @@ Amount ties use the newest date and audit timestamp first. Identifier and entry 
 
 See the [terminal demonstrations](docs/demonstrations.md) for repeatable scenarios with synthetic data.
 
+## Portfolio demonstration
+
+These screenshots show FinanceCLI v0.4.0 running with synthetic data in a
+disposable PostgreSQL database. The [terminal demonstrations](docs/demonstrations.md)
+describe how to reproduce the workflows.
+
+### Import and match a statement
+
+The CLI matches both imported rows, rejects a duplicate import, and preserves the
+balance of 15,000 XOF.
+
+![Terminal output showing two matched rows, duplicate rejection, and the 15,000 XOF balance](docs/portfolio/01-statement-import.png)
+
+### Transfer EUR to XOF
+
+The transfer records the fictional exchange rate and uses half-even rounding.
+
+![Terminal output showing the EUR-to-XOF transfer, exchange rate, rounding mode, and updated balances](docs/portfolio/02-cross-currency-transfer.png)
+
+### Reverse the transfer and reconcile
+
+A compensating entry restores both balances. Journal reconciliation reports zero discrepancies.
+
+![Terminal output showing the reversal, restored balances, and zero reconciliation discrepancies](docs/portfolio/03-reversal-and-reconciliation.png)
+
 ## Product goals
 
 - Keep financial data local and under the user's control.

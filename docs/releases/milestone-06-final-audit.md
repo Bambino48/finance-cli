@@ -58,7 +58,7 @@ the candidate and returned version and command help successfully.
 
 The four release assets and verified SHA256SUMS manifest are under
 `target/activity-120-release/`. That directory also holds real terminal
-smoke-test transcripts. Portfolio screenshots remain open.
+smoke-test transcripts. Portfolio screenshots were completed during closeout.
 
 ## Verified publication and branch protection
 
@@ -154,3 +154,12 @@ checks.
 | Windows | Passed | 1 min 08 s |
 | Ubuntu 24.04 | Passed | 55 s |
 | macOS 15 Intel | Passed | 2 min 04 s |
+
+## Portfolio screenshots
+
+The screenshot requirement is complete. The [README portfolio section](../../README.md#portfolio-demonstration)
+includes three PNGs made from actual FinanceCLI v0.4.0 terminal output with synthetic
+data in a disposable PostgreSQL database. They cover CSV import and matching, an
+EUR-to-XOF transfer, and a compensating reversal with zero reconciliation
+discrepancies. The images were checked for readability and contain no credentials
+or local paths.

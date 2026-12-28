@@ -589,3 +589,8 @@ passed on Windows, Ubuntu 24.04 and macOS 15 Intel.
 into `main` at `fcfe2b5`, integrating the updated progress log and final
 audit. The [post-merge CI](https://github.com/Bambino48/finance-cli/actions/runs/52173003150)
 passed on Windows, Ubuntu 24.04 and macOS 15 Intel.
+
+The [portfolio demonstration](../../README.md#portfolio-demonstration) is complete.
+Three screenshots from verified FinanceCLI v0.4.0 runs with synthetic data show
+statement import and matching, a cross-currency transfer, and its reversal with
+zero journal discrepancies.
