@@ -163,3 +163,26 @@ data in a disposable PostgreSQL database. They cover CSV import and matching, an
 EUR-to-XOF transfer, and a compensating reversal with zero reconciliation
 discrepancies. The images were checked for readability and contain no credentials
 or local paths.
+
+## Portfolio publication and PR #7 verification
+
+The [portfolio ZIP](https://github.com/Bambino48/finance-cli/releases/download/v0.4.0/FinanceCLI-v0.4.0-Portfolio.zip)
+is a supplementary asset on the existing v0.4.0 release. It contains the French
+and English PDF briefs, three screenshots and a page of useful links. The
+anonymous download returned HTTP 200 and matched the local ZIP's SHA-256
+digest, `38a05aa092d31fef9b118c769271004efef000bddcedf9d6f19972051e8b571c`.
+
+[PR #7](https://github.com/Bambino48/finance-cli/pull/7) added the download to
+the [public README portfolio section](../../README.md#portfolio-demonstration)
+and was squash-merged into `main` at `6a11893`. The link was verified in the
+rendered GitHub README. The [CI run on main](https://github.com/Bambino48/finance-cli/actions/runs/52197664976)
+passed all three required checks.
+
+| Platform | Result | Duration |
+| --- | --- | --- |
+| Windows | Passed | 1 min 26 s |
+| Ubuntu 24.04 | Passed | 1 min |
+| macOS 15 Intel | Passed | 1 min 52 s |
+
+The `v0.4.0` tag still pointed to `3e36f92`, and v0.4.0 remained the latest
+published release.

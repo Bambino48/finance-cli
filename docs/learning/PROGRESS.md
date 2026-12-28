@@ -594,3 +594,10 @@ The [portfolio demonstration](../../README.md#portfolio-demonstration) is comple
 Three screenshots from verified FinanceCLI v0.4.0 runs with synthetic data show
 statement import and matching, a cross-currency transfer, and its reversal with
 zero journal discrepancies.
+
+The [portfolio ZIP](https://github.com/Bambino48/finance-cli/releases/download/v0.4.0/FinanceCLI-v0.4.0-Portfolio.zip)
+was added to the existing v0.4.0 release. It contains both portfolio PDFs, the
+three screenshots and a page of useful links. [PR #7](https://github.com/Bambino48/finance-cli/pull/7)
+added the download link to the public README and was squash-merged into `main`
+at `6a11893`. The [post-merge CI](https://github.com/Bambino48/finance-cli/actions/runs/52197664976)
+passed on Windows, Ubuntu 24.04 and macOS 15 Intel.
