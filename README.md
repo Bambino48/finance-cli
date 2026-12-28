@@ -109,6 +109,8 @@ These screenshots show FinanceCLI v0.4.0 running with synthetic data in a
 disposable PostgreSQL database. The [terminal demonstrations](docs/demonstrations.md)
 describe how to reproduce the workflows.
 
+[Download the FinanceCLI portfolio ZIP](https://github.com/Bambino48/finance-cli/releases/download/v0.4.0/FinanceCLI-v0.4.0-Portfolio.zip) with the French and English PDFs, three screenshots, and useful links.
+
 ### Import and match a statement
 
 The CLI matches both imported rows, rejects a duplicate import, and preserves the
